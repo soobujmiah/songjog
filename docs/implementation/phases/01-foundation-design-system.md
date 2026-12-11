@@ -47,3 +47,7 @@ See [known issues](../KNOWN_ISSUES.md). Identity/workspace UI builds on these sh
 ## CI investigation — receipt regression
 
 On commit `676b8d3`, CI run `48837376461` passed static Android boundary checks and Flutter analysis but `flutter test` failed; debug APK was skipped. The log download returned EOF in this environment, so the failure cause was not confirmed. The receipt preview was made scrollable to address a plausible constrained-sheet overflow, and CI now emits the tail of failed test output as an annotation for diagnosis. Subsequent CI run `48837795224` on `a528708` passed Flutter analysis/tests and the debug APK build. The exact cause of the earlier failed run remains unknown; device and release-variant verification still remain.
+
+## SQLite failure recovery — implementation in progress
+
+`AppServices.create` no longer falls back to `InMemoryStore` when opening SQLite fails; it reports a typed error. A localized startup retry screen blocks onboarding and writes, and profile-read errors receive the same fail-closed screen instead of being treated as an empty workspace. Retry does not delete or reset the database. Added tests inject open/read failures, verify no raw exception in UI, retry behavior in both locales and preservation of an unrelated existing file. These Flutter tests have not yet run; they do not replace actual SQLite corruption/upgrade, device recovery or full backup/restore tests. Static Android boundary tests still pass locally.

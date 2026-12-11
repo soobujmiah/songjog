@@ -5,7 +5,7 @@ Updated 2026-12-11. The initial documentation-first gate is **complete**; Phase 
 | Phase | Status | Evidence / prerequisite |
 |---|---|---|
 | 0 — audit, documentation and review | ACCEPTED | Initial [audit](REPOSITORY_AUDIT.md), 19 required architecture/planning documents, 11 phase documents and [twelve-point review](DOCUMENTATION_REVIEW.md) completed. Scope limitations and owner-dependent decisions remain recorded; acceptance covers documentation only. |
-| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI Flutter analysis/tests and debug APK passed on `a528708`, including selected-sale receipt widget tests. Release-variant/device verification remains required; SQLite recovery and design system remain open. SQLite recovery and design system remain open. |
+| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI Flutter analysis/tests and debug APK passed on `a528708`, including selected-sale receipt widget tests. Release-variant/device verification remains required; SQLite failure now fails closed with a localized retry screen and tests written; the new tests and device recovery remain unverified. Design system remains open. SQLite failure now fails closed with a localized retry screen and tests written; the new tests and device recovery remain unverified. Design system remains open. |
 | 2 — identity and workspaces | NOT_STARTED | Minimum trusted backend authorization must precede connected workflows. |
 | 3 — business and financial core | NOT_STARTED | Exact arithmetic, legacy migration, audit and posting decisions/tests required. |
 | 4 — CRM | NOT_STARTED | Requires identity, tenant boundaries and consent model. |
@@ -22,13 +22,13 @@ Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERI
 
 - Required-document and phase-section/link structural check passed (19 documents, 11 phase files). Local repository-knowledge tests: 43 passed; repository state verification returned 0 findings; documentation bridge and whitespace checks passed.
 - GitHub PR #14 at `a528708`: Flutter analyze/unit-widget tests, debug APK build, legacy-name audit, repository contract and knowledge sync passed. Release-variant and device security results must be checked separately. No local Flutter/Dart executable was found; no current device or release-variant security test was run.
-- Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, but release-variant/merged-manifest and device verification have not yet been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). SQLite fallback, floating-point quantities, transaction replacement, reporting/receipt and other issues remain open in [known issues](KNOWN_ISSUES.md).
+- Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, but release-variant/merged-manifest and device verification have not yet been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). The SQLite fallback is removed in source but recovery tests remain pending; floating-point quantities, transaction replacement, financial reporting and other issues remain open in [known issues](KNOWN_ISSUES.md).
 - SKB context returned HTTP 403. Hosting, identity/payment providers, legal consent/retention, offline grace and production recovery targets remain owner-dependent; exact finance representation/rounding/posting model require explicit technical design before migration. See [decision ledger](ARCHITECTURE_DECISIONS.md).
 
 ## Safest next actions
 
 1. Verify the Phase 1 native source-set change using CI debug build and release-variant merged-manifest / explicit-intent / native-channel tests; record exact build and device evidence. The three local static tests do not prove runtime security.
-2. Address SQLite-open failure with explicit user-visible durable-state handling and tests; preserve existing data. Run the selected-sale receipt widget test and move incrementally through design/localization foundation.
+2. Verify SQLite-open and profile-read failure tests, localized retry behavior, and existing data preservation in CI and on device; run additional migration/recovery tests before asserting durability. Then move incrementally through design/localization foundation.
 3. Keep Phase 1 and every feature at their actual status, document known limitations, and run relevant tests. Never merge unverified work or claim release readiness from documentation, compilation or a historical device record.
 
 ## PR #13 reconciliation

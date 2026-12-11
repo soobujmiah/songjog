@@ -20,6 +20,12 @@ import '../domain/services/export_payload.dart';
 import '../domain/services/export_service_impl.dart';
 import '../l10n/app_text.dart';
 
+/// Indicates that durable business data could not be opened. The cause is not
+/// exposed in UI; startup fails closed rather than accepting volatile writes.
+class StorageUnavailableException implements Exception {
+  const StorageUnavailableException();
+}
+
 /// Composition root: constructs and owns the application's services.
 ///
 /// [create] performs real platform wiring (SQLite, path_provider,
@@ -39,7 +45,7 @@ class AppServices {
     AppLocale locale = AppLocale.bangla,
   }) : _locale = locale;
 
-  /// Durable (or in-memory fallback) business data store.
+  /// Business data store; production startup requires durable SQLite.
   final LocalStore store;
 
   final BusinessRepository repository;
@@ -65,7 +71,10 @@ class AppServices {
 
   void setLocale(AppLocale locale) => _locale = locale;
 
-  static Future<AppServices> create({AppLocale locale = AppLocale.bangla}) async {
+  static Future<AppServices> create({
+    AppLocale locale = AppLocale.bangla,
+    Future<LocalStore> Function()? openStore,
+  }) async {
     // Persistent diagnostic log, wired before any work that may fail so the
     // failure itself is recorded and survives a crash.
     late PersistentDiagnosticLog diagnosticLog;
@@ -102,23 +111,23 @@ class AppServices {
 
     LocalStore dataStore;
     try {
-      dataStore = await SqliteStore.open();
+      dataStore = await (openStore?.call() ?? SqliteStore.open());
       collector.record(
         level: 'info',
         category: 'database',
         operation: 'database_open',
         message: 'SQLite database opened',
       );
-    } catch (error, stack) {
+    } catch (_) {
       collector.record(
         level: 'error',
         category: 'database',
         operation: 'database_open',
-        message: 'SQLite open failed; falling back to in-memory store',
-        error: error.toString(),
-        stackTrace: stack.toString(),
+        message: 'SQLite open failed; business data unavailable',
       );
-      dataStore = InMemoryStore();
+      // Never present volatile memory as a successful durable workspace.
+      // The original database is left untouched for retry/recovery.
+      throw const StorageUnavailableException();
     }
 
     collector.record(

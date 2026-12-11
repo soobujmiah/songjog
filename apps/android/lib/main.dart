@@ -29,10 +29,16 @@ Future<void> main() async {
   final savedLocale = prefs.getString(_localeKey);
   final initialLocale = savedLocale == 'english' ? AppLocale.english : AppLocale.bangla;
 
-  final services = await AppServices.create(locale: initialLocale);
-  _installGlobalErrorHandlers(services);
-
-  runApp(SongjogApp(services: services, locale: initialLocale));
+  runApp(
+    SongjogBootstrap(
+      locale: initialLocale,
+      createServices: () async {
+        final services = await AppServices.create(locale: initialLocale);
+        _installGlobalErrorHandlers(services);
+        return services;
+      },
+    ),
+  );
 }
 
 /// Routes uncaught framework and platform errors into the diagnostic
@@ -65,6 +71,99 @@ void _installGlobalErrorHandlers(AppServices services) {
   };
 }
 
+/// Opens services before showing a workspace. Failed storage never falls back
+/// to an editable, volatile workspace; retry leaves the original data in place.
+class SongjogBootstrap extends StatefulWidget {
+  const SongjogBootstrap({
+    super.key,
+    required this.locale,
+    required this.createServices,
+  });
+
+  final AppLocale locale;
+  final Future<AppServices> Function() createServices;
+
+  @override
+  State<SongjogBootstrap> createState() => _SongjogBootstrapState();
+}
+
+class _SongjogBootstrapState extends State<SongjogBootstrap> {
+  late Future<AppServices> _services;
+
+  @override
+  void initState() {
+    super.initState();
+    _services = widget.createServices();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppServices>(
+      future: _services,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const MaterialApp(
+            home: Scaffold(body: Center(child: CircularProgressIndicator())),
+          );
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return MaterialApp(
+            home: StorageUnavailableScreen(
+              locale: widget.locale,
+              onRetry: () => setState(() => _services = widget.createServices()),
+            ),
+          );
+        }
+        return SongjogApp(services: snapshot.requireData, locale: widget.locale);
+      },
+    );
+  }
+}
+
+class StorageUnavailableScreen extends StatelessWidget {
+  const StorageUnavailableScreen({
+    super.key,
+    required this.locale,
+    required this.onRetry,
+  });
+
+  final AppLocale locale;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppText.get(locale, 'storage_unavailable_title'),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  AppText.get(locale, 'storage_unavailable_message'),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: Text(AppText.get(locale, 'retry')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SongjogApp extends StatefulWidget {
   const SongjogApp({super.key, required this.services, this.locale = AppLocale.bangla});
 
@@ -76,7 +175,7 @@ class SongjogApp extends StatefulWidget {
 }
 
 class _SongjogAppState extends State<SongjogApp> {
-  late final Future<BusinessProfile?> _profile =
+  late Future<BusinessProfile?> _profile =
       widget.services.repository.getProfile();
   late AppLocale _locale = widget.locale;
 
@@ -104,6 +203,14 @@ class _SongjogAppState extends State<SongjogApp> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return StorageUnavailableScreen(
+              locale: _locale,
+              onRetry: () => setState(
+                () => _profile = widget.services.repository.getProfile(),
+              ),
             );
           }
           return snapshot.data == null

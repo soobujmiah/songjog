@@ -5,7 +5,7 @@ These are observations and risks, not a comprehensive defect list. See [reposito
 | Priority | Observation | Required follow-up |
 |---|---|---|
 | Critical | No server-side multi-tenant authorization demonstrated in the inspected code. Local SQLite has no tenant key on its operational tables. | Design and test authenticated, server-enforced authorization and isolation before exposing multi-user features. |
-| Critical | SQLite failure falls back to volatile memory in `AppServices.create`. | Verify user-facing behavior; design a safe recovery path that does not imply unsaved records are durable. |
+| Critical | SQLite open failure previously fell back to volatile memory. Source now fails closed with a localized retry screen; Flutter and device recovery tests are pending. | Run injected failure, retry and preserved-data tests; verify on device and handle corrupted/upgrade-failed databases without destructive repair. |
 | Critical | Monetary line totals multiply integer prices by binary floating-point quantities. | Specify exact quantity representation, rounding, migration and historical reconciliation; test edge cases. |
 | High | Transaction persistence replaces records and line rows. | Design immutable posting, audit, reversals and migration; test duplicate IDs and atomicity. |
 | High | Android release uses debug signing. | Configure authorized release signing and verify release artifacts via CI; do not publish debug-signed builds as production. |

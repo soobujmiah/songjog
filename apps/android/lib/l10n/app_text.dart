@@ -12,6 +12,9 @@ class AppText {
   static const Map<AppLocale, Map<String, String>> values = {
     AppLocale.bangla: {
       'app_name': 'সংযোগ',
+      'storage_unavailable_title': 'তথ্য খোলা যাচ্ছে না',
+      'storage_unavailable_message': 'সংরক্ষিত তথ্য খোলা যাচ্ছে না। এখন নতুন তথ্য সংরক্ষণ করা যাবে না। আবার চেষ্টা করুন। অ্যাপের তথ্য মুছবেন না বা অ্যাপ আনইনস্টল করবেন না।',
+      'retry': 'আবার চেষ্টা করুন',
       'welcome': 'স্বাগতম',
       'tagline': 'আপনার ব্যবসার হিসাব, এক জায়গায়।',
       'tagline_sub': 'বিক্রি, বাকি, খরচ ও লাভ—সহজভাবে।',
@@ -143,6 +146,9 @@ class AppText {
     },
     AppLocale.english: {
       'app_name': 'Songjog',
+      'storage_unavailable_title': 'Unable to open your data',
+      'storage_unavailable_message': 'Your stored data could not be opened. New data cannot be saved now. Try again. Do not clear app data or uninstall the app.',
+      'retry': 'Try again',
       'welcome': 'Welcome',
       'tagline': 'Your business accounts, in one place.',
       'tagline_sub': 'Sales, dues, expenses and profit—made simple.',

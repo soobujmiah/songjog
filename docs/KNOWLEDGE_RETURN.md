@@ -57,3 +57,7 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 ### 2026-12-11 CI verification — Phase 1 partial
 
 **Classification: UPDATE, verified CI evidence.** PR #14 commit `a528708` passed Flutter analysis/unit-widget tests and debug APK build in run `48837795224`, including selected-sale receipt preview checks. A prior receipt test run failed, but logs were inaccessible and its cause remains unknown. No release-variant intent/security test or physical-device qualification was performed; release remains blocked.
+
+### 2026-12-11 storage startup recovery — pending CI
+
+**Classification: UPDATE, source observation only.** SQLite open failure no longer falls back to editable in-memory storage; startup and profile-read failures show a localized retry screen without resetting data. Injected-failure tests were added but not yet run in Flutter or on a device. Full corrupted-database recovery, backup and restore remain open.
