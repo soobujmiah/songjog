@@ -43,3 +43,7 @@ Remaining: verify the actual release and debug variants, test explicit intents a
 
 ## Known issues and next-phase dependencies
 See [known issues](../KNOWN_ISSUES.md). Identity/workspace UI builds on these shared primitives.
+
+## CI investigation — receipt regression
+
+On commit `676b8d3`, CI run `48837376461` passed static Android boundary checks and Flutter analysis but `flutter test` failed; debug APK was skipped. The log download returned EOF in this environment, so the failure cause was not confirmed. The receipt preview was made scrollable to address a plausible constrained-sheet overflow, and CI now emits the tail of failed test output as an annotation for diagnosis. These are unverified changes until the next CI run; do not treat the failure as fixed without its result.

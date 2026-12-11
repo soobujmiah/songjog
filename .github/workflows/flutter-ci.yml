@@ -51,7 +51,15 @@ jobs:
         run: flutter analyze
 
       - name: Run tests
-        run: flutter test
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee "$RUNNER_TEMP/songjog-flutter-tests.log"
+
+      - name: Summarize failed Flutter tests
+        if: failure()
+        working-directory: .
+        run: |
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"songjog-flutter-tests.log"; text=p.read_text(errors="replace")[-12000:] if p.exists() else "Flutter test log unavailable"; print("::error::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'
 
   apk:
     name: Build debug APK

@@ -57,7 +57,7 @@ class ShareReceiptSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = _buildReceiptText();
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -5,7 +5,7 @@ Updated 2026-12-11. The initial documentation-first gate is **complete**; Phase 
 | Phase | Status | Evidence / prerequisite |
 |---|---|---|
 | 0 — audit, documentation and review | ACCEPTED | Initial [audit](REPOSITORY_AUDIT.md), 19 required architecture/planning documents, 11 phase documents and [twelve-point review](DOCUMENTATION_REVIEW.md) completed. Scope limitations and owner-dependent decisions remain recorded; acceptance covers documentation only. |
-| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI debug build and Flutter analysis/tests passed on `073c2ad`; release-variant/device verification remains required. Selected-sale receipt fix and widget test are written but not yet executed. SQLite recovery and design system remain open. |
+| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI debug build and Flutter analysis/tests passed on `073c2ad`; release-variant/device verification remains required. Selected-sale receipt widget test failed in CI on `676b8d3`; failure logs were inaccessible. A scrollable preview and CI diagnostic annotation are proposed and need verification. SQLite recovery and design system remain open. |
 | 2 — identity and workspaces | NOT_STARTED | Minimum trusted backend authorization must precede connected workflows. |
 | 3 — business and financial core | NOT_STARTED | Exact arithmetic, legacy migration, audit and posting decisions/tests required. |
 | 4 — CRM | NOT_STARTED | Requires identity, tenant boundaries and consent model. |
@@ -34,3 +34,5 @@ Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERI
 ## PR #13 reconciliation
 
 The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPTANCE.md` as a 14-flow status table, with release, privacy and historical-device evidence caveats already reconciled elsewhere. PR #13 itself has not been merged or closed; independent review and any eventual disposition remain a GitHub action, not assumed by this tracker.
+
+- Receipt test run `48837376461` on `676b8d3` failed at Flutter tests after analysis passed; logs returned EOF. The scrollable-sheet change is a hypothesis, not a verified fix. Debug APK job was skipped.
