@@ -108,6 +108,42 @@ jobs:
           path: apps/android/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
 
+  release-boundary:
+    name: Verify release Android debug boundary
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      # Debug-signed for CI only: do not publish or treat this as a release artifact.
+      # Disable shrinking to preserve native class descriptors for inspection.
+      - name: Build non-distributable release-variant APK
+        run: flutter build apk --release --no-shrink
+      - name: Inspect merged manifest and APK DEX
+        run: |
+          mapfile -t manifests < <(find build/app/intermediates/merged_manifests/release -name AndroidManifest.xml -type f)
+          if [ "${#manifests[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one merged release manifest; found ${#manifests[@]}"
+            exit 1
+          fi
+          python3 ../../tools/verify_android_release_boundary.py "${manifests[0]}" build/app/outputs/flutter-apk/app-release.apk
+
   legacy-name-audit:
     name: Legacy product-name audit
     runs-on: ubuntu-latest
