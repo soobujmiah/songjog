@@ -33,3 +33,7 @@ No application code changed. Persistence and release claims partially corrected 
 ## Additional validation on 2026-12-11
 
 `python -m tools.repo_knowledge verify` passed with 0 findings and `tools/doc_bridge.py check --strict --project-id songjog README.md` passed in the temporary PyYAML environment. Local implementation Markdown link check passed; `git diff --check` passed. These validate documentation/tooling structure only, not application behavior or security. Release remains blocked by the native seed-intent risk.
+
+## Checkpoint and next actions
+
+Documentation checkpoint committed and pushed to the current working branch; draft pull request #14 is for review and CI, not a completed Phase 0 or permission to merge. Complete the remaining [review](DOCUMENTATION_REVIEW.md), especially reconciliation of overlapping PR #13, before closing Phase 0. Current CI and release-variant/device results must be recorded from actual runs; no merge should occur while the documentation gate is incomplete or required checks are not verified. The capability-to-acceptance matrix in [requirements traceability](REQUIREMENTS_TRACEABILITY.md) is a planning aid, not executed test evidence.

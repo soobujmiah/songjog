@@ -22,3 +22,7 @@ The documentation gate is **not complete**. Completing it requires actual review
 ## Incremental review evidence
 
 On 2026-12-11 the phase files were enriched with concrete positive and negative scenarios; the database draft now lists the actual version upgrade branches and evidence gaps. Existing code declares `databaseVersion = 3`; the app's three SQLite tests cover create/reopen/empty lines, not migration. This corrects the earlier audit wording that incorrectly said migration tests existed. Remaining gate work still includes rigorous traceability, older-document reconciliation and a full consistency pass; phase-0 acceptance is not asserted.
+
+## Additional traceability work
+
+The working requirements matrix now enumerates the requested business, education, LMS, commerce, account, communication, commercial and release capabilities with owning phases and positive/negative scenarios. Each phase also includes measurable workflow checks. This improves coverage but does not by itself resolve the outstanding review items or provide runtime evidence; continue checking older documents, data/authorization compatibility and task-level acceptance before closing the gate.

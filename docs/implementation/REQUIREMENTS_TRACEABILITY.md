@@ -29,3 +29,33 @@ Detailed inventory of every requested educational subfeature, business type, com
 - Specify an action-by-resource permission matrix and tenant-scoped API/query contract, including cross-tenant sharing; decisions on providers and jurisdiction may remain owner blockers, not fabricated decisions.
 - Add concrete numbers and environment-specific verification to phase acceptance criteria; distinguish automated, current-device and release evidence.
 - Complete remaining old-document review and verify historical claims against their actual commits before calling the documentation consistent.
+
+## Capability-to-acceptance breakdown
+
+A row is a planned scenario, not a completed feature. All protected scenarios additionally require active membership, tenant isolation, action/field authorization, audit where applicable and a denial-path test. Detailed expected amounts, data fixtures and state transitions must be added during implementation before calling the feature tested.
+
+| Requirement | Phase and owning boundary | Minimum positive and negative evidence |
+|---|---|---|
+| Retail, wholesale, grocery, supermarket, online/ecommerce, restaurant, pharmacy, IT, repair, professional services, freelance/agency, manufacturing, distribution, construction, logistics, salon, other | 1/3/8: configurable capability registry and business workflows | Choose category and verify relevant labels/actions; changing category must not delete existing data or expose disabled privileged actions. |
+| Organization/branch/department creation, settings, members and workspace switch | 2/8: organization and membership modules | Two organizations under one account; branch restrictions and tenant-negative access enforced server-side. |
+| Invitation link, code, verified contact, approval, suspension and removal | 2: identity and access | Accept once as intended user; reject expired/replayed/mis-scoped invitation and suspended member. |
+| Customer, client, supplier, employee, member, patient and partner relationships | 4: relationship module | Organization records remain separate across tenants even when linked to one user; test verification, consent and archival. |
+| Products/services, inventory, prices, costs and invoices | 3: catalog, inventory and financial domain | Sale snapshots price/cost; customer-facing output excludes internal cost; inventory and posting commit atomically when configured. |
+| Sales, purchases, expenses, receivables/payables, cash and partial payment | 3: finance | Reconcile a business workflow against expected balances and distinguish payable/receivable and gross/net. |
+| Discount, return, refund and adjustment | 3/6: finance and commerce | Linked corrections preserve original history; prevent duplicates, over-refunds and unauthorized access. |
+| Admission, enrollment, classes, sessions, departments and subjects | 5: education | A student may enroll in multiple organizations without cross-tenant access; staff access is assignment scoped. |
+| Attendance, timetables, assignments, exams, results and grades | 5: education | Publish/correct authorized records; unassigned staff and unrelated students cannot view or change them. |
+| Tuition/admission fees, balances, scholarship and discount | 5/3: education and finance | Fee assessment and partial allocations reconcile; unrelated guardian cannot see or pay against private student records. |
+| Parent/guardian links, notices, transcripts, certificates and documents | 4/5/7: relationships, education and communication | Access only verified allowed dependents; signed/protected files and revocation tested. |
+| LMS course creation, lessons, media, assessments, progress and completion | 5: LMS | Published enrollment and authorized media delivery; test revocation, private draft and completion criteria. |
+| LMS paid/free course and notifications | 5/7/9: LMS, communication and entitlements | Grant free access by policy; paid access only on verified payment/entitlement; notify authorized recipient. |
+| Seller registration/verification, store/profile and product/service listings | 6: seller and public projection | Authorized seller can publish; anonymous or rival caller cannot retrieve costs, private customer lists or reports. |
+| Search/filter, offers, cart, checkout and order history | 6: commerce | Verify current price, stock and seller; buyer sees only own order, seller only theirs. |
+| Order status/tracking, fulfillment hooks, returns/refunds and reviews | 6/7: commerce and communication | Enforce state transitions and authorized access, reject duplicate/invalid refund; no fake provider state. |
+| Platform fees, seller revenue and settlement | 3/6/9: finance, commerce and provider adapter | Buyer charge, seller liability, fee, refund and settlement remain separately traceable and reconcile. |
+| Notices, messages, support, invitations and system/payment/academic/order alerts | 7: communication | Delivery respects tenant, membership and preferences; payloads do not leak private record contents. |
+| Free/paid plans, trial, seats, renewal/cancellation, upgrade/downgrade and licenses | 9: entitlements | Trusted service authorizes access and records transitions; expired organization retains permitted export/recovery. |
+| Bangla/English, black/white light/dark/system, accessibility and responsiveness | 1: UI and localization | Both locales and themes with text scale, screen reader, keyboard, small/large/landscape and distinct loading/empty/error/success states. |
+| Account recovery, sessions, audit, secure documents and anti-enumeration | 2/9/10: identity/security | Validate expired/revoked sessions, secure file authorization, uniform public responses and audited privileged actions. |
+| Sync, conflict handling, backup/restore and observability | 9/10: backend/operations | Verify duplicate/retry behavior, conflicting edits, revoked actor, restore and operational alerting; do not label local export cloud backup. |
+| Repository audit, documentation, tests and release | 0/10: governance and operations | Review gate and per-phase evidence complete; current CI/device/security evidence and approval required before release. |
