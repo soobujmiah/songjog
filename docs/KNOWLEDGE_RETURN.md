@@ -53,3 +53,7 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 ### 2026-12-11 selected-sale receipt change — pending test
 
 **Classification: UPDATE, source observation only.** The transaction-detail sheet now receives the selected record instead of an empty record. Receipt date and price labels respect Bangla/English display, and a widget regression covers selected content and private-cost omission. Flutter/device validation has not run for this change; it is not a complete invoice/print capability.
+
+### 2026-12-11 CI verification — Phase 1 partial
+
+**Classification: UPDATE, verified CI evidence.** PR #14 commit `a528708` passed Flutter analysis/unit-widget tests and debug APK build in run `48837795224`, including selected-sale receipt preview checks. A prior receipt test run failed, but logs were inaccessible and its cause remains unknown. No release-variant intent/security test or physical-device qualification was performed; release remains blocked.
