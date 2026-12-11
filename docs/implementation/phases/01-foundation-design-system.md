@@ -63,3 +63,7 @@ CI run `48841225760` on `c7b7b06` passed Flutter analysis, all unit/widget tests
 ### Failed SQLite upgrade rollback
 
 CI run `48848490019` on `33f813a` passed Flutter analysis/unit/widget tests and debug APK. A new file-backed SQLite FFI test creates a deliberately inconsistent v1 schema, forces v3 upgrade failure after the v2 steps, retries twice through `AppServices.create`, and checks that version, profile, sale row, column and index changes rolled back. After a test-only removal of the artificial conflict, it reopens and verifies the original records. This is one controlled migration-failure scenario, not a general repair procedure, corruption test, comprehensive migration validation, or physical-device test. Other checks also passed.
+
+### Release-variant structural boundary check
+
+CI `48858898284` on `63e9125` passed Flutter analysis/tests, debug APK build and the new release-boundary job. That job builds a debug-signed, unshrunk, non-distributable release-variant APK without uploading it; it checks the merged manifest for the expected exported launcher, absence of debug activity/channel references, and checks all APK DEX files for the debug activity descriptor. Seven local Python tests include synthetic acceptance/rejection cases. This is structural evidence for that CI artifact only, not runtime explicit-intent/method-channel testing, a production-signed build, device verification, or general security assurance.

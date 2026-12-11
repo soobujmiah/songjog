@@ -2,7 +2,7 @@
 
 ## Immediate release blocker
 
-Historically `MainActivity` processed exported `test_action` intents without a release check; profile seeding deleted profiles and sale seeding wrote transactions. Phase 1 source changes now move test controls into a debug-only activity/source set and remove intent dispatch entirely. Three local static source-boundary checks passed, but this is not runtime proof: keep the issue critical until CI validates both variants and release-variant explicit-intent and method-channel tests show the path is closed. Do not ship as a production release without those gates.
+Historically `MainActivity` processed exported `test_action` intents without a release check; profile seeding deleted profiles and sale seeding wrote transactions. Phase 1 source changes now move test controls into a debug-only activity/source set and remove intent dispatch entirely. CI `48858898284` on `63e9125` passed source tests and checked the merged release manifest and unshrunk APK DEX for the known debug activity boundary. The CI APK is debug-signed and not distributable. This is not runtime proof: keep the issue critical until release-variant explicit-intent and method-channel tests show the path is closed on device and the production artifact is qualified. Do not ship as a production release without those gates.
 
 ## Trust model
 

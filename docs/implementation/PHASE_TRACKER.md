@@ -22,12 +22,12 @@ Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERI
 
 - Required-document and phase-section/link structural check passed (19 documents, 11 phase files). Local repository-knowledge tests: 43 passed; repository state verification returned 0 findings; documentation bridge and whitespace checks passed.
 - GitHub PR #14 at `a528708`: Flutter analyze/unit-widget tests, debug APK build, legacy-name audit, repository contract and knowledge sync passed. Release-variant and device security results must be checked separately. No local Flutter/Dart executable was found; no current device or release-variant security test was run.
-- Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, but release-variant/merged-manifest and device verification have not yet been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). The SQLite fallback is removed and injected recovery tests passed CI, but actual database and device recovery remain unverified; floating-point quantities, transaction replacement, financial reporting and other issues remain open in [known issues](KNOWN_ISSUES.md).
+- Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, and a CI release-variant merged-manifest/DEX check passed on `63e9125`, but explicit-intent, channel and device verification have not been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). The SQLite fallback is removed and injected recovery tests passed CI, but actual database and device recovery remain unverified; floating-point quantities, transaction replacement, financial reporting and other issues remain open in [known issues](KNOWN_ISSUES.md).
 - SKB context returned HTTP 403. Hosting, identity/payment providers, legal consent/retention, offline grace and production recovery targets remain owner-dependent; exact finance representation/rounding/posting model require explicit technical design before migration. See [decision ledger](ARCHITECTURE_DECISIONS.md).
 
 ## Safest next actions
 
-1. Verify the Phase 1 native source-set change using CI debug build and release-variant merged-manifest / explicit-intent / native-channel tests; record exact build and device evidence. The three local static tests do not prove runtime security.
+1. Verify release-variant explicit-intent and native-channel behavior on a device; CI source, merged-manifest and DEX checks do not prove runtime security.
 2. Verify SQLite-open and profile-read failures and localized retry on device; run actual database migration/corruption/recovery tests before asserting durability. Then move incrementally through design/localization foundation.
 3. Keep Phase 1 and every feature at their actual status, document known limitations, and run relevant tests. Never merge unverified work or claim release readiness from documentation, compilation or a historical device record.
 
@@ -42,3 +42,5 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 
 - CI run `48841225760` on `c7b7b06` passed Flutter analysis, unit/widget tests including injected recovery tests, and debug APK; repo-contract, legacy-name and knowledge-sync checks also passed. The preservation test uses an unrelated sentinel file, not a real SQLite database.
 - CI `48848490019` on `33f813a` passed a controlled file-backed SQLite failed-upgrade rollback/retry test, analysis and debug APK. Device testing, corruption and other migration scenarios remain open.
+
+- CI `48858898284` on `63e9125`: Flutter analysis/tests, debug APK and new release-variant manifest/DEX boundary check passed. The release APK was debug-signed, unshrunk, CI-only and not published; runtime and production signing remain unverified.
