@@ -1,6 +1,6 @@
 # Implementation Plan — Owner Edition
 
-> **Planning context:** This is an earlier Owner Edition roadmap, not a current implementation or release-status report. The expanded transformation scope and dependency-aware sequencing are being reconciled in [the master implementation plan](implementation/MASTER_IMPLEMENTATION_PLAN.md); the documentation gate remains open. Existing acceptance and security requirements remain applicable unless explicitly superseded.
+> **Planning context:** This is an earlier Owner Edition roadmap, not a current implementation or release-status report. The expanded transformation scope and dependency-aware sequencing are documented in [the master implementation plan](implementation/MASTER_IMPLEMENTATION_PLAN.md); the initial documentation gate is complete, not the product implementation. Existing acceptance and security requirements remain applicable unless explicitly superseded.
 
 ## Objective
 

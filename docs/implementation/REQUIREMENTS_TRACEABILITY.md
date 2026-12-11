@@ -1,6 +1,6 @@
-# Master directive traceability — working matrix
+# Master directive traceability — initial baseline
 
-Status: IN_PROGRESS. Each row references planned architecture and acceptance work; it is not a claim that functionality exists. More detailed scenario and test-case mapping remains required before the documentation gate is complete.
+Status: initial documentation review completed. Each row references planned architecture and acceptance work; it is not a claim that functionality exists. Detailed test fixtures and acceptance evidence remain required during implementation.
 
 | Directive scope | Architecture / plan | Phase | Source evidence and remaining acceptance work |
 |---|---|---|---|
@@ -18,17 +18,17 @@ Status: IN_PROGRESS. Each row references planned architecture and acceptance wor
 | Privacy, exports, deletion and secure files | [security](SECURITY_AND_PRIVACY_PLAN.md), [data](DATABASE_AND_DATA_MODEL.md) | all, 9–10 | Current exports are incomplete and diagnostics are not guaranteed clean; require tests and owner/legal policies. |
 | Commercial infrastructure | [requirements](PRODUCT_REQUIREMENTS.md), [backend](BACKEND_AND_SYNCHRONIZATION_PLAN.md), `../LICENSING_AND_ENTITLEMENT_SPEC.md` | 9 | Trusted entitlements and payment verification not established; never fake activation. |
 | Quality, Android and release | [testing](TESTING_AND_QUALITY_STRATEGY.md), [release](PRODUCTION_AND_RELEASE_STRATEGY.md) | all, 10 | Critical exported test-intent risk and debug signing block release; no current Flutter/device validation. |
-| Governance, documentation, progress | [master plan](MASTER_IMPLEMENTATION_PLAN.md), [tracker](PHASE_TRACKER.md), [review](DOCUMENTATION_REVIEW.md), [phases](phases/) | 0–10 | Gate in progress; documentation drafts and historical evidence are not implemented/tested features. |
+| Governance, documentation, progress | [master plan](MASTER_IMPLEMENTATION_PLAN.md), [tracker](PHASE_TRACKER.md), [review](DOCUMENTATION_REVIEW.md), [phases](phases/) | 0–10 | Documentation gate complete; design and historical evidence are not implemented/tested features. |
 
 Detailed inventory of every requested educational subfeature, business type, communication path, phase evidence and owner decision must be reviewed against source and linked acceptance tests; this matrix does not substitute for that work.
 
-## Explicit unresolved gate dependencies
+## Implementation prerequisites and open decisions
 
 - Turn the education/commerce/account checklists in [requirements](PRODUCT_REQUIREMENTS.md) into individual testable stories tied to owning modules and phase documents, including negative authorization paths.
 - Choose and record a safe exact quantity and legacy migration approach; document unknowns and hold destructive changes. See [decision alternatives](ARCHITECTURE_DECISIONS.md).
 - Specify an action-by-resource permission matrix and tenant-scoped API/query contract, including cross-tenant sharing; decisions on providers and jurisdiction may remain owner blockers, not fabricated decisions.
 - Add concrete numbers and environment-specific verification to phase acceptance criteria; distinguish automated, current-device and release evidence.
-- Complete remaining old-document review and verify historical claims against their actual commits before calling the documentation consistent.
+- Continue reconciling any newly discovered old-document conflicts and verify historical claims against their actual commits before relying on them for a release.
 
 ## Capability-to-acceptance breakdown
 

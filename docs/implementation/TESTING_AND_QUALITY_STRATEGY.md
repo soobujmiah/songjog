@@ -1,4 +1,4 @@
-# Testing and quality strategy — draft
+# Testing and quality strategy — initial baseline
 
 Evidence levels: implementation, automated test, current-device verification and acceptance are distinct. Historical results identify their commit/device and never qualify a later build. Current tooling tests: 43 repository-knowledge unit tests passed 2026-12-11 in a temporary PyYAML environment. Initial run failed because PyYAML was missing; no Flutter/Dart executable was found on PATH and no Flutter tests ran. Android APK/AAB builds belong to GitHub Actions (`AI_ASSISTANT.md`), not local Gradle builds.
 
@@ -29,3 +29,7 @@ Run `dart format`, `flutter analyze`, `flutter test`, integration tests and auth
 | Membership suspended after offline edit | Sync reauthorizes, rejects unauthorized write and preserves user-visible recovery | Multi-device integration/fault test with explicit policy. |
 | Teacher and guardian view student | Only assigned classes and verified permitted dependents visible | Education API and UI integration tests including revoked links. |
 | Provider callback replay and partial refund | Signature verified, financial event applied once, allocations reconcile | Provider adapter contract and backend integration tests with test credentials only. |
+
+## CI evidence boundary — 2026-12-11
+
+For documentation-only commit `7c90655`, GitHub PR #14 reported `Analyze + unit/widget tests`, legacy-name audit, repository contract and knowledge-sync test/sync jobs passing; the debug APK job was pending at the time of inspection. These are CI results on that commit, not proof of whole workflow correctness, release-variant security or device verification; later documentation commits require their own CI results. Locally the repository-knowledge suite ran 43 tests successfully in an isolated environment; no local Flutter/Dart executable or device validation was available. Use the actual CI link/status rather than assuming a future run passes.

@@ -1,4 +1,4 @@
-# Multi-tenant architecture — draft
+# Multi-tenant architecture — initial baseline
 
 Existing SQLite operations are not tenant scoped; no isolation is claimed. Target: organizations are the tenant boundary, with users connected by active memberships. Branches and departments are scoped subdivisions, not automatic cross-tenant grants. See [identity](IDENTITY_AND_ACCESS_CONTROL.md) and [data model](DATABASE_AND_DATA_MODEL.md).
 

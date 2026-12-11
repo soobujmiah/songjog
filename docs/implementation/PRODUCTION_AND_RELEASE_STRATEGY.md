@@ -1,4 +1,4 @@
-# Production and release strategy — draft
+# Production and release strategy — initial baseline
 
 Production is blocked: native exported test intents can mutate data; release build uses debug signing; authentication, tenant isolation, trusted entitlements and a validated backend are absent; financial and migration guarantees remain unproven. Existing `../RELEASE_GATES.md` contains historical component evidence and must not be interpreted as a current release approval.
 
@@ -11,3 +11,7 @@ Production is blocked: native exported test intents can mutate data; release bui
 5. Conduct staged deployment only with owner approval, an authorized environment and no unapproved financial commitment. Capture artifact hash, version, test/device/security evidence and explicit go/no-go; retain recovery plan.
 
 Define target distribution, production ownership, hosting/cost, legal/tax, data residency and incident response with the owner before irreversible or paid operations. No release artifact has been built or deployed in this session.
+
+## Approval, rollback and evidence ownership
+
+For each candidate, record commit SHA, pinned toolchain/CI run, artifact digest, configuration and signature provenance, automated checks, device matrix, security/financial/migration and restore results, open risks, approver and decision. Test backups and upgrade using synthetic fixtures first; prepare rollback that preserves data written after upgrade or documents a safe forward repair, rather than blindly reinstalling an old schema. Production deployment, paid infrastructure, real payment integration and irreversible changes require owner authorization. No production keys are placed in source or CI logs. A debug APK or a green test suite is not a signed release candidate or device-security review.

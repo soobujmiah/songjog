@@ -41,3 +41,7 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 - **NEW — verified source observation, not device-tested:** exported Android `MainActivity` processes `test_action` seeding extras without a debug guard in `onCreate`; native profile seeding deletes existing profile rows. Release-blocking risk and test requirements are documented in `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`.
 - **CONTRADICTION — verified source observation:** the former persistence contract described posted transactions as immutable, whereas SQLite and in-memory stores replace existing IDs. Corrected locally in `docs/PERSISTENCE_CONTRACT.md`.
 - **UNCERTAIN — pending owner/security review:** target ecosystem architecture and implementation sequence are drafts; external SKB context and return policy remain unavailable due to HTTP 403. No external knowledge update was made.
+
+### 2026-12-11 Phase 0 documentation review
+
+**Classification: UPDATE, project-local verified baseline.** The initial transformation documentation and twelve-point review are complete; implementation remains not started. The trusted-tenant, exact-finance and local-first boundaries are recorded as design-constraint ADRs, not deployed capabilities. Release-blocking risks and owner-dependent choices remain listed in `docs/implementation/`. External SKB write was not attempted because required context returned HTTP 403; return this item after access is restored and the external knowledge-return policy can be checked.

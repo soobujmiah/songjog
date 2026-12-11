@@ -1,6 +1,6 @@
-# Repository audit — work in progress
+# Repository audit — initial baseline
 
-Snapshot: 2026-12-11, branch `arena/6b461a78-songjog`, base `f4406decf88088aa935411824078a53757e27953`. Findings below are source observations, not a completed comprehensive audit or a claim of operational correctness. Further investigation is tracked in [PHASE_TRACKER.md](PHASE_TRACKER.md).
+Snapshot: 2026-12-11, branch `arena/6b461a78-songjog`, base `f4406decf88088aa935411824078a53757e27953`. Findings below are source observations, not a claim of operational correctness or a formal security certification. The initial risk-oriented documentation audit is reviewed; release- and feature-specific verification remains tracked in [PHASE_TRACKER.md](PHASE_TRACKER.md).
 
 ## Evidence collected
 
@@ -22,9 +22,9 @@ The latest observed main Flutter CI run `36640679274` was successful on 2026-09-
 
 `AI_ASSISTANT.md` requests SKB context. GitHub returned HTTP 403 for the required `soobujmiah/skb` context and knowledge-sync standard; those documents were not read. Continue only from local evidence. No private external knowledge was inferred.
 
-## Remaining audit
+## Remaining verification beyond the documentation gate
 
-Read all application modules and existing docs with a traceable feature matrix; inspect permissions, exported diagnostics, Android manifest and integration boundaries; examine all migration paths and financial mutation paths; inspect test assertions and historical device evidence; review PR #13 and relevant issues; reconcile canonical documentation; check release and repository automation. Assess existing claims individually against code and tests. Perform the documentation review gate before any implementation work.
+Validate the merged Android manifest and release-variant intent boundary, execute migration and financial mutation tests, inspect historical device artifacts when needed for their dated claims, scan dependencies/licenses, and assess all new feature claims against source, tests and current device evidence. Full security and release qualification are not established by this audit.
 
 ## Additional source review — 2026-12-11
 
@@ -74,3 +74,9 @@ The repository contains 49 Dart files under `lib`, 20 unit/widget test files, on
 The main manifest exports the launcher, and debug/profile manifests explicitly request INTERNET. Plugin manifest merging, final release permission sets, build configuration and signing must be checked on a CI-built artifact. Android settings specify AGP 9.1.0, Kotlin 2.4.0, Gradle 9.3.1; Flutter CI uses Java 21 and Flutter 3.47.1. The Android activity Kotlin implementation contains native seeding and a test channel, not merely Dart debug helpers. The documented debug build is not production release evidence.
 
 GitHub PR #13 was inspected read-only: it targets main, has historical successful checks and overlaps release-claim corrections; no merge was performed and its results do not validate this branch. PR #12 is closed without merge. The Owner Edition issue #2 remains open; it lists requirements rather than proving completion. Historical device files are evidence only for the dated builds and paths they describe.
+
+## Existing-document reconciliation and scope
+
+The documentation structure spans Owner Edition specifications, financial/security contracts, localization/UX policy, a device-evidence archive and generated repository state. `README.md` and the old roadmap documents now distinguish earlier owner-first sequencing from the expanded transformation; they retain original detail rather than deleting historical requirements. `MVP_ACCEPTANCE.md` now maps the 14 historical flows to current source gaps. `RELEASE_GATES.md` distinguishes historical component checks from current full-flow acceptance; `PERSISTENCE_CONTRACT.md` no longer claims same-ID replacement is immutable. `PLATFORM_ARCHITECTURE.md` no longer claims the planned entitlement backend already exists. Export diagnostics and Android README warn that key filtering cannot guarantee sanitized free text. Historical device documentation remains dated and does not qualify the current build. Open PR #13 overlaps these documents; its historical green checks do not validate this branch and it was not merged.
+
+The audit combines direct review of core Dart storage/application/UI paths, Android activity/manifest/build configuration, local test inventory/assertions, repository workflows, relevant prior contracts and a read-only GitHub inventory. It is a risk-oriented audit, not a line-by-line formal security review, exhaustive dependency/license scan, runtime verification of every screen, merged-manifest analysis or historical artifact re-execution. Those limitations are release/phase verification tasks, not silently passed results. The external SKB context remains inaccessible (HTTP 403), so no claim is made about its contents.

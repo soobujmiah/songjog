@@ -1,7 +1,24 @@
 # Owner Edition MVP — Acceptance Contract
 
-**Milestone:** Android-first commercial release
+**Milestone:** Earlier Android-first Owner Edition commercial release target; expanded ecosystem roadmap and dependency sequence are documented in [the master plan](implementation/MASTER_IMPLEMENTATION_PLAN.md). This contract remains applicable to its owner workflows and does not limit the broader product vision.
 **Scope:** One owner/admin can run an ordinary small business without a parallel paper ledger or another bookkeeping app.
+
+## Current source boundary — 2026-12-11
+
+The flows below are requirements, not an inventory of shipped workflows. The local app has pieces of onboarding, catalog, manual sale, purchase/expense, customer list, dashboard, sharing and export, but the following acceptance flows are not complete end-to-end. CI or a dated device observation of an isolated component does not complete a flow.
+
+| Flow | Observed boundary / blocker |
+|---|---|
+| 1–2 | Welcome and local workspace setup exist; login and tour are disabled, and no central account is established. |
+| 3–4 | Product entry exists, but manual sale entry does not select a saved product or snapshot its configured cost. |
+| 5–6 | No complete service-recipient or later customer-payment flow was established; sale entry does not attach a customer. |
+| 7–8 | Expense/purchase and customer screens exist; the supplier ledger and verified full payment/balance workflow remain missing. |
+| 9 | No controlled linked return/refund workflow was established; same-ID storage writes replace records. |
+| 10 | Text sharing exists but transaction detail passes an empty record; no complete document engine is established. |
+| 11–13 | A local summary exists, but cost/quantity/report semantics have known issues; full reporting and daily close are not established. |
+| 14 | Local JSON export omits customers/products; authenticated backup, restore and cross-device sync are not established. |
+
+See [repository audit](implementation/REPOSITORY_AUDIT.md), [known issues](implementation/KNOWN_ISSUES.md), [release gates](RELEASE_GATES.md) and the open overlapping PR #13. Production release is blocked, including by the exported native test-intent path.
 
 ## P0 release flows
 

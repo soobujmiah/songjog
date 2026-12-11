@@ -26,4 +26,4 @@ These are observations and risks, not a comprehensive defect list. See [reposito
 | High | Dashboard reads `grossProfit` but English localization labels it `Net profit`; expenses are not deducted from that value. | Specify correct reporting definitions and fix label/calculation with reconciliation tests; do not present gross profit as net. |
 | High | Parallel `business_transaction.dart` models money as `double` and duplicates transaction concepts. | Do not adopt as financial authority; decide model convergence with exact amounts and safe migrations. |
 
-Audit status is incomplete; absence from this table does not mean a capability is secure or functional.
+The initial documentation audit is complete but release and security verification are not; absence from this table does not mean a capability is secure or functional.

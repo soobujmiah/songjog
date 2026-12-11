@@ -1,6 +1,6 @@
-# Architecture decisions and open questions — draft
+# Architecture decisions and open questions — initial baseline
 
-This is a working index; existing `../adr/` is the repository's designated decision-record location. Promote decisions to full ADRs there after the documentation review; these entries do not assert an implemented system.
+This index links the repository's decision records: [0001 trusted tenancy](../adr/0001-trusted-multitenant-boundary.md), [0002 financial integrity](../adr/0002-financial-integrity-boundary.md), and [0003 local-first sync](../adr/0003-local-first-sync.md). These accept design constraints from the directive, not claims that the systems are implemented. Specific unresolved decisions and alternatives remain below.
 
 | Topic | Working direction / rationale | Trade-off / unresolved |
 |---|---|---|
@@ -12,7 +12,7 @@ This is a working index; existing `../adr/` is the repository's designated decis
 | Public commerce | Curated public projection separate from internal business data. | Projection consistency and moderation must be managed. |
 | Local-first | Preserve supported SQLite data and use durable, authenticated idempotent outbox for approved workflows. | Recovery, revocation, conflicts and encryption need owner/security decisions. |
 
-Open owner decisions: identity/recovery channels, hosting and data jurisdiction, paid providers/settlement and marketplace legal role, child/guardian consent, retention and deletion requirements, offline grace after membership/entitlement revocation, release sequencing and production recovery objectives. Record alternatives, implications and decisions without inventing approval. Further requirements, phase and consistency review remain outstanding.
+Open owner decisions: identity/recovery channels, hosting and data jurisdiction, paid providers/settlement and marketplace legal role, child/guardian consent, retention and deletion requirements, offline grace after membership/entitlement revocation, release sequencing and production recovery objectives. Record alternatives, implications and decisions without inventing approval. Decisions that require owner or specialist input remain open and must be resolved before the affected work or production operation.
 
 ## Alternatives requiring a decision before implementation
 
@@ -41,3 +41,15 @@ Phone OTP, email credentials, external identity providers and passkeys have diff
 ### Finance posting model
 
 A structured single-entry journal is simpler for an early bookkeeping slice but may not independently reconcile balances and liabilities. A double-entry ledger adds balancing constraints and traceability for receivables, seller liabilities and settlement, but increases design and migration complexity. Determine intended accounting semantics and legal obligations before choosing. Either option must use exact arithmetic, immutable posted records, linked reversals, auditable allocations and tests; never represent estimated profit as known profit.
+
+## Decision ledger and blocked scope
+
+| Decision needed | Alternatives and consequence | Safe work while unresolved |
+|---|---|---|
+| Hosting, jurisdiction and recovery objectives | Local managed hosting reduces operations but may constrain residency; self-hosting offers control but increases operations. Owner must approve recurring cost and residency. | Build provider-neutral contracts and isolated automated tests; no production deployment or data upload. |
+| Identity and recovery provider | Phone OTP has delivery cost and number-reassignment risk; email or federated providers have different accessibility/recovery trade-offs. | Build provider-neutral identity interface, authorization contracts and test doubles that cannot be shipped as fake production auth. |
+| Payment provider and legal settlement role | Direct provider integration requires approval, webhook security, compliance and possible custody obligations; manual recording is not online payment. | Build explicit payment-attempt/refund state model and verified-callback interface; never mark a real charge settled. |
+| Child consent and retention | Jurisdiction/institution rules differ; excessive retention is a privacy risk, premature deletion can violate legal duties. | Design field-level minimization and tenant tests using synthetic data; do not collect real child or patient records in production. |
+| Offline and subscription grace | Short grace limits exposure but reduces usability; long grace increases revocation risk. | Isolate pending work, display offline state and keep export available; do not silently assume authorized access after revocation. |
+| Exact quantity and posting model | Fixed-scale and variable-scale options have precision/complexity trade-offs; single-entry versus double-entry affects reconciliation. | Preserve existing values; implement only isolated, tested calculations after selecting a documented technical contract; no destructive financial migration. |
+| First release scope and visual approval | Owner-first and full ecosystem can be phased without making private workflows public before their foundations. | Implement dependency-safe local/security slices; make no release promise until owner scope and release gates are satisfied. |

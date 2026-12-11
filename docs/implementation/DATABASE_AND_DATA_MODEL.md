@@ -1,6 +1,6 @@
-# Database and data model — draft
+# Database and data model — initial baseline
 
-Status: IN_PROGRESS. The current SQLite schema is documented in [repository audit](REPOSITORY_AUDIT.md); the following is a target model, not an existing migration or deployed service. See also `../DATA_MODEL.md` and `../PERSISTENCE_CONTRACT.md`.
+Status: initial documentation review completed; choices and implementation remain open. The current SQLite schema is documented in [repository audit](REPOSITORY_AUDIT.md); the following is a target model, not an existing migration or deployed service. See also `../DATA_MODEL.md` and `../PERSISTENCE_CONTRACT.md`.
 
 ## Entity boundaries
 
@@ -29,3 +29,29 @@ Fixtures for schema v1/v2/v3 through newest, multi-tenant foreign references, sa
 | 3 | Current create schema includes profile, transaction, transaction_lines, customers, products | Test reopen, failure injection, same-ID behavior and all supported future migrations. |
 
 Current app saves header and lines in one SQLite transaction; it uses replacement, so atomicity does not imply immutability. `customer_id` is not declared as a customer foreign key. Store line values and original legacy quantity as evidence during any future migration, without assuming that a decimal string can be reconstructed from a REAL. A backup must be verified as restorable before any destructive migration; retain unchanged original data and report any disputed record rather than quietly altering a posted total.
+
+## Logical entity and ownership contract
+
+This is a design-level contract, not migration SQL. IDs below represent stable opaque identifiers, with creation/update metadata and revision where mutable. Tenant-local unique keys must include `organization_id`; cross-table relationships must validate the same tenant in both the application and database. Global identity fields must not store organization-private metadata.
+
+| Entity | Ownership / essential references | Core constraints and visibility |
+|---|---|---|
+| User, verified contact, session | Global; contacts and sessions reference user | Unique verified contact policy and recovery must handle reassignment; never expose raw contact lookup. Sessions are revocable. |
+| Organization, branch, department | Organization ID is tenant; branch/department reference organization | Composite tenant/reference validation; branch ownership cannot change silently. |
+| Membership, role grant, assignment, invitation | Organization + user/resource; invitation has issuer, scope, expiry and redemption evidence | Multiple roles/memberships allowed; active state required; assigned resource must belong to same organization. |
+| Relationship and identity link | Organization, local relationship ID, optional global user | Unique local ID; identity link is verified and revocable; organization-owned notes never flow to central profile. |
+| Catalog item, stock movement | Organization, optional branch, item ID | Price/cost private; inventory updates are auditable movements with exact quantities. |
+| Financial document, line, posting, payment, allocation, reversal | Organization; lines/payment allocations refer to original tenant-owned entities | Historical snapshots and currency fixed when posted; idempotency key uniqueness; corrections link originals and cannot exceed refundable/allocated amounts. |
+| Academic session, class, subject, enrollment, attendance, assessment, result | Organization + assigned session/class/student/teacher | Only authorized assigned staff or own/guardian-scoped views; published results preserve revision/correction evidence. |
+| Course, lesson, course enrollment, progress, certificate | Organization + course and authorized learner | Publication/access checks and protected assets; course enrollment separate from institutional enrollment. |
+| Store, listing, cart, buyer order, seller order, fulfillment, refund, settlement | Listing/seller order belong to seller organization; buyer grouping belongs to buyer identity | Listing projection explicitly public; buyer sees only own order projection, seller sees own order projection. Financial links remain seller-scoped. |
+| Notification, message, delivery preference, file metadata | Organization or explicit personal scope + permitted recipient/resource | Recipient and file access rechecked; payload minimizes sensitive text; attachment storage is private by default. |
+| Entitlement, subscription, audit event, sync operation, outbox | Organization where applicable; actor and event references | Server decides commercial state; audit protects sensitive changes; operation idempotency scoped by actor/tenant and payload hash. |
+
+## Migration phases and checkpoints
+
+1. Produce a complete, versioned, verified local backup of profile, customers, products, transaction headers and lines before migration; existing export is incomplete and must not be mistaken for that backup. No destructive migration until a restore drill succeeds.
+2. Add non-destructive dataset and provenance metadata, preserving v1/v2/v3 data, original IDs and REAL quantity values. Build migration fixtures from actual historical schema definitions rather than guessing what old data looked like.
+3. Introduce exact representation alongside the legacy value. Convert only under a documented bounded rule; retain old value and recorded old computed amount. Flag disagreements for review; never recalculate and overwrite historical posted totals silently. Test both rollback and interrupted writes.
+4. Explicitly authenticate and choose an organization to claim data. Detect duplicate local and remote entities, offer safe review and audit mapping; do not infer ownership from contact data. Upload idempotent batches with acknowledgement and restart checkpoints.
+5. Keep unclaimed or rejected records available for local recovery/export. Restrict new sync use after tenant revocation and define the offline retention policy; never erase user records merely because entitlement expires.

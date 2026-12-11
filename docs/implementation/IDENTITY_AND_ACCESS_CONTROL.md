@@ -1,6 +1,6 @@
-# Identity and access control — draft
+# Identity and access control — initial baseline
 
-Status: IN_PROGRESS; a target security contract, not a claim of existing authentication. The current app loads a local owner profile; no trusted identity or membership enforcement was established in the reviewed code.
+Status: initial documentation review completed; a target security contract, not a claim of existing authentication. The current app loads a local owner profile; no trusted identity or membership enforcement was established in the reviewed code.
 
 ## Access model
 

@@ -1,6 +1,6 @@
-# Product requirements — draft
+# Product requirements — initial baseline
 
-Status: IN_PROGRESS; this is a requirements decomposition, not proof of implementation. Complete source-to-requirement tracing and owner decision review before accepting the documentation gate. Existing product documents remain useful for Owner Edition detail; the master transformation directive expands the target ecosystem and does not establish that every legacy release promise is already met.
+Status: initial documentation review completed; this requirements decomposition is not proof of implementation. Owner-dependent decisions remain explicitly open. Existing product documents remain useful for Owner Edition detail; the master transformation directive expands the target ecosystem and does not establish that every legacy release promise is already met.
 
 ## Actors and workspaces
 
@@ -38,3 +38,11 @@ Commerce acceptance must explicitly cover seller registration and verification; 
 ## Detailed account, communication and commercial checklist
 
 Account management includes creation, sign-in, recovery, sessions, registration codes, invitations, verified contacts, approvals, suspension/removal and workspace/role switching; each backend action is independently authorized. Communication includes institution notices, teacher/student and parent/institution messages, seller/customer messaging, support, order/payment/academic/invitation/system notices, in-app delivery and email/SMS/push extension points, respecting consent and preferences. Commercial foundations include free/paid plans, trial, entitlement, seat limits, module activation, status/renewal/cancellation, upgrades/downgrades, payment records and server verification, with no destruction of data on expiry.
+
+## Communication, subscription and role dashboard contracts
+
+Communication has an authorized audience, channel, notification category, delivery preference and retention class. Organization announcements are tenant-scoped; teacher/student, parent/institution and seller/customer messages require an explicit relationship or order scope. In-app delivery is a separate state from email/SMS/push delivery; adapters must report unavailable or failed delivery rather than simulate success. Notifications must not carry private academic, financial or medical content on an unsecured lock screen by default.
+
+The server owns subscription plan, trial start/end, entitlement, seats and module access. Entitlement is checked after identity and membership authorization, not used to grant admin rights. Trial/active/grace/expired/suspended/cancelled/revoked are policy states whose transitions and timestamps are audited. Real activation/renewal depends on an authorized backend operation or verified payment event. Expiry must not destroy user data; allowed export, read and recovery behavior must be decided and tested. Paid-provider setup and pricing require owner approval.
+
+Role-aware dashboards show business sales/inventory/customers/expenses, school admission/students/staff/fees/academics, teacher assignments/schedule/attendance, student classes/assignments/results, buyer marketplace/orders, seller catalog/orders, or provider services/bookings as appropriate. Dashboards derive navigation from authorized context and feature configuration, not a permanent user role; no dashboard's existence grants access. Search filters results at the trust boundary, and workspace and personal settings remain separate.

@@ -1,5 +1,7 @@
 # Songjog Platform Architecture
 
+**Status:** Design requirements, not a statement that the backend, immutable postings or participant workflows already exist. Current source findings are in [the repository audit](implementation/REPOSITORY_AUDIT.md).
+
 ## Purpose
 
 Songjog is an adaptive, relationship-aware platform for businesses, service providers, institutions, staff, customers, students, trainees, guardians and other permitted participants.

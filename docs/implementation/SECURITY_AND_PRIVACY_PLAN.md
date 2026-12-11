@@ -1,4 +1,4 @@
-# Security and privacy plan — draft
+# Security and privacy plan — initial baseline
 
 ## Immediate release blocker
 
@@ -26,3 +26,13 @@ Threat-model every boundary and test cross-tenant access, role escalation, revok
 | Unauthorized child record access | Broad staff/guardian roles may expose unrelated records | Assigned resource scopes, verified relationship and consent, audit and revocation | Teacher/guardian negative tests across students, schools and stale sessions. |
 
 Retention, breach notification, consent age, legal holds and regulated medical data controls require jurisdiction-specific review; this register is a starting point, not a complete threat model or compliance certification.
+
+## Data lifecycle and operational controls
+
+1. **Collect:** acquire only fields needed for the stated workflow, record consent/guardian authority where applicable, and avoid creating global identity links without verification. Treat contact, child, financial and patient records as sensitive.
+2. **Store:** use tenant-scoped database/object authorization, platform-backed credential storage and encryption in transit; at-rest encryption/key rotation and backups need the chosen infrastructure. Do not store bearer tokens or full sensitive exceptions in ordinary diagnostics.
+3. **Use/share:** evaluate subject, active membership, organization, assignment and purpose at read/write/export time. Public listings and receipts use explicit field allowlists; audit finance, privileged access, consent and export events without logging private payloads.
+4. **Retention/delete:** publish retention schedules and legal holds after jurisdiction/owner review. Revoke links and sessions immediately at server; separate account deletion from immutable legally required accounting retention and minimize remaining personal identifiers. Offline caches have bounded policy; a disconnected device cannot receive revocation instantly.
+5. **Recover/respond:** use verified recovery, scoped backup restoration, tamper-evident audit, least-privilege support access and incident response procedures. Perform periodic restore and unauthorized-access drills before production.
+
+Threat review must cover identity, authorization, tenant isolation, exposed Android components, private files, synchronization, payment callbacks, compromised device and operational credentials. Record severity, owner, mitigation and verified closure. No claim of complete regulatory compliance, penetration testing or secret scanning follows from this plan.
