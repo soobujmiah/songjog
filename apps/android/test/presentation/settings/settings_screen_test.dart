@@ -301,12 +301,14 @@ void main() {
     );
   });
 
-  testWidgets('a failing store shows the error state and records it',
+  testWidgets('a failing export shows the error state and records it',
       (tester) async {
-    final throwing = _ThrowingStore();
-    final brokenRepository = DefaultBusinessRepository(throwing);
+    // Keep startup readable while injecting a failure into the export path.
+    // A profile read failure now correctly blocks onboarding instead.
+    final startupStore = InMemoryStore();
+    final brokenRepository = DefaultBusinessRepository(startupStore);
     final broken = AppServices(
-      store: throwing,
+      store: startupStore,
       repository: brokenRepository,
       onboarding: OnboardingService(brokenRepository),
       diagnostics: collector,

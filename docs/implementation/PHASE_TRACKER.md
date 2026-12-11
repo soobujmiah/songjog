@@ -38,3 +38,4 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 - Receipt test run `48837376461` on `676b8d3` failed at Flutter tests after analysis passed; logs returned EOF and the exact cause is unknown. With a scrollable preview, subsequent run `48837795224` on `a528708` passed Flutter tests and the debug APK build. No device/real share validation is claimed.
 
 - Storage recovery CI run `48840453600` on `45f195e` failed widget tests following retry; analysis passed and the debug APK was skipped. Retry `setState` callbacks have been changed to synchronous blocks; verification is pending.
+- CI run `48840832401` on `76ea668` exposed a legacy settings test that depended on onboarding after a profile-read error. Test isolation was corrected to inject only export failure; new storage retry tests passed in that run. Full-suite verification remains pending.

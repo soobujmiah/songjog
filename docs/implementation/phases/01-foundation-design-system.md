@@ -55,3 +55,5 @@ On commit `676b8d3`, CI run `48837376461` passed static Android boundary checks 
 ### Storage recovery CI follow-up
 
 CI run `48840453600` on `45f195e` passed static boundary checks and Flutter analysis but failed widget tests after tapping retry; the debug APK job was skipped. The captured failure shows retry did not reach the welcome page and a tap-handler exception occurred. The retry callbacks used expression-bodied `setState` callbacks that returned the assigned `Future`; they are now changed to synchronous block callbacks. This is a source-level correction pending the next CI run; no device verification is claimed.
+
+CI run `48840832401` on `76ea668` passed analysis and the new storage retry tests, but an older settings test failed: it expected a profile-read error to open onboarding so it could test a separate export failure. That expectation conflicts with the new fail-closed behavior. The settings test now uses a readable startup store and injects failure specifically into the export service; the separate new profile-read test covers the fail-closed path. The correction requires a fresh CI run.
