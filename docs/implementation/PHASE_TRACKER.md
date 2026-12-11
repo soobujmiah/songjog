@@ -36,3 +36,5 @@ Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERI
 The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPTANCE.md` as a 14-flow status table, with release, privacy and historical-device evidence caveats already reconciled elsewhere. PR #13 itself has not been merged or closed; independent review and any eventual disposition remain a GitHub action, not assumed by this tracker.
 
 - Receipt test run `48837376461` on `676b8d3` failed at Flutter tests after analysis passed; logs returned EOF and the exact cause is unknown. With a scrollable preview, subsequent run `48837795224` on `a528708` passed Flutter tests and the debug APK build. No device/real share validation is claimed.
+
+- Storage recovery CI run `48840453600` on `45f195e` failed widget tests following retry; analysis passed and the debug APK was skipped. Retry `setState` callbacks have been changed to synchronous blocks; verification is pending.

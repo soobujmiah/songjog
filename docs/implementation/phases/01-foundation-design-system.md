@@ -51,3 +51,7 @@ On commit `676b8d3`, CI run `48837376461` passed static Android boundary checks 
 ## SQLite failure recovery — implementation in progress
 
 `AppServices.create` no longer falls back to `InMemoryStore` when opening SQLite fails; it reports a typed error. A localized startup retry screen blocks onboarding and writes, and profile-read errors receive the same fail-closed screen instead of being treated as an empty workspace. Retry does not delete or reset the database. Added tests inject open/read failures, verify no raw exception in UI, retry behavior in both locales and preservation of an unrelated existing file. These Flutter tests have not yet run; they do not replace actual SQLite corruption/upgrade, device recovery or full backup/restore tests. Static Android boundary tests still pass locally.
+
+### Storage recovery CI follow-up
+
+CI run `48840453600` on `45f195e` passed static boundary checks and Flutter analysis but failed widget tests after tapping retry; the debug APK job was skipped. The captured failure shows retry did not reach the welcome page and a tap-handler exception occurred. The retry callbacks used expression-bodied `setState` callbacks that returned the assigned `Future`; they are now changed to synchronous block callbacks. This is a source-level correction pending the next CI run; no device verification is claimed.

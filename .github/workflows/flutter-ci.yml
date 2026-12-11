@@ -59,7 +59,7 @@ jobs:
         if: failure()
         working-directory: .
         run: |
-          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"songjog-flutter-tests.log"; text=p.read_text(errors="replace")[-12000:] if p.exists() else "Flutter test log unavailable"; print("::error::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"songjog-flutter-tests.log"; text=p.read_text(errors="replace") if p.exists() else "Flutter test log unavailable"; start=text.find("EXCEPTION CAUGHT"); text=(text[max(0,start-40):start+3400] if start>=0 else text[-3400:]); print("::error::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'
 
   apk:
     name: Build debug APK

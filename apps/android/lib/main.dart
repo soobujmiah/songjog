@@ -110,7 +110,11 @@ class _SongjogBootstrapState extends State<SongjogBootstrap> {
           return MaterialApp(
             home: StorageUnavailableScreen(
               locale: widget.locale,
-              onRetry: () => setState(() => _services = widget.createServices()),
+              onRetry: () {
+                setState(() {
+                  _services = widget.createServices();
+                });
+              },
             ),
           );
         }
@@ -208,9 +212,11 @@ class _SongjogAppState extends State<SongjogApp> {
           if (snapshot.hasError) {
             return StorageUnavailableScreen(
               locale: _locale,
-              onRetry: () => setState(
-                () => _profile = widget.services.repository.getProfile(),
-              ),
+              onRetry: () {
+                setState(() {
+                  _profile = widget.services.repository.getProfile();
+                });
+              },
             );
           }
           return snapshot.data == null
