@@ -14,7 +14,7 @@ The flows below are requirements, not an inventory of shipped workflows. The loc
 | 5–6 | No complete service-recipient or later customer-payment flow was established; sale entry does not attach a customer. |
 | 7–8 | Expense/purchase and customer screens exist; the supplier ledger and verified full payment/balance workflow remain missing. |
 | 9 | No controlled linked return/refund workflow was established; same-ID storage writes replace records. |
-| 10 | Text sharing exists but transaction detail passes an empty record; no complete document engine is established. |
+| 10 | Text sharing exists; selected-record preview was corrected in Phase 1 but is not yet verified; no complete document engine is established. |
 | 11–13 | A local summary exists, but cost/quantity/report semantics have known issues; full reporting and daily close are not established. |
 | 14 | Local JSON export omits customers/products; authenticated backup, restore and cross-device sync are not established. |
 

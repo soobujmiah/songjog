@@ -49,3 +49,7 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 ### 2026-12-11 Phase 1 source mitigation — pending verification
 
 **Classification: UPDATE, source observation only.** Production `MainActivity` no longer contains test-control handlers; debug controls are isolated in a debug activity/source set and external seed-intent dispatch was removed. Three static checks passed locally. CI, release-variant and device behavior are not yet verified; the release blocker remains open. PR #13's 14-flow source audit has been incorporated into the current branch documentation; the PR itself remains open.
+
+### 2026-12-11 selected-sale receipt change — pending test
+
+**Classification: UPDATE, source observation only.** The transaction-detail sheet now receives the selected record instead of an empty record. Receipt date and price labels respect Bangla/English display, and a widget regression covers selected content and private-cost omission. Flutter/device validation has not run for this change; it is not a complete invoice/print capability.
