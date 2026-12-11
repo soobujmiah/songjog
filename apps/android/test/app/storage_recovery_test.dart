@@ -98,7 +98,7 @@ void main() {
           locale: locale,
           createServices: () async {
             attempts++;
-            if (attempts == 1) throw StateError('private storage error');
+            if (attempts == 1) throw const StorageUnavailableException();
             return services;
           },
         ),
@@ -112,6 +112,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(attempts, 2);
       expect(find.byType(WelcomePage), findsOneWidget);
+    });
+  }
+
+  for (final locale in AppLocale.values) {
+    testWidgets('non-storage startup failure is not mislabeled in ${locale.name}', (tester) async {
+      await tester.pumpWidget(
+        SongjogBootstrap(
+          locale: locale,
+          createServices: () async => throw StateError('private startup error'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AppText.get(locale, 'startup_unavailable_title')), findsOneWidget);
+      expect(find.text(AppText.get(locale, 'storage_unavailable_title')), findsNothing);
+      expect(find.textContaining('private startup error'), findsNothing);
+      expect(find.byType(WelcomePage), findsNothing);
     });
   }
 

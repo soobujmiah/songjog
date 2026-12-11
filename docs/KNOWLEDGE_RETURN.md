@@ -63,3 +63,5 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 **Classification: UPDATE, source observation only.** SQLite open failure no longer falls back to editable in-memory storage; startup and profile-read failures show a localized retry screen without resetting data. Injected-failure tests were added but not yet run in Flutter or on a device. Full corrupted-database recovery, backup and restore remain open.
 
 **Verification update:** CI run `48841225760` on `c7b7b06` passed Flutter analysis, unit/widget tests and debug APK. Injected error/retry tests pass; no real SQLite corruption/recovery or device validation is implied. SKB return remains blocked by the previously observed HTTP 403.
+
+**SQLite rollback evidence:** CI run `48848490019` on `33f813a` passed a file-backed SQLite FFI failed-v1-to-v3-upgrade test; repeated opens failed closed, partial v2 schema changes rolled back, and seeded profile/sale rows remained. Test-only schema repair allowed subsequent reopening. This does not establish production/device recovery or validate all migration scenarios. SKB access remains blocked by the earlier HTTP 403.

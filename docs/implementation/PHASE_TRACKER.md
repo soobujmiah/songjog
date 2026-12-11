@@ -41,3 +41,4 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 - CI run `48840832401` on `76ea668` exposed a legacy settings test that depended on onboarding after a profile-read error. Test isolation was corrected to inject only export failure; new storage retry tests passed in that run. Full-suite verification remains pending.
 
 - CI run `48841225760` on `c7b7b06` passed Flutter analysis, unit/widget tests including injected recovery tests, and debug APK; repo-contract, legacy-name and knowledge-sync checks also passed. The preservation test uses an unrelated sentinel file, not a real SQLite database.
+- CI `48848490019` on `33f813a` passed a controlled file-backed SQLite failed-upgrade rollback/retry test, analysis and debug APK. Device testing, corruption and other migration scenarios remain open.

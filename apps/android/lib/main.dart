@@ -110,6 +110,7 @@ class _SongjogBootstrapState extends State<SongjogBootstrap> {
           return MaterialApp(
             home: StorageUnavailableScreen(
               locale: widget.locale,
+              storageFailure: snapshot.error is StorageUnavailableException,
               onRetry: () {
                 setState(() {
                   _services = widget.createServices();
@@ -129,10 +130,12 @@ class StorageUnavailableScreen extends StatelessWidget {
     super.key,
     required this.locale,
     required this.onRetry,
+    this.storageFailure = true,
   });
 
   final AppLocale locale;
   final VoidCallback onRetry;
+  final bool storageFailure;
 
   @override
   Widget build(BuildContext context) {
@@ -145,13 +148,13 @@ class StorageUnavailableScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  AppText.get(locale, 'storage_unavailable_title'),
+                  AppText.get(locale, storageFailure ? 'storage_unavailable_title' : 'startup_unavailable_title'),
                   style: Theme.of(context).textTheme.headlineSmall,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  AppText.get(locale, 'storage_unavailable_message'),
+                  AppText.get(locale, storageFailure ? 'storage_unavailable_message' : 'startup_unavailable_message'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
