@@ -1,5 +1,7 @@
 # Songjog Roadmap
 
+> **Planning context:** This is an earlier Owner Edition roadmap, not a current implementation or release-status report. The expanded transformation scope and dependency-aware sequencing are being reconciled in [the master implementation plan](implementation/MASTER_IMPLEMENTATION_PLAN.md); the documentation gate remains open. Existing acceptance and security requirements remain applicable unless explicitly superseded.
+
 Songjog is the canonical product identity. HisabKitab is retained only as historical migration terminology.
 
 ## Phase 0 — Foundation

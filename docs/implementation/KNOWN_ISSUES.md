@@ -1,0 +1,29 @@
+# Known issues and investigation queue
+
+These are observations and risks, not a comprehensive defect list. See [repository audit](REPOSITORY_AUDIT.md) and [tracker](PHASE_TRACKER.md) for evidence and status.
+
+| Priority | Observation | Required follow-up |
+|---|---|---|
+| Critical | No server-side multi-tenant authorization demonstrated in the inspected code. Local SQLite has no tenant key on its operational tables. | Design and test authenticated, server-enforced authorization and isolation before exposing multi-user features. |
+| Critical | SQLite failure falls back to volatile memory in `AppServices.create`. | Verify user-facing behavior; design a safe recovery path that does not imply unsaved records are durable. |
+| Critical | Monetary line totals multiply integer prices by binary floating-point quantities. | Specify exact quantity representation, rounding, migration and historical reconciliation; test edge cases. |
+| High | Transaction persistence replaces records and line rows. | Design immutable posting, audit, reversals and migration; test duplicate IDs and atomicity. |
+| High | Android release uses debug signing. | Configure authorized release signing and verify release artifacts via CI; do not publish debug-signed builds as production. |
+| High | Existing owner-first release boundary and expanded master vision need reconciliation; PR #13 also changes release-claim documents. | Review conflicts and establish a canonical, evidence-based scope without merging unverified work. |
+| Medium | Local Flutter/Dart toolchain unavailable on PATH; CI push trigger excludes `arena/*`. | Arrange supported validation, e.g. explicitly dispatched CI when appropriate, and record actual results. |
+| Medium | External SKB context returned HTTP 403. | Restore authorized access; avoid inventing absent owner context. |
+
+| High | Owner JSON export omits customers and products while containing private cost data. | Define complete, versioned export/restore and explicit sharing/retention rules; do not present current JSON as a full backup. |
+| High | Diagnostic filtering is key-based; exception and message strings can contain sensitive values. | Threat-model persisted and exported logs; minimize and redact free text; add leakage tests. |
+| High | Financial summary implementations differ in date filtering and missing-cost behavior; SQLite nullable-cost fold can dereference null after a missing cost. | Reproduce with tests, define reporting semantics, and reconcile calculations and unknown-cost treatment. |
+| Medium | Customer deletion is a hard delete while transactions can retain unvalidated customer IDs. | Define historical identity and archival requirements; test deletes and balances. |
+| Medium | Shared receipt includes the unlocalized literal `cada`. | Audit all reachable text and add localization coverage. |
+| Critical | Exported Android activity handles `test_action` seed intents without a release/debug gate, and profile seeding deletes existing profiles. | Block releases; isolate native test implementation to debug builds, reject external test intents in release, and test explicit-intent attacks against a release-variant artifact on device. Do not rely only on Dart checks. |
+| High | Transaction details constructs an empty record for the receipt sheet. | Pass the selected record, test receipt contents and privacy; no receipt is verified until tested. |
+| High | Welcome labels local onboarding as account creation; login is disabled. | Clearly distinguish local workspace from actual identity; implement trusted identity without implying it already exists. |
+| High | Sale entry cannot select saved products or customers and explicitly uses null cost. | Design linked catalog, immutable snapshots and customer/payment flows; avoid reporting unobserved cost as known profit. |
+| Medium | Locale changes do not cause a root `setState`; product detail has untranslated labels. | Test immediate locale propagation and full reachable UI strings in both languages. |
+| High | Dashboard reads `grossProfit` but English localization labels it `Net profit`; expenses are not deducted from that value. | Specify correct reporting definitions and fix label/calculation with reconciliation tests; do not present gross profit as net. |
+| High | Parallel `business_transaction.dart` models money as `double` and duplicates transaction concepts. | Do not adopt as financial authority; decide model convergence with exact amounts and safe migrations. |
+
+Audit status is incomplete; absence from this table does not mean a capability is secure or functional.

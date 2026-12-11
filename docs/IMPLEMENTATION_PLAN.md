@@ -1,5 +1,7 @@
 # Implementation Plan — Owner Edition
 
+> **Planning context:** This is an earlier Owner Edition roadmap, not a current implementation or release-status report. The expanded transformation scope and dependency-aware sequencing are being reconciled in [the master implementation plan](implementation/MASTER_IMPLEMENTATION_PLAN.md); the documentation gate remains open. Existing acceptance and security requirements remain applicable unless explicitly superseded.
+
 ## Objective
 
 Ship a usable Android-first Owner/Admin commercial release as quickly as practical without creating architectural debt that forces a rewrite.

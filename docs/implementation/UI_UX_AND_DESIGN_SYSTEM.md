@@ -1,0 +1,9 @@
+# UI/UX and design system — draft
+
+Current `main.dart` uses a green seeded Material 3 light theme; individual screens use literal colors and per-screen formatting. `AppText` supplies Bengali and English maps but reachable literal text and locale propagation gaps exist. Existing `../UX_SYSTEM.md`, `../OWNER_EDITION_UX_SPEC.md` and `../LOCALIZATION_POLICY.md` remain useful inputs; source is authoritative for current behavior.
+
+Target a distinctive black-and-white token system with semantic foreground/background, focus, border, feedback and chart tokens; accessible contrast and non-color status indicators take priority over strict monochrome. Supply light, dark and system selection, typography that renders Bangla legibly, spacing, size, radii, motion and elevation scales. Reusable buttons, input validation, navigation, dialogs, sheets, cards and explicit loading/empty/error/success states must use tokens. Respect reduced motion, screen readers, focus order, keyboard use, touch targets and text scaling. Adapt layouts to narrow phones, tablets and landscape, without truncating forms or five fixed actions in one row.
+
+Localize all app-owned labels, semantics and generated documents; preserve user-entered data. Test both language catalogs and rendered screens, including numbers/currency/dates, persistent immediate switching and long strings. Contextual navigation, workspace selection and role switching are presentation of server-authorized capabilities, never enforcement. Avoid changing working screens en masse before baseline tests and documented component migration.
+
+Acceptance: representative screens exercise tokens and states, both themes/locales, accessibility semantics, large text, keyboard and multiple viewport sizes in widget tests plus available device evidence. No visual or accessibility qualification is claimed by this plan.

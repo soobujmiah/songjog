@@ -1,0 +1,40 @@
+# Product requirements — draft
+
+Status: IN_PROGRESS; this is a requirements decomposition, not proof of implementation. Complete source-to-requirement tracing and owner decision review before accepting the documentation gate. Existing product documents remain useful for Owner Edition detail; the master transformation directive expands the target ecosystem and does not establish that every legacy release promise is already met.
+
+## Actors and workspaces
+
+One person has a central identity and may own or join multiple organizations, participate in multiple roles and switch workspace without separate accounts. Organization membership, scoped assignments and permissions are distinct from personal identity. Support invitations, verified contact, registration codes, approval, suspension, removal, session/recovery management; possession of a code must not itself disclose private records. A branch or department is part of an organization, not a separate trust boundary by default. Global role names or selected UI context must never be sufficient authorization.
+
+Business workspaces configure capabilities and terminology by type rather than fork the app. Support the directive's retail, wholesale, grocery, supermarket, online/ecommerce, food, pharmacy, IT, repair, professional services, freelance/agency, manufacturing, distribution, construction, transport/logistics, salon and configurable other categories. Workflows may be progressively enabled; a category label alone does not imply a specialized module exists.
+
+## Domains and acceptance intent
+
+| Domain | Required capabilities | Cross-domain boundaries / acceptance intent |
+|---|---|---|
+| Business and finance | Catalog, sales, purchases, expenses, inventory, payments, partial payments, receivables/payables, invoices, cash, discounts, returns/refunds, adjustments, reports | Exact arithmetic, atomic posting, historical price/cost, reversals and audit. Distinguish revenue, gross profit, operating result, cash and unpaid balances. Customer documents omit private cost/margin. |
+| Relationships | Org-specific customers, clients, students, guardians, patients, suppliers, employees, partners and members; link an existing identity only through authorized flows | Identity deduplication does not merge or disclose separate organizations' private relationship records. Sensitive categories need additional privacy controls. |
+| Education | Admissions/enrollment, sessions, classes/sections/batches, subjects/departments, staff, attendance, scheduling, assessments/results, documents/certificates, fees/scholarships, notices, guardian links and reports | Staff access is assignment-scoped, students see their own authorized records, guardians only verified permitted dependents. Fee workflows connect to finance without pretending tuition is a retail sale. |
+| LMS | Course publication, categories, instructors, enrollment, lessons/media, quizzes/assignments, progress, completion/certificates, paid/free access and notices | Institution and online learning can be enabled separately; access is based on enrollment/entitlements and protected asset delivery. |
+| Commerce | Seller verification, public stores, catalogs/search, offers, cart, checkout, orders/status, reviews, messaging, cancellation/returns/refunds, fulfillment hooks, seller analytics | Buyer and seller may be the same central account in different contexts. Explicitly snapshot prices and route each order to its seller. No customer or competing seller can read costs or private reports. Provider integrations and settlement cannot be presented as live without real implementation and verification. |
+| Communication | Notifications, announcements, support and authorized teacher/student/guardian/seller/buyer interactions; email, SMS and push extension points | Recipient access, preferences and consent verified server-side; notification payloads minimize private data. |
+| Commercial | Organization subscriptions, trials, seats, plans, module entitlements, renewal/cancellation, upgrade/downgrade, payment records | Server-authoritative entitlements; no fake payment success, embedded master key or client-only licensing. Export and data retention policies must be resolved for expired plans. |
+| Experience | Adaptive dashboards and navigation, workspace/role switching, global search where authorized, settings, light/dark/system themes, black-and-white tokens, accessibility, responsive mobile/tablet/landscape, Bangla and English | A selected role adapts UI only; every protected operation is checked at the trust boundary. All screens need meaningful loading, empty, error and success states. |
+
+## Nonfunctional requirements
+
+A modular monolith is preferred to speculative microservices. Preserve supported local data and migrations; use explicit offline states and conflict handling. Secure backend authentication, authorization, tenant isolation, storage, audit, backup/restore and monitoring are necessary for connected production operation. Never claim realtime, cloud sync, payment-provider support, security certification or production readiness without implementation and validation. Require migration, arithmetic, authorization, cross-tenant, accessibility, localization, workflow, device and release evidence in addition to compilation.
+
+## Decisions requiring further analysis or owner input
+
+Authentication providers and recovery channels, hosting/jurisdiction and data retention, permissible offline operation after membership revocation or subscription expiry, minor/guardian consent rules, payment/settlement providers and legal responsibilities are not selected. Document alternatives and ask the owner where operational, legal, financial or irreversible choices cannot be safely inferred.
+
+## Detailed education and commerce checklist for phase decomposition
+
+Education acceptance must explicitly cover admissions/enrollment; student, teacher and staff profiles; classes, sections, grades and batches; academic sessions, departments, subjects, curricula and schedules; attendance; examinations, assignments, grading and results; materials and documents; tuition/admission fees, balances, scholarships and discounts; verified guardians; announcements, certificates, transcripts and academic reporting. LMS adds course creation/publishing/categories, instructor assignment, lesson/video/document access, assessment, course enrollment, progress and completion, paid/free access and notifications. Each capability requires resource-specific authorization and tenant tests, not only navigation.
+
+Commerce acceptance must explicitly cover seller registration and verification; store creation/profile; product/service categories, content/images, price/availability/inventory; discovery/search/filter; promotions; cart and checkout; order history, tracking and fulfillment integration; reviews/ratings, seller-buyer communication, cancellation, returns and refunds; seller dashboard, analytics and platform fees/settlements. Customer-facing projections exclude internal cost and reports. Payment-provider and delivery integration points are not working providers until verified. Marketplace terminology, obligations and refund/settlement policies require owner/legal input before live operations.
+
+## Detailed account, communication and commercial checklist
+
+Account management includes creation, sign-in, recovery, sessions, registration codes, invitations, verified contacts, approvals, suspension/removal and workspace/role switching; each backend action is independently authorized. Communication includes institution notices, teacher/student and parent/institution messages, seller/customer messaging, support, order/payment/academic/invitation/system notices, in-app delivery and email/SMS/push extension points, respecting consent and preferences. Commercial foundations include free/paid plans, trial, entitlement, seat limits, module activation, status/renewal/cancellation, upgrades/downgrades, payment records and server verification, with no destruction of data on expiry.

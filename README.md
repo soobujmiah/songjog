@@ -15,7 +15,7 @@ The Owner Edition prioritizes extremely fast daily entry, reliable financial rec
 
 ## Current product boundary
 
-The first commercial release is Owner Edition. Staff/team, customer/student/guardian experiences, public-facing features, advanced integrations, education/training workflows, and healthcare workflows are architecturally prepared but must not delay the first owner release.
+The original release plan prioritizes Owner Edition. The current transformation directive expands the long-term scope to a connected multi-role ecosystem; sequencing and release boundaries are under review in [the implementation plan](docs/implementation/MASTER_IMPLEMENTATION_PLAN.md). Planned participant, education and marketplace experiences are not evidence of implemented functionality.
 
 ## Non-negotiables
 

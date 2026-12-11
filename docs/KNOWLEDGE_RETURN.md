@@ -31,3 +31,13 @@ No implementation, test result, CI result, provider integration, or external tra
 ## Next milestone
 
 Update the domain/data model and acceptance criteria for private cost, selling price, service transaction details, commission-based services, profit calculation, returns, education workflows, healthcare workflows, and export/diagnostic capabilities before beginning the production UI implementation.
+
+## Pending return — 2026-12-11 transformation audit
+
+**Classification:** UNCERTAIN / pending verification; do not promote preliminary findings as completed product decisions. The owner has requested an expanded unified ecosystem and a mandatory documentation-first gate. The local audit is in `docs/implementation/REPOSITORY_AUDIT.md`; progress and open work are in `docs/implementation/PHASE_TRACKER.md`. SKB context access returned HTTP 403, so the canonical external knowledge-return procedure could not be checked. Review and classify durable findings after the comprehensive audit; no external write was attempted.
+
+### Pending classification update
+
+- **NEW — verified source observation, not device-tested:** exported Android `MainActivity` processes `test_action` seeding extras without a debug guard in `onCreate`; native profile seeding deletes existing profile rows. Release-blocking risk and test requirements are documented in `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`.
+- **CONTRADICTION — verified source observation:** the former persistence contract described posted transactions as immutable, whereas SQLite and in-memory stores replace existing IDs. Corrected locally in `docs/PERSISTENCE_CONTRACT.md`.
+- **UNCERTAIN — pending owner/security review:** target ecosystem architecture and implementation sequence are drafts; external SKB context and return policy remain unavailable due to HTTP 403. No external knowledge update was made.

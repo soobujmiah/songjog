@@ -6,6 +6,8 @@
 
 # Physical Device Validation — Milestone & Checklist
 
+**Evidence boundary:** This is historical evidence for the specific dated APKs and checks described below, not verification of the present source or its full release flows. The historical claim of “no float” applies at most to parsing prices, not current fractional-quantity calculations. The current audit and release blockers are in [implementation/REPOSITORY_AUDIT.md](implementation/REPOSITORY_AUDIT.md).
+
 **Milestone:** Physical Device Validation Ready
 **Branch:** `feature/android-owner-mvp`
 **Date:** 2026-08-26 (Asia/Dhaka)

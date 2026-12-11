@@ -1,0 +1,7 @@
+# CRM and relationship architecture — draft
+
+Central identity represents a person, not a shared customer database. Each organization owns its own relationship record with a type (customer, client, student, guardian, employee, supplier, member, partner, patient or recipient), private notes and authorized lifecycle. A central user link is optional, consent-aware and verified; no phone/email lookup should enumerate users or link accounts solely because values match. Different organizations' private records never merge automatically.
+
+Membership conveys workplace authority; a customer or student relationship by itself does not grant staff privileges. Verified guardian-to-student relationships are independently scoped and revocable, while legally required academic and financial evidence remains retained per policy. Archival rather than hard deletion is normally needed for linked master data; financial history retains snapshots when access or contact linkage ends. Define correction, export and deletion requests, legal holds, data minimization, consent and audit separately by category. Sensitive patient data requires additional controls and is not implied by a generic CRM table.
+
+Tests must cover independent records for the same user in two organizations, invitation consent and withdrawal, duplicate identifiers, account recovery without identity leakage, cross-tenant lookups, archival with transactions, guardian scope and least privilege. Contact verification providers and regulatory retention/consent rules remain undecided.

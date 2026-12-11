@@ -55,6 +55,7 @@ created to satisfy a checklist.
 - `SYNC_AND_PLATFORM.md/`
 - `TRIAL_AND_LICENSING.md/`
 - `UX_SYSTEM.md/`
+- `implementation/` — transformation audit and phase tracker (documentation gate in progress)
 - `assets/`
 - `device-validation/`
 

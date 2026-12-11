@@ -1,5 +1,7 @@
 # Export & Diagnostics Release Gates
 
+**Status:** These are release requirements, not guarantees of current implementation. The current user export omits products and customers and contains private costs; diagnostic key filtering does not guarantee removal of sensitive free-text values. See [current audit](implementation/REPOSITORY_AUDIT.md).
+
 ## User data export — mandatory
 
 Songjog must provide an explicit export/backup path for the user's own data.
