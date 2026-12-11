@@ -2,7 +2,7 @@
 
 ## Immediate release blocker
 
-`MainActivity` is exported and handles `test_action` seed extras in `onCreate` without a release/build-mode check. Profile seeding deletes existing profile records and sale seeding writes transactions. Treat as critical until release-variant explicit-intent tests show the attack path is closed. Restrict test code to debug source sets and reject such intents in release; also gate native method-channel handlers, not just Dart wrappers. Do not ship current source as a production release.
+Historically `MainActivity` processed exported `test_action` intents without a release check; profile seeding deleted profiles and sale seeding wrote transactions. Phase 1 source changes now move test controls into a debug-only activity/source set and remove intent dispatch entirely. Three local static source-boundary checks passed, but this is not runtime proof: keep the issue critical until CI validates both variants and release-variant explicit-intent and method-channel tests show the path is closed. Do not ship as a production release without those gates.
 
 ## Trust model
 
@@ -18,7 +18,7 @@ Threat-model every boundary and test cross-tenant access, role escalation, revok
 
 | Threat | Exposure | Target controls | Required evidence |
 |---|---|---|---|
-| Exported test intent | Native `onCreate` processes external action before debug checks; profile deletion and fake sale insertion possible from source path | Debug-only native source set, fail-closed handling, release native channel isolation | Release-variant explicit-intent and method-channel tests on current artifact; no device test executed yet. |
+| Exported test intent | Previously native `onCreate` processed external action before debug checks; source mitigation is unverified on an actual release artifact | Debug-only native source set and removal of external intent dispatch; verify release native channel isolation | Release-variant explicit-intent and method-channel tests on current artifact; no device test executed yet. |
 | Tenant ID substitution | Future client supplies IDs for records, files, reports and jobs | Server derives memberships, scope and tenant-bound references; deny by default | Negative integration matrix for each role/path, not UI hiding. |
 | Diagnostic leak | Exceptions and free text can carry secrets or personal information despite key filtering | Avoid collecting sensitive free text; sanitize before persistence/export, safe support workflow, bounded retention | Tests injecting canary secrets in keys, values, exceptions and nested data; inspect local logs and exports. |
 | Lost local data | SQLite failure leads to in-memory fallback that may look successful | Explicit durable-state/recovery design, preserve original DB, avoid fake save acknowledgement | Failure-injection and restart tests with preserved data. |

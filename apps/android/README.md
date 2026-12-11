@@ -46,4 +46,4 @@ User-data export and diagnostic export are mandatory product capabilities
 app-specific external storage `exports/` directory and can be saved or
 shared from Settings. Diagnostic exports apply key-based filtering with `DiagnosticRedaction` and include version/build, platform/device, runtime mode, and bounded structured events (operation IDs, errors, stack traces). Key filtering does not guarantee that sensitive values in free-text errors, messages or stack traces are removed. Owner JSON export currently omits products and customers and includes private costs; it is not a complete backup. See `docs/implementation/KNOWN_ISSUES.md`.
 
-**Release blocker:** exported native activity test-intent paths can mutate local data without a release-mode check. See `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`; do not distribute as production.
+**Release blocker:** native test-intent isolation has a source-level mitigation, but release-variant and device verification are outstanding. See `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`; do not distribute as production.

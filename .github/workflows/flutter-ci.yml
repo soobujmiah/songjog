@@ -27,6 +27,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Android debug source boundary
+        working-directory: .
+        run: python3 -m unittest discover -s tools/tests -v
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

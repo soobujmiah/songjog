@@ -18,7 +18,28 @@ The flows below are requirements, not an inventory of shipped workflows. The loc
 | 11–13 | A local summary exists, but cost/quantity/report semantics have known issues; full reporting and daily close are not established. |
 | 14 | Local JSON export omits customers/products; authenticated backup, restore and cross-device sync are not established. |
 
-See [repository audit](implementation/REPOSITORY_AUDIT.md), [known issues](implementation/KNOWN_ISSUES.md), [release gates](RELEASE_GATES.md) and the open overlapping PR #13. Production release is blocked, including by the exported native test-intent path.
+### Detailed flow reconciliation (PR #13)
+
+This incorporates the substance of the source audit proposed in [PR #13](https://github.com/soobujmiah/songjog/pull/13), cross-checked against this branch. A partial component is not a complete acceptance flow; statuses below do not claim current-device verification.
+
+| Flow | Current path / limitation |
+|---|---|
+| 1. First launch, tour and authentication | Partial: welcome exists; login and tour are disabled. |
+| 2. Account and workspace | Partial: creates a local workspace, not a central authenticated account. |
+| 3. Product/service setup | Partial: product entry with optional cost exists; no distinct service setup or linked sale selection. |
+| 4. Fast sale | Partial: manual lines, payment and local save exist; no saved catalog selection or posted cost snapshot from catalog. |
+| 5. Service/agent transaction | No complete path: no dedicated entry for recipient and external reference. |
+| 6. Customer payment | No complete path: no user-facing later-payment flow that updates a customer's balance. |
+| 7. Expense | Partial: expense/purchase entry exists; complete financial/reporting behavior lacks required verification. |
+| 8. Customer/supplier ledger | No complete path: local customer views exist but sale entry cannot attach a customer; no supplier ledger. |
+| 9. Return/refund | No complete linked reversal workflow; current same-ID persistence can overwrite. |
+| 10. Receipt/invoice | No complete path: the text sheet receives an empty record from details; numbering, PDF and print are absent. |
+| 11. Dashboard | Partial: local summary exists but the specified cost/profit/cash and linked transaction flows are incomplete. |
+| 12. Reports | No complete daily/monthly/yearly/custom reporting flow; raw export is not a report. |
+| 13. Closing | No expected-versus-actual cash closing workflow. |
+| 14. Backup/sync | No authenticated cross-device backup/restore; current local export omits customers and products. |
+
+See [repository audit](implementation/REPOSITORY_AUDIT.md), [known issues](implementation/KNOWN_ISSUES.md), [release gates](RELEASE_GATES.md) and [PR #13](https://github.com/soobujmiah/songjog/pull/13). Production release remains blocked, including by the not-yet-verified native test-intent mitigation.
 
 ## P0 release flows
 

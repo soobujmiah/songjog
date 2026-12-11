@@ -1,6 +1,6 @@
 # Repository audit — initial baseline
 
-Snapshot: 2026-12-11, branch `arena/6b461a78-songjog`, base `f4406decf88088aa935411824078a53757e27953`. Findings below are source observations, not a claim of operational correctness or a formal security certification. The initial risk-oriented documentation audit is reviewed; release- and feature-specific verification remains tracked in [PHASE_TRACKER.md](PHASE_TRACKER.md).
+Snapshot: 2026-12-11, before Phase 1 security changes, branch `arena/6b461a78-songjog`, base `f4406decf88088aa935411824078a53757e27953`. Findings below are source observations, not a claim of operational correctness or a formal security certification. The initial risk-oriented documentation audit is reviewed; release- and feature-specific verification remains tracked in [PHASE_TRACKER.md](PHASE_TRACKER.md).
 
 ## Evidence collected
 

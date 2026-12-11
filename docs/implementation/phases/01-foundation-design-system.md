@@ -1,6 +1,6 @@
 # Phase 01 — Core foundation and premium design system
 
-**Status:** NOT_STARTED; planning document, not evidence of implementation or test success. Scope and dependencies follow [master plan](../MASTER_IMPLEMENTATION_PLAN.md) and [tracker](../PHASE_TRACKER.md).
+**Status:** IN_PROGRESS. Source-level native security boundary implemented; full phase acceptance and runtime verification are outstanding. Scope and dependencies follow [master plan](../MASTER_IMPLEMENTATION_PLAN.md) and [tracker](../PHASE_TRACKER.md).
 
 ## Objectives and scope
 Create coherent responsive, accessible bilingual light/dark/system design foundations.
@@ -35,7 +35,9 @@ Both themes and system selection work; representative flows are localized and us
 - [ ] Verify semantic labels, keyboard focus and reduced-motion behavior; widget tests assert loading, error, empty and success states.
 
 ## Work performed, results and remaining work
-No phase work, tests, device verification or acceptance recorded under this directive. All implementation tasks above remain.
+The production `MainActivity` is now a minimal Flutter activity; debug method-channel helpers live in `src/debug` and a debug-only launcher overlay. External `test_action` intent dispatch was removed. `tools/tests/test_android_debug_boundary.py` passed three local static tests; CI executes them. These tests examine source/manifest declarations and do not establish merged-manifest, runtime or release-variant device behavior. CI Flutter analysis/test/debug APK build and physical-device verification remain pending. No production data or SQLite schema was modified. Debug intent-based seeding is intentionally removed; debug channel support remains debug-only.
+
+Remaining: verify the actual release and debug variants, test explicit intents and native method-channel access on an appropriate release build, address SQLite fallback and receipt, then implement and verify shared design/localization/accessibility requirements. Exact commands and results must be added when available; do not mark this phase accepted on static tests.
 
 ## Known issues and next-phase dependencies
 See [known issues](../KNOWN_ISSUES.md). Identity/workspace UI builds on these shared primitives.

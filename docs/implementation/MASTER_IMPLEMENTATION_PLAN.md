@@ -1,6 +1,6 @@
 # Master implementation plan — reviewed initial baseline
 
-Status: initial documentation and consistency review completed 2026-12-11; product implementation has not started. This is a design baseline, not a claim of product completion. The [tracker](PHASE_TRACKER.md) records evidence and the current handoff. Owner-dependent choices and release blockers remain explicit in the [review](DOCUMENTATION_REVIEW.md).
+Status: initial documentation and consistency review completed 2026-12-11; Phase 1 is in progress. This is a design baseline, not a claim of product completion. The [tracker](PHASE_TRACKER.md) records evidence and the current handoff. Owner-dependent choices and release blockers remain explicit in the [review](DOCUMENTATION_REVIEW.md).
 
 ## Order and safeguards
 

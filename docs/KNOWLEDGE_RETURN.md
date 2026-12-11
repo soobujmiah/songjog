@@ -45,3 +45,7 @@ Update the domain/data model and acceptance criteria for private cost, selling p
 ### 2026-12-11 Phase 0 documentation review
 
 **Classification: UPDATE, project-local verified baseline.** The initial transformation documentation and twelve-point review are complete; implementation remains not started. The trusted-tenant, exact-finance and local-first boundaries are recorded as design-constraint ADRs, not deployed capabilities. Release-blocking risks and owner-dependent choices remain listed in `docs/implementation/`. External SKB write was not attempted because required context returned HTTP 403; return this item after access is restored and the external knowledge-return policy can be checked.
+
+### 2026-12-11 Phase 1 source mitigation — pending verification
+
+**Classification: UPDATE, source observation only.** Production `MainActivity` no longer contains test-control handlers; debug controls are isolated in a debug activity/source set and external seed-intent dispatch was removed. Three static checks passed locally. CI, release-variant and device behavior are not yet verified; the release blocker remains open. PR #13's 14-flow source audit has been incorporated into the current branch documentation; the PR itself remains open.
