@@ -413,3 +413,14 @@ non-blocking follow-up and was **not** marked PASS.
 
 **Boundary:** This record uses new artifacts `184910.json` + `184952.json` generated on physical Redmi Turbo 4 Pro at 18:49 UTC for HEAD `1f03fac`/`3ebac8b`. It does NOT reuse historical artifacts `104327`/`120529` as proof for new features. It does not claim English mode or overpayment clamp device validation. It does not claim release signing or commercial backend.
 
+
+## Support-report milestone — Android test procedure
+
+CI `48940374293` on `b31d54f` passed Flutter analysis/tests, debug APK and the release structural boundary check. The debug APK is the `songjog-debug-apk` artifact in that Actions run; it is for testing, is debug-signed, and contains debug-only controls. Do not use it for production or real customer/financial data. CI embeds its checkout SHA in the app; the source commit may be represented by a GitHub PR merge SHA rather than the branch head.
+
+1. Install the debug artifact on a test device and open Settings → Support report (সাপোর্ট রিপোর্ট); scroll as needed. If startup itself fails, this Settings page cannot currently be reached; report the screen and build/device details manually without clearing app data.
+2. Review the displayed report. It contains app version/build, build revision, device/OS metadata, language, time and retained event counts. It deliberately omits diagnostic event messages, exception/stack text, event details and business rows, but device metadata may identify the device. Share only what you are comfortable disclosing.
+3. Tap Copy report and paste into a private test report; separately test Share report and attach the JSON through the intended share target. Nothing is uploaded automatically. Note whether the share sheet was opened, cancelled or completed; a dispatch does not prove a recipient received it.
+4. Repeat in both languages, on the actual target Android device, and record device model, Android version, app build revision, steps and observed/expected results. Use only dummy data and avoid sharing unrelated screenshots or exports containing sensitive information. Do not clear data/uninstall to troubleshoot without preserving data first.
+
+The older Export diagnostics option is a different, detailed export; its free text may contain sensitive information and should not be sent without careful review. The summary is not a full backup or automatic crash collector.
