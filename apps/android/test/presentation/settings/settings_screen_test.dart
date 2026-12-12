@@ -342,8 +342,10 @@ void main() {
     await tester.tap(find.text(AppText.get(AppLocale.bangla, 'create_account')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'New workspace');
+    await tester.pumpAndSettle();
     final continueButton = find.widgetWithText(FilledButton, AppText.get(AppLocale.bangla, 'continue'));
     await tester.ensureVisible(continueButton);
+    expect(tester.widget<FilledButton>(continueButton).onPressed, isNotNull);
     await tester.tap(continueButton);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(AppText.get(AppLocale.bangla, 'settings')));
