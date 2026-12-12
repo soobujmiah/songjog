@@ -324,6 +324,7 @@ void main() {
       await tester.pumpAndSettle();
       final entry = find.text(AppText.get(reportLocale, 'support_report_title'));
       await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
       await tester.tap(entry);
       await tester.pumpAndSettle();
       expect(find.text(AppText.get(reportLocale, 'support_report_privacy')), findsOneWidget);
@@ -334,11 +335,13 @@ void main() {
       expect(report, isNot(contains('app started')));
       final copy = find.text(AppText.get(reportLocale, 'support_copy'));
       await tester.ensureVisible(copy);
+      await tester.pumpAndSettle();
       await tester.tap(copy);
       await tester.pumpAndSettle();
       expect(clipboardText, report);
       final share = find.text(AppText.get(reportLocale, 'support_share'));
       await tester.ensureVisible(share);
+      await tester.pumpAndSettle();
       await tester.tap(share);
       await tester.pumpAndSettle();
       expect(shareService.calls, hasLength(1));
