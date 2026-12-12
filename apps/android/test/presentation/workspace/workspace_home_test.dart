@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, SemanticsFlag;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:songjog/app/app_services.dart';
@@ -13,6 +15,7 @@ import 'package:songjog/domain/services/export_payload.dart';
 import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
 import 'package:songjog/presentation/sale/sale_entry_screen.dart';
+import 'package:songjog/presentation/product/product_list_screen.dart';
 import 'package:songjog/presentation/workspace/workspace_home_page.dart';
 
 class _FakeExportAdapter implements ExportFileAdapter {
@@ -162,4 +165,49 @@ void main() {
     expect(find.byType(SaleEntryScreen), findsNothing);
     expect(find.text(t('no_transactions')), findsOneWidget);
   });
+  for (final testLocale in AppLocale.values) {
+    for (final scenario in [
+      (size: const Size(320, 720), scale: 1.5),
+      (size: const Size(1024, 768), scale: 1.0),
+    ]) {
+      testWidgets('workspace actions adapt for ${testLocale.name} ${scenario.size} scale ${scenario.scale}', (tester) async {
+        tester.view.physicalSize = scenario.size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
+        addTearDown(semantics.dispose);
+        await buildServices();
+        await seedWorkspace();
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scenario.scale)),
+              child: child!,
+            ),
+            home: WorkspaceHomePage(services: services, locale: testLocale),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final label = AppText.get(testLocale, 'products');
+        final productLabel = find.text(label);
+        await tester.ensureVisible(productLabel);
+        await tester.pumpAndSettle();
+        final action = find.ancestor(of: productLabel, matching: find.byType(InkWell)).first;
+        final size = tester.getSize(action);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        final node = tester.getSemantics(action);
+        expect(node.label, contains(label));
+        expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(node.hasAction(SemanticsAction.tap), isTrue);
+        expect(tester.takeException(), isNull);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(find.byType(ProductListScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
 }

@@ -276,32 +276,59 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   Widget _buildActionBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
-          _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
-          _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
-          _actionButton(Icons.people_outline, t('customers'), _openCustomers),
-          _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final columns = constraints.maxWidth >= 600 && scale < 1.4
+              ? 5
+              : constraints.maxWidth >= 360 && scale < 1.4
+                  ? 3
+                  : 2;
+          const spacing = 8.0;
+          final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          final actions = [
+            _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
+            _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
+            _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
+            _actionButton(Icons.people_outline, t('customers'), _openCustomers),
+            _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
+          ];
+          return Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [for (final action in actions) SizedBox(width: width, child: action)],
+          );
+        },
       ),
     );
   }
 
   Widget _actionButton(IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelSmall),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
-        ],
+        ),
       ),
     );
   }
