@@ -49,6 +49,19 @@ class _FixedReportSource implements DiagnosticReportSource {
   );
 }
 
+class _FailOnceSummaryStore extends InMemoryStore {
+  bool fail = true;
+
+  @override
+  Future<Map<String, dynamic>> getFinancialSummary({DateTime? from, DateTime? to}) async {
+    if (fail) {
+      fail = false;
+      throw StateError('private database detail');
+    }
+    return super.getFinancialSummary(from: from, to: to);
+  }
+}
+
 void main() {
   const locale = AppLocale.bangla;
 
@@ -57,8 +70,8 @@ void main() {
   late InMemoryStore store;
   late AppServices services;
 
-  Future<AppServices> buildServices() async {
-    store = InMemoryStore();
+  Future<AppServices> buildServices({InMemoryStore? customStore}) async {
+    store = customStore ?? InMemoryStore();
     final repository = DefaultBusinessRepository(store);
     final collector = DiagnosticCollector();
     services = AppServices(
@@ -242,5 +255,32 @@ void main() {
       expect(find.text(language == AppLocale.bangla ? '৳১২৫.৫০' : 'BDT 125.50'), findsWidgets);
     });
   }
+
+  testWidgets('dashboard includes older outstanding sale balances', (tester) async {
+    await buildServices();
+    await seedWorkspace();
+    await store.saveTransaction(TransactionRecord(
+      id: 'old-sale', type: TransactionType.sale,
+      createdAt: DateTime.now().subtract(const Duration(days: 4)),
+      paymentStatus: PaymentStatus.unpaid, paidMinor: 0,
+      lines: const [TransactionLine(id: 'old-line', description: 'Item', quantity: 1, sellingPriceMinor: 12300)],
+    ));
+    await pumpHome(tester);
+    expect(find.text('৳১২৩'), findsWidgets);
+    expect(find.text(t('no_financial_data')), findsWidgets);
+  });
+
+  testWidgets('dashboard shows retry without exposing storage error', (tester) async {
+    await buildServices(customStore: _FailOnceSummaryStore());
+    await seedWorkspace();
+    await pumpHome(tester);
+    expect(find.text(t('dashboard_load_failed')), findsOneWidget);
+    expect(find.textContaining('private database detail'), findsNothing);
+    expect(tester.widget<FloatingActionButton>(find.byType(FloatingActionButton)).onPressed, isNull);
+    await tester.tap(find.text(t('retry')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('dashboard_load_failed')), findsNothing);
+    expect(find.text(t('no_transactions')), findsOneWidget);
+  });
 
 }

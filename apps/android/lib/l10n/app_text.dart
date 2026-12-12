@@ -101,6 +101,7 @@ class AppText {
       // Dashboard summary
       'dashboard_sales_today': 'আজকের বিক্রি',
       'dashboard_expenses_today': 'আজকের খরচ',
+      'dashboard_load_failed': 'ড্যাশবোর্ডের তথ্য পড়া যায়নি। আবার চেষ্টা করুন।',
       'dashboard_profit': 'মোট লাভ (পরিচালন খরচের আগে)',
       'profit_cost_missing': 'পণ্যের ক্রয়মূল্য না থাকায় অজানা',
       'save_expense': 'খরচ সংরক্ষণ করুন',
@@ -262,6 +263,7 @@ class AppText {
       // Dashboard summary
       'dashboard_sales_today': "Today's sales",
       'dashboard_expenses_today': "Today's expenses",
+      'dashboard_load_failed': 'Could not load dashboard data. Try again.',
       'dashboard_profit': 'Gross profit (before expenses)',
       'profit_cost_missing': 'Unknown: item costs missing',
       'save_expense': 'Save expense',

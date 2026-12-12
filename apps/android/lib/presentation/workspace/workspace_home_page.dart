@@ -34,6 +34,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   List<TransactionRecord> _transactions = const [];
   Map<String, dynamic> _summary = {};
   bool _loading = true;
+  bool _loadFailed = false;
   late AppLocale _locale = widget.locale;
 
   String t(String key) => AppText.get(_locale, key);
@@ -72,20 +73,29 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   }
 
   Future<void> _load() async {
-    final profile = await widget.services.repository.getProfile();
-    final transactions = await widget.services.repository.getTransactions();
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
-    final allTimeSummary = await widget.services.repository.getFinancialSummary();
-    summary['outstandingDues'] = allTimeSummary['outstandingDues'];
-    if (mounted) {
-      setState(() {
-        _profile = profile;
-        _transactions = transactions;
-        _summary = summary;
-        _loading = false;
-      });
+    if (mounted) setState(() { _loading = true; _loadFailed = false; });
+    try {
+      final profile = await widget.services.repository.getProfile();
+      final transactions = await widget.services.repository.getTransactions();
+      final now = DateTime.now();
+      final todayStart = DateTime(now.year, now.month, now.day);
+      final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
+      final allTimeSummary = await widget.services.repository.getFinancialSummary();
+      summary['outstandingDues'] = allTimeSummary['outstandingDues'];
+      if (mounted) {
+        setState(() {
+          _profile = profile;
+          _transactions = transactions;
+          _summary = summary;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      widget.services.diagnostics.record(
+        level: 'error', category: 'database', operation: 'workspace_load',
+        message: 'Workspace data unavailable',
+      );
+      if (mounted) setState(() { _loading = false; _loadFailed = true; });
     }
   }
 
@@ -179,13 +189,27 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _loading ? null : _newSale,
+        onPressed: _loading || _loadFailed ? null : _newSale,
         icon: const Icon(Icons.add_shopping_cart_outlined),
         label: Text(t('new_sale')),
       ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
+            : _loadFailed
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(t('dashboard_load_failed'), textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          FilledButton(onPressed: _load, child: Text(t('retry'))),
+                        ],
+                      ),
+                    ),
+                  )
             : CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(child: _buildDashboard()),
