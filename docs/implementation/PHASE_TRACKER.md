@@ -1,11 +1,11 @@
 # Implementation tracker
 
-Updated 2026-12-11. The initial documentation-first gate is **complete**; Phase 1 implementation is **IN_PROGRESS**. Design documentation and historical test results are not implemented or verified features.
+Updated 2026-12-12. The initial documentation-first gate is **complete**; Phase 1 implementation is **IN_PROGRESS**. Design documentation and historical test results are not implemented or verified features.
 
 | Phase | Status | Evidence / prerequisite |
 |---|---|---|
 | 0 — audit, documentation and review | ACCEPTED | Initial [audit](REPOSITORY_AUDIT.md), 19 required architecture/planning documents, 11 phase documents and [twelve-point review](DOCUMENTATION_REVIEW.md) completed. Scope limitations and owner-dependent decisions remain recorded; acceptance covers documentation only. |
-| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI Flutter analysis/tests and debug APK passed on `a528708`, including selected-sale receipt widget tests. Release-variant/device verification remains required; SQLite open/profile-read failures now fail closed with localized retry; injected tests and the full Flutter suite passed CI on `c7b7b06`. Real database recovery and device verification remain open; design system remains open. |
+| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI Flutter analysis/tests, debug APK and release structural checks passed on `1c3d104` (run `48946527852`), including owner-feedback changes. Release-variant/device verification remains required; SQLite open/profile-read failures now fail closed with localized retry; injected tests and the full Flutter suite passed CI on `c7b7b06`. Real database recovery and device verification remain open; design system remains open. |
 | 2 — identity and workspaces | NOT_STARTED | Minimum trusted backend authorization must precede connected workflows. |
 | 3 — business and financial core | NOT_STARTED | Exact arithmetic, legacy migration, audit and posting decisions/tests required. |
 | 4 — CRM | NOT_STARTED | Requires identity, tenant boundaries and consent model. |
@@ -21,7 +21,7 @@ Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERI
 ## Evidence and blockers
 
 - Required-document and phase-section/link structural check passed (19 documents, 11 phase files). Local repository-knowledge tests: 43 passed; repository state verification returned 0 findings; documentation bridge and whitespace checks passed.
-- GitHub PR #14 at `a528708`: Flutter analyze/unit-widget tests, debug APK build, legacy-name audit, repository contract and knowledge sync passed. Release-variant and device security results must be checked separately. No local Flutter/Dart executable was found; no current device or release-variant security test was run.
+- GitHub PR #14 at `1c3d104`: Flutter analysis/unit-widget tests, debug APK, release-variant structural checks, legacy-name audit, repository contract and knowledge sync passed. No local Flutter/Dart executable was found. Release-variant runtime and device security tests have not been run.
 - Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, and a CI release-variant merged-manifest/DEX check passed on `63e9125`, but explicit-intent, channel and device verification have not been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). The SQLite fallback is removed and injected recovery tests passed CI, but actual database and device recovery remain unverified; floating-point quantities, transaction replacement, financial reporting and other issues remain open in [known issues](KNOWN_ISSUES.md).
 - SKB context returned HTTP 403. Hosting, identity/payment providers, legal consent/retention, offline grace and production recovery targets remain owner-dependent; exact finance representation/rounding/posting model require explicit technical design before migration. See [decision ledger](ARCHITECTURE_DECISIONS.md).
 
@@ -50,3 +50,7 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 - Support-report milestone implemented; CI `48940374293` on `b31d54f` passed Flutter analysis/tests and both debug APK and release structural checks. Android clipboard/share-sheet and startup-failure access remain unverified; report preview includes potentially identifying device metadata and excludes raw event text/business rows.
 
 - Owner feedback upgrade CI `48945890536` on `f3b1acd` passed analysis/tests, debug APK and release structural boundary: expense entry/summary, localized appearance, category selection, older receivables and dashboard retry. No automatic customer linkage, complete accounting, device verification or production readiness is claimed. See [upgrade scope](OWNER_FEEDBACK_UPGRADE.md).
+
+## Session handoff
+
+See [SESSION_HANDOFF.md](SESSION_HANDOFF.md) for the latest owner feedback, verified commits, test artifact, unresolved risks and next actions. PR merge status must be checked live; merging code does not qualify a production release.

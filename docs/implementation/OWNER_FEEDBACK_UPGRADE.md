@@ -36,3 +36,5 @@ CI `48945345004` on `1ae2ebb` passed Flutter analysis/tests, debug APK and relea
 A follow-up makes dashboard data load failures explicit and retryable instead of leaving an indefinite spinner, disabling sale entry on that error screen without clearing data. It also adds tests for prior-day receivables and retry; verification for that follow-up is pending. Summary currently loads transactions into memory and is not qualified for large datasets.
 
 CI `48945890536` on `f3b1acd` passed Flutter analysis/unit/widget tests, debug APK and release-variant structural boundary; repo-contract and knowledge-sync passed. This covers dashboard retry and prior-day receivables as well as the preceding feedback changes. It does not verify Android device behavior, full accounting, complete settings/dashboard, automatic customer identity, or safe rollback to older binaries.
+
+CI `48946527852` on `1c3d104` also passed Flutter analysis/tests, debug APK, release structural boundary, repo-contract and knowledge sync. The Android user has not yet reported testing this build. The next-session handoff is in [SESSION_HANDOFF.md](SESSION_HANDOFF.md).
