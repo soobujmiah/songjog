@@ -309,6 +309,15 @@ void main() {
 
   for (final reportLocale in AppLocale.values) {
     testWidgets('support summary can be reviewed, copied and shared in ${reportLocale.name}', (tester) async {
+      String? clipboardText;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboardText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await tester.pumpWidget(SongjogApp(services: services, locale: reportLocale));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(AppText.get(reportLocale, 'settings')));
@@ -327,7 +336,7 @@ void main() {
       await tester.ensureVisible(copy);
       await tester.tap(copy);
       await tester.pumpAndSettle();
-      expect((await Clipboard.getData(Clipboard.kTextPlain))?.text, report);
+      expect(clipboardText, report);
       final share = find.text(AppText.get(reportLocale, 'support_share'));
       await tester.ensureVisible(share);
       await tester.tap(share);
