@@ -57,6 +57,11 @@ class AppText {
       'share': 'শেয়ার করুন',
       'record_test_event': 'টেস্ট ডায়াগনস্টিক ইভেন্ট রেকর্ড করুন',
       'test_event_recorded': 'টেস্ট ইভেন্ট রেকর্ড হয়য়েছে',
+      'appearance': 'দেখার ধরন',
+      'theme_system': 'ডিভাইসের সেটিং অনুযায়ী',
+      'theme_light': 'সাদা থিম',
+      'theme_dark': 'কালো থিম',
+      'theme_save_failed': 'থিম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।',
       'version': 'ভার্সন',
       // Workspace home & fast sale entry
       'workspace_home_recent': 'সাম্প্রতিক লেনদেন',
@@ -204,6 +209,11 @@ class AppText {
       'share': 'Share',
       'record_test_event': 'Record a test diagnostic event',
       'test_event_recorded': 'Test event recorded',
+      'appearance': 'Appearance',
+      'theme_system': 'Use device setting',
+      'theme_light': 'Light theme',
+      'theme_dark': 'Dark theme',
+      'theme_save_failed': 'Could not save the theme. Try again.',
       'version': 'Version',
       // Workspace home & fast sale entry
       'workspace_home_recent': 'Recent transactions',

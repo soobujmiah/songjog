@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -71,6 +72,10 @@ class AppServices {
   ValueListenable<AppLocale> get localeChanges => _locale;
 
   void setLocale(AppLocale locale) => _locale.value = locale;
+
+  final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.system);
+  ValueListenable<ThemeMode> get themeChanges => _themeMode;
+  void setThemeMode(ThemeMode mode) => _themeMode.value = mode;
 
   static Future<AppServices> create({
     AppLocale locale = AppLocale.bangla,

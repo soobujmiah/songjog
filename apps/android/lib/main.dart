@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_services.dart';
+import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
 import 'presentation/welcome/welcome_page.dart';
@@ -31,12 +32,14 @@ Future<AppLocale> loadSavedLocale() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final initialLocale = await loadSavedLocale();
+  final initialTheme = await ThemePreference.load();
 
   runApp(
     SongjogBootstrap(
       locale: initialLocale,
       createServices: () async {
         final services = await AppServices.create(locale: initialLocale);
+        services.setThemeMode(initialTheme);
         _installGlobalErrorHandlers(services);
         return services;
       },
@@ -204,14 +207,22 @@ class _SongjogAppState extends State<SongjogApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    ThemeData theme(Brightness brightness) => ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF222222),
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      ),
+    );
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: widget.services.themeChanges,
+      builder: (context, mode, _) => MaterialApp(
       title: AppText.get(_locale, 'app_name'),
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF126B5A),
-        scaffoldBackgroundColor: const Color(0xFFF7F8F6),
-      ),
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      themeMode: mode,
       home: FutureBuilder<BusinessProfile?>(
         future: _profile,
         builder: (context, snapshot) {
@@ -242,6 +253,7 @@ class _SongjogAppState extends State<SongjogApp> {
                   onLocaleChanged: _setLocale,
                 );
         },
+      ),
       ),
     );
   }

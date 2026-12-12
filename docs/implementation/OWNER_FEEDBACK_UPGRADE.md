@@ -20,3 +20,7 @@
 ## Verification
 
 Record CI commands/commits and actual results, then ask for Android tests at a useful milestone. User feedback and one debug diagnostic report do not establish device qualification or payment/ledger correctness. No changes to historic transactions without explicit migration and recovery strategy.
+
+### Implementation notes (pending CI)
+
+Expense/dashboard change committed `4cbc01d`: Flutter analysis passed in CI `48944540013`; tests found an older localization assertion still expecting the misleading Net profit label. That assertion has been corrected in the next change and requires a fresh run. Theme implementation adds system/light/dark settings with immediate theme change and persisted device preference; monochrome Material color schemes provide the shared foundation. No historical financial records were changed. These additions still require CI and real-device verification, and individual screens with hard-coded colors require further audit.

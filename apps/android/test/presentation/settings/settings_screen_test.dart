@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:songjog/app/app_services.dart';
+import 'package:songjog/app/theme_preference.dart';
 import 'package:songjog/application/onboarding/onboarding_service.dart';
 import 'package:songjog/data/export/share_service.dart';
 import 'package:songjog/data/local/in_memory_store.dart';
@@ -306,6 +307,36 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final locale in AppLocale.values) {
+    testWidgets('appearance changes immediately and persists in ${locale.name}', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(SongjogApp(services: services, locale: locale));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(AppText.get(locale, 'settings')));
+      await tester.pumpAndSettle();
+      for (final entry in [
+        (key: 'theme_dark', mode: ThemeMode.dark, brightness: Brightness.dark),
+        (key: 'theme_light', mode: ThemeMode.light, brightness: Brightness.light),
+      ]) {
+        final option = find.text(AppText.get(locale, entry.key));
+        await tester.ensureVisible(option);
+        await tester.pumpAndSettle();
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+        expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, entry.mode);
+        expect(Theme.of(tester.element(option)).brightness, entry.brightness);
+        expect(await ThemePreference.load(), entry.mode);
+      }
+      final system = find.text(AppText.get(locale, 'theme_system'));
+      await tester.ensureVisible(system);
+      await tester.pumpAndSettle();
+      await tester.tap(system);
+      await tester.pumpAndSettle();
+      expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.system);
+      expect(await ThemePreference.load(), ThemeMode.system);
+    });
+  }
 
   for (final reportLocale in AppLocale.values) {
     testWidgets('support summary can be reviewed, copied and shared in ${reportLocale.name}', (tester) async {

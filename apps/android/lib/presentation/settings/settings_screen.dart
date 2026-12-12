@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/theme_preference.dart';
 import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
@@ -98,6 +99,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       message: completed ? 'share dispatched' : 'share not completed',
       details: {'file': payload.filename},
     );
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    widget.services.setThemeMode(mode);
+    try {
+      await ThemePreference.save(mode);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('theme_save_failed'))),
+        );
+      }
+    }
   }
 
   void _recordTestEvent() {
@@ -198,6 +212,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(t('appearance'), style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: widget.services.themeChanges,
+            builder: (context, mode, _) => Card(
+              child: RadioGroup<ThemeMode>(
+                groupValue: mode,
+                onChanged: (value) { if (value != null) _setThemeMode(value); },
+                child: Column(
+                  children: [
+                    RadioListTile<ThemeMode>(value: ThemeMode.system, title: Text(t('theme_system'))),
+                    RadioListTile<ThemeMode>(value: ThemeMode.light, title: Text(t('theme_light'))),
+                    RadioListTile<ThemeMode>(value: ThemeMode.dark, title: Text(t('theme_dark'))),
+                  ],
+                ),
+              ),
             ),
           ),
           if (kDebugMode) ...[
