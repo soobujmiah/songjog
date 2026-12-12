@@ -44,3 +44,4 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 - CI `48848490019` on `33f813a` passed a controlled file-backed SQLite failed-upgrade rollback/retry test, analysis and debug APK. Device testing, corruption and other migration scenarios remain open.
 
 - CI `48858898284` on `63e9125`: Flutter analysis/tests, debug APK and new release-variant manifest/DEX boundary check passed. The release APK was debug-signed, unshrunk, CI-only and not published; runtime and production signing remain unverified.
+- Live Settings/workspace language updates and mocked preference persistence were implemented. CI `48928737036` on `495ce58` passed Flutter analysis/tests and release-boundary check, but its debug APK job failed with inaccessible logs; reason unknown, verification of the build remains open.
