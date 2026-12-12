@@ -1,5 +1,7 @@
 # Songjog Platform Architecture
 
+**Status:** Design requirements, not a statement that the backend, immutable postings or participant workflows already exist. Current source findings are in [the repository audit](implementation/REPOSITORY_AUDIT.md).
+
 ## Purpose
 
 Songjog is an adaptive, relationship-aware platform for businesses, service providers, institutions, staff, customers, students, trainees, guardians and other permitted participants.
@@ -97,4 +99,4 @@ These are separate permissioned surfaces over the same underlying identity and d
 
 ## Security boundary
 
-The public repository contains no production secrets. Commercial entitlement is server-authoritative. Platform Owner status is a backend role, not a hard-coded master password/code in the application.
+For production, source and application packages must not contain production secrets. Commercial entitlement must be server-authoritative, and platform owner status must be a backend role rather than an embedded credential. These are requirements, not evidence that the backend, entitlement system or a comprehensive secret scan exists. See [security plan](implementation/SECURITY_AND_PRIVACY_PLAN.md) for current release blockers.

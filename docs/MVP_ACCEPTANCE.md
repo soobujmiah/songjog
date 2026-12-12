@@ -1,7 +1,45 @@
 # Owner Edition MVP — Acceptance Contract
 
-**Milestone:** Android-first commercial release
+**Milestone:** Earlier Android-first Owner Edition commercial release target; expanded ecosystem roadmap and dependency sequence are documented in [the master plan](implementation/MASTER_IMPLEMENTATION_PLAN.md). This contract remains applicable to its owner workflows and does not limit the broader product vision.
 **Scope:** One owner/admin can run an ordinary small business without a parallel paper ledger or another bookkeeping app.
+
+## Current source boundary — 2026-12-11
+
+The flows below are requirements, not an inventory of shipped workflows. The local app has pieces of onboarding, catalog, manual sale, purchase/expense, customer list, dashboard, sharing and export, but the following acceptance flows are not complete end-to-end. CI or a dated device observation of an isolated component does not complete a flow.
+
+| Flow | Observed boundary / blocker |
+|---|---|
+| 1–2 | Welcome and local workspace setup exist; login and tour are disabled, and no central account is established. |
+| 3–4 | Product entry exists, but manual sale entry does not select a saved product or snapshot its configured cost. |
+| 5–6 | No complete service-recipient or later customer-payment flow was established; sale entry does not attach a customer. |
+| 7–8 | Expense/purchase and customer screens exist; the supplier ledger and verified full payment/balance workflow remain missing. |
+| 9 | No controlled linked return/refund workflow was established; same-ID storage writes replace records. |
+| 10 | Text sharing exists; selected-record preview has passing widget tests but no current device qualification; no complete document engine is established. |
+| 11–13 | A local summary exists, but cost/quantity/report semantics have known issues; full reporting and daily close are not established. |
+| 14 | Local JSON export omits customers/products; authenticated backup, restore and cross-device sync are not established. |
+
+### Detailed flow reconciliation (PR #13)
+
+This incorporates the substance of the source audit proposed in [PR #13](https://github.com/soobujmiah/songjog/pull/13), cross-checked against this branch. A partial component is not a complete acceptance flow; statuses below do not claim current-device verification.
+
+| Flow | Current path / limitation |
+|---|---|
+| 1. First launch, tour and authentication | Partial: welcome exists; login and tour are disabled. |
+| 2. Account and workspace | Partial: creates a local workspace, not a central authenticated account. |
+| 3. Product/service setup | Partial: product entry with optional cost exists; no distinct service setup or linked sale selection. |
+| 4. Fast sale | Partial: manual lines, payment and local save exist; no saved catalog selection or posted cost snapshot from catalog. |
+| 5. Service/agent transaction | No complete path: no dedicated entry for recipient and external reference. |
+| 6. Customer payment | No complete path: no user-facing later-payment flow that updates a customer's balance. |
+| 7. Expense | Partial: expense/purchase entry exists; complete financial/reporting behavior lacks required verification. |
+| 8. Customer/supplier ledger | No complete path: local customer views exist but sale entry cannot attach a customer; no supplier ledger. |
+| 9. Return/refund | No complete linked reversal workflow; current same-ID persistence can overwrite. |
+| 10. Receipt/invoice | No complete path: the text sheet receives an empty record from details; numbering, PDF and print are absent. |
+| 11. Dashboard | Partial: local summary exists but the specified cost/profit/cash and linked transaction flows are incomplete. |
+| 12. Reports | No complete daily/monthly/yearly/custom reporting flow; raw export is not a report. |
+| 13. Closing | No expected-versus-actual cash closing workflow. |
+| 14. Backup/sync | No authenticated cross-device backup/restore; current local export omits customers and products. |
+
+See [repository audit](implementation/REPOSITORY_AUDIT.md), [known issues](implementation/KNOWN_ISSUES.md), [release gates](RELEASE_GATES.md) and [PR #13](https://github.com/soobujmiah/songjog/pull/13). Production release remains blocked, including by the not-yet-verified native test-intent mitigation.
 
 ## P0 release flows
 

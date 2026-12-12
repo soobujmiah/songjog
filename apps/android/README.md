@@ -22,11 +22,11 @@ The CI runner uses Java 21 for the Gradle build.
 flutter pub get
 flutter analyze
 flutter test          # unit + widget tests (SQLite via sqflite_common_ffi, no device needed)
-flutter build apk --debug   # produces build/app/outputs/flutter-apk/app-debug.apk
+# APK/AAB builds are performed by GitHub Actions, not locally (see AI_ASSISTANT.md).
 ```
 
 CI (`.github/workflows/flutter-ci.yml`) runs analyze, the test suite, a
-debug APK build, and a legacy-product-name audit on every push and PR.
+debug APK build, and a legacy-product-name audit on PRs and on pushes matching its configured branch filters (main and feature/*).
 The debug APK is uploaded as a build artifact for physical-device testing.
 
 ## Structure
@@ -44,6 +44,6 @@ The debug APK is uploaded as a build artifact for physical-device testing.
 User-data export and diagnostic export are mandatory product capabilities
 (`docs/RELEASE_EXPORT_DIAGNOSTICS.md`). Exports are written to the
 app-specific external storage `exports/` directory and can be saved or
-shared from Settings. Diagnostic exports are secret-redacted by
-`DiagnosticRedaction` and include version/build, platform/device, runtime
-mode, and bounded structured events (operation ids, errors, stack traces).
+shared from Settings. Diagnostic exports apply key-based filtering with `DiagnosticRedaction` and include version/build, platform/device, runtime mode, and bounded structured events (operation IDs, errors, stack traces). Key filtering does not guarantee that sensitive values in free-text errors, messages or stack traces are removed. Owner JSON export currently omits products and customers and includes private costs; it is not a complete backup. See `docs/implementation/KNOWN_ISSUES.md`.
+
+**Release blocker:** native test-intent isolation has a source-level mitigation, but release-variant and device verification are outstanding. See `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`; do not distribute as production.

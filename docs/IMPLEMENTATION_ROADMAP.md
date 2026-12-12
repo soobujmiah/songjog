@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+> **Planning context:** This is an earlier Owner Edition roadmap, not a current implementation or release-status report. The expanded transformation scope and dependency-aware sequencing are documented in [the master implementation plan](implementation/MASTER_IMPLEMENTATION_PLAN.md); the initial documentation gate is complete, not the product implementation. Existing acceptance and security requirements remain applicable unless explicitly superseded.
+
 ## Release objective
 
 Deliver a production-quality Owner Edition quickly without compromising financial correctness, Bengali-first UX, data integrity, security, or customer-document quality.

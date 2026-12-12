@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/onboarding/onboarding_service.dart';
 import '../../application/onboarding/workspace_fields.dart';
+import '../../application/onboarding/workspace_categories.dart';
 import '../../domain/models/business_profile.dart';
 import '../../domain/services/diagnostic_collector.dart';
 import '../../l10n/app_text.dart';
@@ -118,13 +119,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 value: kind,
                 child: Text(kindLabel(kind)),
               )).toList(),
-              onChanged: (value) => setState(() => _workspaceKind = value!),
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  _workspaceKind = value;
+                  if (!WorkspaceCategories.forKind(value).contains(_businessType)) {
+                    _businessType = WorkspaceCategories.forKind(value).first;
+                  }
+                });
+              },
             ),
             const SizedBox(height: 20),
             DropdownButtonFormField<BusinessType>(
+              key: ValueKey(_workspaceKind),
               initialValue: _businessType,
               decoration: InputDecoration(labelText: t('business_type')),
-              items: BusinessType.values.map((type) => DropdownMenuItem(
+              items: WorkspaceCategories.forKind(_workspaceKind).map((type) => DropdownMenuItem(
                 value: type,
                 child: Text(businessTypeLabel(type)),
               )).toList(),

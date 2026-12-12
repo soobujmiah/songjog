@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../app/theme_preference.dart';
 import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
+import 'support_report_page.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
 /// points (user data and diagnostics) plus debug-only diagnostics controls
@@ -27,8 +29,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  late AppLocale _locale = widget.locale;
 
-  String t(String key) => AppText.get(widget.locale, key);
+  String t(String key) => AppText.get(_locale, key);
 
   String localeName(AppLocale locale) => t(locale == AppLocale.bangla ? 'language_bangla' : 'language_english');
 
@@ -74,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${t('export_failed')} — ${error.toString()}'),
+          content: Text(t('export_failed')),
           duration: const Duration(seconds: 6),
         ),
       );
@@ -96,6 +99,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       message: completed ? 'share dispatched' : 'share not completed',
       details: {'file': payload.filename},
     );
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    widget.services.setThemeMode(mode);
+    try {
+      await ThemePreference.save(mode);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(t('theme_save_failed'))),
+        );
+      }
+    }
   }
 
   void _recordTestEvent() {
@@ -126,15 +142,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           Card(
             child: RadioGroup<AppLocale>(
-              groupValue: widget.locale,
+              groupValue: _locale,
               onChanged: (value) {
                 if (value != null) {
-                  // Capture the navigator synchronously (no BuildContext use after the async
-                  // gap below -- avoids use_build_context_synchronously) and defer the pop to
-                  // a microtask so the parent's setState propagates first.
-                  final navigator = Navigator.of(context);
+                  setState(() => _locale = value);
                   widget.onLocaleChanged?.call(value);
-                  Future.microtask(navigator.pop);
                 }
               },
               child: Column(
@@ -188,7 +200,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : null,
                   onTap: busy ? null : () => _runExport(ExportType.diagnostic),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.support_agent_outlined),
+                  title: Text(t('support_report_title')),
+                  subtitle: Text(t('support_report_hint')),
+                  onTap: busy ? null : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SupportReportPage(services: widget.services, locale: _locale),
+                    ),
+                  ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(t('appearance'), style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: widget.services.themeChanges,
+            builder: (context, mode, _) => Card(
+              child: RadioGroup<ThemeMode>(
+                groupValue: mode,
+                onChanged: (value) { if (value != null) _setThemeMode(value); },
+                child: Column(
+                  children: [
+                    RadioListTile<ThemeMode>(value: ThemeMode.system, title: Text(t('theme_system'))),
+                    RadioListTile<ThemeMode>(value: ThemeMode.light, title: Text(t('theme_light'))),
+                    RadioListTile<ThemeMode>(value: ThemeMode.dark, title: Text(t('theme_dark'))),
+                  ],
+                ),
+              ),
             ),
           ),
           if (kDebugMode) ...[

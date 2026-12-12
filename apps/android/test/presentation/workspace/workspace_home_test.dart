@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:songjog/app/app_services.dart';
@@ -13,6 +15,7 @@ import 'package:songjog/domain/services/export_payload.dart';
 import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
 import 'package:songjog/presentation/sale/sale_entry_screen.dart';
+import 'package:songjog/presentation/product/product_list_screen.dart';
 import 'package:songjog/presentation/workspace/workspace_home_page.dart';
 
 class _FakeExportAdapter implements ExportFileAdapter {
@@ -46,6 +49,19 @@ class _FixedReportSource implements DiagnosticReportSource {
   );
 }
 
+class _FailOnceSummaryStore extends InMemoryStore {
+  bool fail = true;
+
+  @override
+  Future<Map<String, dynamic>> getFinancialSummary({DateTime? from, DateTime? to}) async {
+    if (fail) {
+      fail = false;
+      throw StateError('private database detail');
+    }
+    return super.getFinancialSummary(from: from, to: to);
+  }
+}
+
 void main() {
   const locale = AppLocale.bangla;
 
@@ -54,8 +70,8 @@ void main() {
   late InMemoryStore store;
   late AppServices services;
 
-  Future<AppServices> buildServices() async {
-    store = InMemoryStore();
+  Future<AppServices> buildServices({InMemoryStore? customStore}) async {
+    store = customStore ?? InMemoryStore();
     final repository = DefaultBusinessRepository(store);
     final collector = DiagnosticCollector();
     services = AppServices(
@@ -162,4 +178,109 @@ void main() {
     expect(find.byType(SaleEntryScreen), findsNothing);
     expect(find.text(t('no_transactions')), findsOneWidget);
   });
+  for (final testLocale in AppLocale.values) {
+    for (final scenario in [
+      (size: const Size(320, 720), scale: 1.5),
+      (size: const Size(1024, 768), scale: 1.0),
+    ]) {
+      testWidgets('workspace actions adapt for ${testLocale.name} ${scenario.size} scale ${scenario.scale}', (tester) async {
+        tester.view.physicalSize = scenario.size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final semantics = tester.ensureSemantics();
+        await buildServices();
+        await seedWorkspace();
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scenario.scale)),
+              child: child!,
+            ),
+            home: WorkspaceHomePage(services: services, locale: testLocale),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final label = AppText.get(testLocale, 'products');
+        final productLabel = find.text(label);
+        await tester.ensureVisible(productLabel);
+        await tester.pumpAndSettle();
+        final action = find.ancestor(of: productLabel, matching: find.byType(InkWell)).first;
+        final size = tester.getSize(action);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        try {
+          final node = tester.getSemantics(action);
+          expect(node.label, contains(label));
+          expect(node.flagsCollection.isButton, isTrue);
+          expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        } finally {
+          semantics.dispose();
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(find.byType(ProductListScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final language in AppLocale.values) {
+    testWidgets('expense can be saved and appears in dashboard in ${language.name}', (tester) async {
+      await buildServices();
+      await seedWorkspace();
+      await tester.pumpWidget(MaterialApp(home: WorkspaceHomePage(services: services, locale: language)));
+      await tester.pumpAndSettle();
+      final expenseAction = find.text(AppText.get(language, 'new_expense'));
+      await tester.ensureVisible(expenseAction);
+      await tester.pumpAndSettle();
+      await tester.tap(expenseAction);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1');
+      await tester.enterText(find.byType(TextField).at(0), 'Rent');
+      await tester.enterText(find.byType(TextField).at(2), '125.50');
+      await tester.pumpAndSettle();
+      final save = find.text(AppText.get(language, 'save_expense'));
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final expense = (await store.loadTransactions()).single;
+      expect(expense.type, TransactionType.expense);
+      expect(expense.totalMinor, 12550);
+      expect(expense.paidMinor, 12550);
+      expect(expense.paymentStatus, PaymentStatus.paid);
+      expect((await store.getFinancialSummary())['expenses'], 12550);
+      expect(find.text(language == AppLocale.bangla ? '৳১২৫.৫০' : 'BDT 125.50'), findsWidgets);
+    });
+  }
+
+  testWidgets('dashboard includes older outstanding sale balances', (tester) async {
+    await buildServices();
+    await seedWorkspace();
+    await store.saveTransaction(TransactionRecord(
+      id: 'old-sale', type: TransactionType.sale,
+      createdAt: DateTime.now().subtract(const Duration(days: 4)),
+      paymentStatus: PaymentStatus.unpaid, paidMinor: 0,
+      lines: const [TransactionLine(id: 'old-line', description: 'Item', quantity: 1, sellingPriceMinor: 12300)],
+    ));
+    await pumpHome(tester);
+    expect(find.text('৳১২৩'), findsWidgets);
+    expect(find.text(t('no_financial_data')), findsWidgets);
+  });
+
+  testWidgets('dashboard shows retry without exposing storage error', (tester) async {
+    await buildServices(customStore: _FailOnceSummaryStore());
+    await seedWorkspace();
+    await pumpHome(tester);
+    expect(find.text(t('dashboard_load_failed')), findsOneWidget);
+    expect(find.textContaining('private database detail'), findsNothing);
+    expect(tester.widget<FloatingActionButton>(find.byType(FloatingActionButton)).onPressed, isNull);
+    await tester.tap(find.text(t('retry')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('dashboard_load_failed')), findsNothing);
+    expect(find.text(t('no_transactions')), findsOneWidget);
+  });
+
 }

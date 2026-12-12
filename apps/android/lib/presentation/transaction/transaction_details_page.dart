@@ -6,7 +6,7 @@ import '../../l10n/app_text.dart';
 import 'share_receipt_sheet.dart';
 
 /// Displays all details of a saved sale transaction.
-/// Completed sales are immutable — no edit/delete actions.
+/// No edit/delete actions are exposed here. Storage immutability is not yet enforced.
 class TransactionDetailsPage extends StatelessWidget {
   const TransactionDetailsPage({
     super.key,
@@ -49,9 +49,7 @@ class TransactionDetailsPage extends StatelessWidget {
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 builder: (_) => ShareReceiptSheet(
-                  transaction: TransactionRecord(
-                    id: '', type: TransactionType.sale, createdAt: DateTime.now(), lines: [],
-                  ),
+                  transaction: transaction,
                   locale: locale,
                 ),
               ),

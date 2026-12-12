@@ -34,34 +34,68 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   List<TransactionRecord> _transactions = const [];
   Map<String, dynamic> _summary = {};
   bool _loading = true;
+  bool _loadFailed = false;
+  late AppLocale _locale = widget.locale;
 
-  String t(String key) => AppText.get(widget.locale, key);
+  String t(String key) => AppText.get(_locale, key);
 
   String money(int minor) {
     final taka = minorToTaka(minor);
-    final display = widget.locale == AppLocale.bangla ? toBanglaDigits(taka) : taka;
-    return widget.locale == AppLocale.bangla ? '৳$display' : 'BDT $display';
+    final display = _locale == AppLocale.bangla ? toBanglaDigits(taka) : taka;
+    return _locale == AppLocale.bangla ? '৳$display' : 'BDT $display';
   }
 
   @override
   void initState() {
     super.initState();
+    widget.services.localeChanges.addListener(_onLocaleChanged);
     _load();
   }
 
+  void _onLocaleChanged() {
+    if (mounted) setState(() => _locale = widget.services.currentLocale);
+  }
+
+  @override
+  void didUpdateWidget(covariant WorkspaceHomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.services != widget.services) {
+      oldWidget.services.localeChanges.removeListener(_onLocaleChanged);
+      widget.services.localeChanges.addListener(_onLocaleChanged);
+    }
+    if (oldWidget.locale != widget.locale) _locale = widget.locale;
+  }
+
+  @override
+  void dispose() {
+    widget.services.localeChanges.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
   Future<void> _load() async {
-    final profile = await widget.services.repository.getProfile();
-    final transactions = await widget.services.repository.getTransactions();
-    final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
-    if (mounted) {
-      setState(() {
-        _profile = profile;
-        _transactions = transactions;
-        _summary = summary;
-        _loading = false;
-      });
+    if (mounted) setState(() { _loading = true; _loadFailed = false; });
+    try {
+      final profile = await widget.services.repository.getProfile();
+      final transactions = await widget.services.repository.getTransactions();
+      final now = DateTime.now();
+      final todayStart = DateTime(now.year, now.month, now.day);
+      final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
+      final allTimeSummary = await widget.services.repository.getFinancialSummary();
+      summary['outstandingDues'] = allTimeSummary['outstandingDues'];
+      if (mounted) {
+        setState(() {
+          _profile = profile;
+          _transactions = transactions;
+          _summary = summary;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      widget.services.diagnostics.record(
+        level: 'error', category: 'database', operation: 'workspace_load',
+        message: 'Workspace data unavailable',
+      );
+      if (mounted) setState(() { _loading = false; _loadFailed = true; });
     }
   }
 
@@ -70,7 +104,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => SaleEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
         ),
       ),
     );
@@ -87,7 +121,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => ExpenseEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
         ),
       ),
     );
@@ -104,7 +138,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => ExpenseEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
           defaultType: TransactionType.purchase,
         ),
       ),
@@ -120,7 +154,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   void _openCustomers() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CustomerListScreen(services: widget.services, locale: widget.locale),
+        builder: (_) => CustomerListScreen(services: widget.services, locale: _locale),
       ),
     ).then((_) => _load());
   }
@@ -128,7 +162,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   void _openProducts() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ProductListScreen(services: widget.services, locale: widget.locale),
+        builder: (_) => ProductListScreen(services: widget.services, locale: _locale),
       ),
     ).then((_) => _load());
   }
@@ -146,7 +180,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
               MaterialPageRoute<void>(
                 builder: (_) => SettingsScreen(
                   services: widget.services,
-                  locale: widget.locale,
+                  locale: _locale,
                   onLocaleChanged: widget.onLocaleChanged,
                 ),
               ),
@@ -155,13 +189,27 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _loading ? null : _newSale,
+        onPressed: _loading || _loadFailed ? null : _newSale,
         icon: const Icon(Icons.add_shopping_cart_outlined),
         label: Text(t('new_sale')),
       ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
+            : _loadFailed
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(t('dashboard_load_failed'), textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          FilledButton(onPressed: _load, child: Text(t('retry'))),
+                        ],
+                      ),
+                    ),
+                  )
             : CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(child: _buildDashboard()),
@@ -186,7 +234,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   Widget _buildDashboard() {
     final sales = _summary['sales'] ?? 0;
     final expenses = _summary['expenses'] ?? 0;
-    final profit = _summary['grossProfit'] ?? 0;
+    final int? profit = _summary['grossProfit'] as int?;
     final dues = _summary['outstandingDues'] ?? 0;
 
     return Padding(
@@ -218,9 +266,11 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                     Text(t('dashboard_profit'), style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: 4),
                     Text(
-                      profit == 0 && sales == 0 ? t('no_financial_data') : money(profit),
+                      profit == null
+                          ? t('profit_cost_missing')
+                          : sales == 0 ? t('no_financial_data') : money(profit),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: profit > 0 ? Colors.green : profit < 0 ? Colors.red : null,
+                            color: profit == null ? null : profit > 0 ? Colors.green : profit < 0 ? Colors.red : null,
                           ),
                     ),
                   ],
@@ -254,32 +304,59 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   Widget _buildActionBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
-          _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
-          _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
-          _actionButton(Icons.people_outline, t('customers'), _openCustomers),
-          _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final columns = constraints.maxWidth >= 600 && scale < 1.4
+              ? 5
+              : constraints.maxWidth >= 360 && scale < 1.4
+                  ? 3
+                  : 2;
+          const spacing = 8.0;
+          final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          final actions = [
+            _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
+            _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
+            _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
+            _actionButton(Icons.people_outline, t('customers'), _openCustomers),
+            _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
+          ];
+          return Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [for (final action in actions) SizedBox(width: width, child: action)],
+          );
+        },
       ),
     );
   }
 
   Widget _actionButton(IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelSmall),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
-        ],
+        ),
       ),
     );
   }
@@ -308,7 +385,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: widget.locale),
+            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: _locale),
           ),
         ),
         child: Padding(
@@ -348,7 +425,9 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   ),
                 ],
               ),
-              if (transaction.dueMinor > 0)
+              if (transaction.dueMinor > 0 &&
+                  (transaction.paymentStatus == PaymentStatus.unpaid ||
+                      transaction.paymentStatus == PaymentStatus.partial))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(

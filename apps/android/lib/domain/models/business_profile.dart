@@ -13,6 +13,16 @@ enum BusinessType {
   onlineBusiness,
   institution,
   other,
+  professionalService,
+  manufacturing,
+  agriculture,
+  school,
+  college,
+  coaching,
+  trainingCenter,
+  nonprofit,
+  association,
+  healthcareInstitution,
 }
 
 class BusinessProfile {

@@ -38,12 +38,22 @@ class WorkspaceFieldRegistry {
       case BusinessType.mfsRecharge:
       case BusinessType.printingDigital:
       case BusinessType.onlineBusiness:
-      case BusinessType.other:
+      case BusinessType.manufacturing:
+      case BusinessType.agriculture:
         return const WorkspaceFieldConfig(fields: core);
       case BusinessType.generalShop:
       case BusinessType.service:
       case BusinessType.computerMobileService:
       case BusinessType.institution:
+      case BusinessType.professionalService:
+      case BusinessType.school:
+      case BusinessType.college:
+      case BusinessType.coaching:
+      case BusinessType.trainingCenter:
+      case BusinessType.nonprofit:
+      case BusinessType.association:
+      case BusinessType.healthcareInstitution:
+      case BusinessType.other:
         return const WorkspaceFieldConfig(fields: withSubtype);
     }
   }

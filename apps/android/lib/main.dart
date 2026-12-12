@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_services.dart';
+import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
 import 'presentation/welcome/welcome_page.dart';
@@ -16,23 +17,34 @@ AppLocale _currentLocale = AppLocale.bangla;
 AppLocale get globalLocale => _currentLocale;
 
 Future<void> setLocale(AppLocale locale) async {
-  if (_currentLocale == locale) return;
   _currentLocale = locale;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(_localeKey, locale == AppLocale.bangla ? 'bangla' : 'english');
 }
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
+Future<AppLocale> loadSavedLocale() async {
   final prefs = await SharedPreferences.getInstance();
   final savedLocale = prefs.getString(_localeKey);
-  final initialLocale = savedLocale == 'english' ? AppLocale.english : AppLocale.bangla;
+  _currentLocale = savedLocale == 'english' ? AppLocale.english : AppLocale.bangla;
+  return _currentLocale;
+}
 
-  final services = await AppServices.create(locale: initialLocale);
-  _installGlobalErrorHandlers(services);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final initialLocale = await loadSavedLocale();
+  final initialTheme = await ThemePreference.load();
 
-  runApp(SongjogApp(services: services, locale: initialLocale));
+  runApp(
+    SongjogBootstrap(
+      locale: initialLocale,
+      createServices: () async {
+        final services = await AppServices.create(locale: initialLocale);
+        services.setThemeMode(initialTheme);
+        _installGlobalErrorHandlers(services);
+        return services;
+      },
+    ),
+  );
 }
 
 /// Routes uncaught framework and platform errors into the diagnostic
@@ -65,6 +77,106 @@ void _installGlobalErrorHandlers(AppServices services) {
   };
 }
 
+/// Opens services before showing a workspace. Failed storage never falls back
+/// to an editable, volatile workspace; retry leaves the original data in place.
+class SongjogBootstrap extends StatefulWidget {
+  const SongjogBootstrap({
+    super.key,
+    required this.locale,
+    required this.createServices,
+  });
+
+  final AppLocale locale;
+  final Future<AppServices> Function() createServices;
+
+  @override
+  State<SongjogBootstrap> createState() => _SongjogBootstrapState();
+}
+
+class _SongjogBootstrapState extends State<SongjogBootstrap> {
+  late Future<AppServices> _services;
+
+  @override
+  void initState() {
+    super.initState();
+    _services = widget.createServices();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppServices>(
+      future: _services,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const MaterialApp(
+            home: Scaffold(body: Center(child: CircularProgressIndicator())),
+          );
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return MaterialApp(
+            home: StorageUnavailableScreen(
+              locale: widget.locale,
+              storageFailure: snapshot.error is StorageUnavailableException,
+              onRetry: () {
+                setState(() {
+                  _services = widget.createServices();
+                });
+              },
+            ),
+          );
+        }
+        return SongjogApp(services: snapshot.requireData, locale: widget.locale);
+      },
+    );
+  }
+}
+
+class StorageUnavailableScreen extends StatelessWidget {
+  const StorageUnavailableScreen({
+    super.key,
+    required this.locale,
+    required this.onRetry,
+    this.storageFailure = true,
+  });
+
+  final AppLocale locale;
+  final VoidCallback onRetry;
+  final bool storageFailure;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppText.get(locale, storageFailure ? 'storage_unavailable_title' : 'startup_unavailable_title'),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  AppText.get(locale, storageFailure ? 'storage_unavailable_message' : 'startup_unavailable_message'),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: onRetry,
+                  child: Text(AppText.get(locale, 'retry')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SongjogApp extends StatefulWidget {
   const SongjogApp({super.key, required this.services, this.locale = AppLocale.bangla});
 
@@ -76,34 +188,57 @@ class SongjogApp extends StatefulWidget {
 }
 
 class _SongjogAppState extends State<SongjogApp> {
-  late final Future<BusinessProfile?> _profile =
+  late Future<BusinessProfile?> _profile =
       widget.services.repository.getProfile();
   late AppLocale _locale = widget.locale;
 
-  void _setLocale(AppLocale locale) async {
-    if (_locale != locale) {
-      _locale = locale;
-      widget.services.setLocale(locale);
-      await setLocale(locale);
-    }
+  @override
+  void initState() {
+    super.initState();
+    widget.services.setLocale(_locale);
+  }
+
+  void _setLocale(AppLocale locale) {
+    if (_locale == locale) return;
+    setState(() => _locale = locale);
+    widget.services.setLocale(locale);
+    setLocale(locale);
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    ThemeData theme(Brightness brightness) => ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF222222),
+        brightness: brightness,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      ),
+    );
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: widget.services.themeChanges,
+      builder: (context, mode, _) => MaterialApp(
       title: AppText.get(_locale, 'app_name'),
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF126B5A),
-        scaffoldBackgroundColor: const Color(0xFFF7F8F6),
-      ),
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      themeMode: mode,
       home: FutureBuilder<BusinessProfile?>(
         future: _profile,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return StorageUnavailableScreen(
+              locale: _locale,
+              onRetry: () {
+                setState(() {
+                  _profile = widget.services.repository.getProfile();
+                });
+              },
             );
           }
           return snapshot.data == null
@@ -118,6 +253,7 @@ class _SongjogAppState extends State<SongjogApp> {
                   onLocaleChanged: _setLocale,
                 );
         },
+      ),
       ),
     );
   }

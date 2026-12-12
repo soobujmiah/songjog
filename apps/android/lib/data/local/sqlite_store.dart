@@ -2,6 +2,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/services/financial_summary.dart';
 import '../../domain/models/business_profile.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/product.dart';
@@ -337,80 +338,7 @@ class SqliteStore implements LocalStore {
   Future<Map<String, dynamic>> getFinancialSummary({
     DateTime? from,
     DateTime? to,
-  }) async {
-    List<Map<String, dynamic>> txRows;
-    if (from != null && to != null) {
-      txRows = await _db.query(
-        'transactions',
-        where: 'created_at >= ? AND created_at <= ?',
-        whereArgs: [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch],
-        orderBy: 'created_at DESC',
-      );
-    } else if (from != null) {
-      txRows = await _db.query(
-        'transactions',
-        where: 'created_at >= ?',
-        whereArgs: [from.millisecondsSinceEpoch],
-        orderBy: 'created_at DESC',
-      );
-    } else if (to != null) {
-      txRows = await _db.query(
-        'transactions',
-        where: 'created_at <= ?',
-        whereArgs: [to.millisecondsSinceEpoch],
-        orderBy: 'created_at DESC',
-      );
-    } else {
-      txRows = await _db.query('transactions', orderBy: 'created_at DESC');
-    }
-
-    int salesTotal = 0;
-    int grossProfit = 0;
-    int expenseTotal = 0;
-    int outstandingDues = 0;
-
-    for (final row in txRows) {
-      final type = row['type'] as String;
-      final paidMinor = row['paid_minor'] as int;
-      final paymentStatus = row['payment_status'] as String;
-
-      final lineRows = await _db.query(
-        'transaction_lines',
-        where: 'transaction_id = ?',
-        whereArgs: [row['id']],
-      );
-      final lineTotal = lineRows.fold<int>(
-        0,
-        (s, l) => s + ((l['selling_price_minor']! as int) * (l['quantity']! as num).toDouble()).round(),
-      );
-      final lineCost = lineRows.fold<int?>(
-        0,
-        (acc, l) {
-          final cost = l['actual_cost_minor'] as int?;
-          if (cost == null) return null;
-          return acc! + (cost * (l['quantity']! as num).toDouble()).round();
-        },
-      );
-
-      if (type == 'sale' || type == 'serviceSale') {
-        salesTotal += lineTotal;
-        if (lineCost != null) grossProfit += lineTotal - lineCost;
-      } else if (type == 'expense') {
-        expenseTotal += lineTotal;
-      }
-
-      if (paymentStatus == 'unpaid' || paymentStatus == 'partial') {
-        outstandingDues += lineTotal - paidMinor;
-      }
-    }
-
-    return {
-      'sales': salesTotal,
-      'grossProfit': grossProfit,
-      'expenses': expenseTotal,
-      'outstandingDues': outstandingDues,
-    };
-  }
+  }) async => summarizeTransactions(await loadTransactions(), from: from, to: to);
 
   Future<void> close() => _db.close();
 }

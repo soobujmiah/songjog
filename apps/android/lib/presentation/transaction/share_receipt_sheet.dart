@@ -36,12 +36,13 @@ class ShareReceiptSheet extends StatelessWidget {
     final sb = StringBuffer();
     sb.writeln(t('receipt_header'));
     sb.writeln('─' * 30);
-    sb.writeln('${t('date')}: ${transaction.createdAt.day}/${transaction.createdAt.month}/${transaction.createdAt.year}');
+    final date = '${transaction.createdAt.day}/${transaction.createdAt.month}/${transaction.createdAt.year}';
+    sb.writeln('${t('date')}: ${locale == AppLocale.bangla ? toBanglaDigits(date) : date}');
     sb.writeln('${t('type')}: ${typeLabel()}');
     sb.writeln('─' * 30);
     for (final line in transaction.lines) {
       sb.writeln('${line.description} × ${quantityText(line.quantity)}');
-      sb.writeln('  ${money(line.sellingPriceMinor)} cada');
+      sb.writeln('  ${t('product_price')}: ${money(line.sellingPriceMinor)}');
     }
     sb.writeln('─' * 30);
     sb.writeln('${t('total')}: ${money(transaction.totalMinor)}');
@@ -56,7 +57,7 @@ class ShareReceiptSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = _buildReceiptText();
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,

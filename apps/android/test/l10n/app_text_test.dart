@@ -106,7 +106,7 @@ void main() {
       expect(AppText.get(AppLocale.bangla, 'dashboard_expenses_today'), isNotEmpty);
       expect(AppText.get(AppLocale.english, 'dashboard_expenses_today'), "Today's expenses");
       expect(AppText.get(AppLocale.bangla, 'dashboard_profit'), isNotEmpty);
-      expect(AppText.get(AppLocale.english, 'dashboard_profit'), 'Net profit');
+      expect(AppText.get(AppLocale.english, 'dashboard_profit'), 'Gross profit (before expenses)');
       expect(AppText.get(AppLocale.bangla, 'dashboard_outstanding_dues'), isNotEmpty);
       expect(AppText.get(AppLocale.english, 'dashboard_outstanding_dues'), 'Outstanding dues');
       expect(AppText.get(AppLocale.bangla, 'no_financial_data'), isNotEmpty);

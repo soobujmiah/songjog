@@ -1,0 +1,56 @@
+# Implementation tracker
+
+Updated 2026-12-12. The initial documentation-first gate is **complete**; Phase 1 implementation is **IN_PROGRESS**. Design documentation and historical test results are not implemented or verified features.
+
+| Phase | Status | Evidence / prerequisite |
+|---|---|---|
+| 0 — audit, documentation and review | ACCEPTED | Initial [audit](REPOSITORY_AUDIT.md), 19 required architecture/planning documents, 11 phase documents and [twelve-point review](DOCUMENTATION_REVIEW.md) completed. Scope limitations and owner-dependent decisions remain recorded; acceptance covers documentation only. |
+| 1 — foundation and design system | IN_PROGRESS | Native test controls moved to debug-only activity/source set; external test-intent dispatch removed. Three static source-boundary tests pass locally. CI Flutter analysis/tests, debug APK and release structural checks passed on `1c3d104` (run `48946527852`), including owner-feedback changes. Release-variant/device verification remains required; SQLite open/profile-read failures now fail closed with localized retry; injected tests and the full Flutter suite passed CI on `c7b7b06`. Real database recovery and device verification remain open; design system remains open. |
+| 2 — identity and workspaces | NOT_STARTED | Minimum trusted backend authorization must precede connected workflows. |
+| 3 — business and financial core | NOT_STARTED | Exact arithmetic, legacy migration, audit and posting decisions/tests required. |
+| 4 — CRM | NOT_STARTED | Requires identity, tenant boundaries and consent model. |
+| 5 — education and LMS | NOT_STARTED | Requires tenant, membership, relationships and finance foundations. |
+| 6 — marketplace | NOT_STARTED | Requires tenant, identity, financial and order boundaries. |
+| 7 — communication | NOT_STARTED | Requires authorization and privacy rules. |
+| 8 — advanced modules | NOT_STARTED | Requires validated shared foundations. |
+| 9 — backend, sync and commercial | NOT_STARTED | Minimal trusted backend is prerequisite to phases 2–8 connected release; this phase completes wider sync, operations and commercial infrastructure. |
+| 10 — quality and release | NOT_STARTED | Continuous verification applies to every phase; final release gates require evidence. |
+
+Statuses are NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED, TESTED, DEVICE_VERIFIED, ACCEPTED. These are distinct levels of evidence. Phase 0 acceptance is documentation-only; no product phase is complete, tested end-to-end, device-verified or accepted under this directive.
+
+## Evidence and blockers
+
+- Required-document and phase-section/link structural check passed (19 documents, 11 phase files). Local repository-knowledge tests: 43 passed; repository state verification returned 0 findings; documentation bridge and whitespace checks passed.
+- GitHub PR #14 at `1c3d104`: Flutter analysis/unit-widget tests, debug APK, release-variant structural checks, legacy-name audit, repository contract and knowledge sync passed. No local Flutter/Dart executable was found. Release-variant runtime and device security tests have not been run.
+- Critical release blocker: native test-intent path has been moved out of production source and intent dispatch removed, and a CI release-variant merged-manifest/DEX check passed on `63e9125`, but explicit-intent, channel and device verification have not been performed; see [security plan](SECURITY_AND_PRIVACY_PLAN.md). The SQLite fallback is removed and injected recovery tests passed CI, but actual database and device recovery remain unverified; floating-point quantities, transaction replacement, financial reporting and other issues remain open in [known issues](KNOWN_ISSUES.md).
+- SKB context returned HTTP 403. Hosting, identity/payment providers, legal consent/retention, offline grace and production recovery targets remain owner-dependent; exact finance representation/rounding/posting model require explicit technical design before migration. See [decision ledger](ARCHITECTURE_DECISIONS.md).
+
+## Safest next actions
+
+1. Verify release-variant explicit-intent and native-channel behavior on a device; CI source, merged-manifest and DEX checks do not prove runtime security.
+2. Verify SQLite-open and profile-read failures and localized retry on device; run actual database migration/corruption/recovery tests before asserting durability. Then move incrementally through design/localization foundation.
+3. Keep Phase 1 and every feature at their actual status, document known limitations, and run relevant tests. Never merge unverified work or claim release readiness from documentation, compilation or a historical device record.
+
+## PR #13 reconciliation
+
+The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPTANCE.md` as a 14-flow status table, with release, privacy and historical-device evidence caveats already reconciled elsewhere. PR #13 itself has not been merged or closed; independent review and any eventual disposition remain a GitHub action, not assumed by this tracker.
+
+- Receipt test run `48837376461` on `676b8d3` failed at Flutter tests after analysis passed; logs returned EOF and the exact cause is unknown. With a scrollable preview, subsequent run `48837795224` on `a528708` passed Flutter tests and the debug APK build. No device/real share validation is claimed.
+
+- Storage recovery CI run `48840453600` on `45f195e` failed widget tests following retry; analysis passed and the debug APK was skipped. Retry `setState` callbacks have been changed to synchronous blocks; verification is pending.
+- CI run `48840832401` on `76ea668` exposed a legacy settings test that depended on onboarding after a profile-read error. Test isolation was corrected to inject only export failure; new storage retry tests passed in that run. Full-suite verification remains pending.
+
+- CI run `48841225760` on `c7b7b06` passed Flutter analysis, unit/widget tests including injected recovery tests, and debug APK; repo-contract, legacy-name and knowledge-sync checks also passed. The preservation test uses an unrelated sentinel file, not a real SQLite database.
+- CI `48848490019` on `33f813a` passed a controlled file-backed SQLite failed-upgrade rollback/retry test, analysis and debug APK. Device testing, corruption and other migration scenarios remain open.
+
+- CI `48858898284` on `63e9125`: Flutter analysis/tests, debug APK and new release-variant manifest/DEX boundary check passed. The release APK was debug-signed, unshrunk, CI-only and not published; runtime and production signing remain unverified.
+- Live Settings/workspace language updates and mocked preference persistence were implemented. CI `48928737036` on `495ce58` passed Flutter analysis/tests and release-boundary check, but its debug APK job failed with inaccessible logs; reason unknown, verification of the build remains open.
+- CI `48931949228` on `7aa7ec4` passed Flutter tests, analysis, debug APK and release structural boundary. Workspace actions wrap responsively; widget tests cover two viewport/text-scale combinations in both locales and Products semantics/navigation. This is partial accessibility evidence, not device or full-design-system qualification.
+- Fresh locale CI `48929384627` on `8fa13f6` passed debug APK and all other checks; earlier failed build cause remains unknown.
+- Support-report milestone implemented; CI `48940374293` on `b31d54f` passed Flutter analysis/tests and both debug APK and release structural checks. Android clipboard/share-sheet and startup-failure access remain unverified; report preview includes potentially identifying device metadata and excludes raw event text/business rows.
+
+- Owner feedback upgrade CI `48945890536` on `f3b1acd` passed analysis/tests, debug APK and release structural boundary: expense entry/summary, localized appearance, category selection, older receivables and dashboard retry. No automatic customer linkage, complete accounting, device verification or production readiness is claimed. See [upgrade scope](OWNER_FEEDBACK_UPGRADE.md).
+
+## Session handoff
+
+See [SESSION_HANDOFF.md](SESSION_HANDOFF.md) for the latest owner feedback, verified commits, test artifact, unresolved risks and next actions. PR merge status must be checked live; merging code does not qualify a production release.

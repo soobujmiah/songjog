@@ -3,9 +3,9 @@ import 'diagnostic_redaction.dart';
 
 /// The complete, export-ready diagnostic report for the running application.
 ///
-/// All values pass through [DiagnosticRedaction] at serialization time so a
-/// report can never carry credentials, even if a future caller adds a
-/// sensitive field.
+/// Structured keys pass through [DiagnosticRedaction] at serialization time.
+/// Free-text messages, exceptions and stack traces may still contain sensitive
+/// data; users must review this detailed export before sharing it.
 class DiagnosticReport {
   const DiagnosticReport({
     required this.appVersion,

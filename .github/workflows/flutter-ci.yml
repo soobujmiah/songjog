@@ -27,6 +27,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Android debug source boundary
+        working-directory: .
+        run: python3 -m unittest discover -s tools/tests -v
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -44,10 +48,20 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee "$RUNNER_TEMP/songjog-flutter-analyze.log"
 
       - name: Run tests
-        run: flutter test
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee "$RUNNER_TEMP/songjog-flutter-tests.log"
+
+      - name: Summarize failed Flutter analysis or tests
+        if: failure()
+        working-directory: .
+        run: |
+          python3 -c 'import os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"songjog-flutter-tests.log"; p=p if p.exists() else p.with_name("songjog-flutter-analyze.log"); text=p.read_text(errors="replace") if p.exists() else "Flutter analysis/test log unavailable"; start=text.find("EXCEPTION CAUGHT"); text=(text[max(0,start-40):start+3400] if start>=0 else text[-3400:]); print("::error::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'
 
   apk:
     name: Build debug APK
@@ -77,7 +91,7 @@ jobs:
         run: flutter pub get
 
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: flutter build apk --debug --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
 
       - name: Verify artifact and record version
         run: |
@@ -95,6 +109,42 @@ jobs:
           name: songjog-debug-apk
           path: apps/android/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+  release-boundary:
+    name: Verify release Android debug boundary
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      # Debug-signed for CI only: do not publish or treat this as a release artifact.
+      # Disable shrinking to preserve native class descriptors for inspection.
+      - name: Build non-distributable release-variant APK
+        run: flutter build apk --release --no-shrink --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
+      - name: Inspect merged manifest and APK DEX
+        run: |
+          mapfile -t manifests < <(find build/app/intermediates/merged_manifests/release -name AndroidManifest.xml -type f)
+          if [ "${#manifests[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one merged release manifest; found ${#manifests[@]}"
+            exit 1
+          fi
+          python3 ../../tools/verify_android_release_boundary.py "${manifests[0]}" build/app/outputs/flutter-apk/app-release.apk
 
   legacy-name-audit:
     name: Legacy product-name audit
