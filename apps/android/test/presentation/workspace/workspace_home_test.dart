@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsAction, SemanticsFlag;
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -199,8 +199,8 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(48));
         final node = tester.getSemantics(action);
         expect(node.label, contains(label));
-        expect(node.hasFlag(SemanticsFlag.isButton), isTrue);
-        expect(node.hasAction(SemanticsAction.tap), isTrue);
+        expect(node.flagsCollection.isButton, isTrue);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
         expect(tester.takeException(), isNull);
         await tester.tap(action);
         await tester.pumpAndSettle();
