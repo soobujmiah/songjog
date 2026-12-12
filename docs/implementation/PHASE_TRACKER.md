@@ -45,3 +45,5 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 
 - CI `48858898284` on `63e9125`: Flutter analysis/tests, debug APK and new release-variant manifest/DEX boundary check passed. The release APK was debug-signed, unshrunk, CI-only and not published; runtime and production signing remain unverified.
 - Live Settings/workspace language updates and mocked preference persistence were implemented. CI `48928737036` on `495ce58` passed Flutter analysis/tests and release-boundary check, but its debug APK job failed with inaccessible logs; reason unknown, verification of the build remains open.
+- CI `48931949228` on `7aa7ec4` passed Flutter tests, analysis, debug APK and release structural boundary. Workspace actions wrap responsively; widget tests cover two viewport/text-scale combinations in both locales and Products semantics/navigation. This is partial accessibility evidence, not device or full-design-system qualification.
+- Fresh locale CI `48929384627` on `8fa13f6` passed debug APK and all other checks; earlier failed build cause remains unknown.
