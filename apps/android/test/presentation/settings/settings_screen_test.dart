@@ -339,6 +339,8 @@ void main() {
       await tester.tap(copy);
       await tester.pumpAndSettle();
       expect(clipboardText, report);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       final share = find.text(AppText.get(reportLocale, 'support_share'));
       await tester.ensureVisible(share);
       await tester.pumpAndSettle();
