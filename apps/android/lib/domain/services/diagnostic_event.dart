@@ -2,10 +2,10 @@ import 'dart:convert';
 
 /// A structured, bounded diagnostic record.
 ///
-/// Events are intentionally non-secret by construction: callers must not pass
-/// credentials in [message], [error], or [details]. Everything placed in
-/// [details] additionally passes through [DiagnosticRedaction] at report time
-/// (see `diagnostic_report.dart`).
+/// Callers must not intentionally pass credentials or business data. However,
+/// exceptions and other free text can contain sensitive data. Structured key
+/// redaction does not guarantee removal of secrets from free text; detailed
+/// diagnostic exports must be reviewed before sharing.
 class DiagnosticEvent {
   const DiagnosticEvent({
     required this.timestamp,

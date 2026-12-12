@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:songjog/app/app_services.dart';
@@ -272,6 +273,7 @@ void main() {
     await tester.tap(find.byTooltip(AppText.get(AppLocale.bangla, 'settings')));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text(AppText.get(AppLocale.bangla, 'export_diagnostics')));
     await tester.tap(
       find.text(AppText.get(AppLocale.bangla, 'export_diagnostics')),
     );
@@ -304,6 +306,38 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final reportLocale in AppLocale.values) {
+    testWidgets('support summary can be reviewed, copied and shared in ${reportLocale.name}', (tester) async {
+      await tester.pumpWidget(SongjogApp(services: services, locale: reportLocale));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(AppText.get(reportLocale, 'settings')));
+      await tester.pumpAndSettle();
+      final entry = find.text(AppText.get(reportLocale, 'support_report_title'));
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.text(AppText.get(reportLocale, 'support_report_privacy')), findsOneWidget);
+      expect(shareService.calls, isEmpty);
+      final report = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+      expect(report, contains('test-device'));
+      expect(report, contains('build_revision'));
+      expect(report, isNot(contains('app started')));
+      final copy = find.text(AppText.get(reportLocale, 'support_copy'));
+      await tester.ensureVisible(copy);
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect((await Clipboard.getData(Clipboard.kTextPlain))?.text, report);
+      final share = find.text(AppText.get(reportLocale, 'support_share'));
+      await tester.ensureVisible(share);
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      expect(shareService.calls, hasLength(1));
+      expect(exportAdapter.lastPayload!.content, report);
+      expect(exportAdapter.lastPayload!.filename, startsWith('songjog_support_'));
+      expect(shareService.calls.single.mimeType, 'application/json');
+    });
+  }
 
   testWidgets('language changes live in settings and workspace and persists', (tester) async {
     SharedPreferences.setMockInitialValues({'songjog_locale': 'english'});

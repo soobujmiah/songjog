@@ -5,6 +5,7 @@ import '../../app/app_services.dart';
 import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
+import 'support_report_page.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
 /// points (user data and diagnostics) plus debug-only diagnostics controls
@@ -75,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${t('export_failed')} — ${error.toString()}'),
+          content: Text(t('export_failed')),
           duration: const Duration(seconds: 6),
         ),
       );
@@ -184,6 +185,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )
                       : null,
                   onTap: busy ? null : () => _runExport(ExportType.diagnostic),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.support_agent_outlined),
+                  title: Text(t('support_report_title')),
+                  subtitle: Text(t('support_report_hint')),
+                  onTap: busy ? null : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SupportReportPage(services: widget.services, locale: _locale),
+                    ),
+                  ),
                 ),
               ],
             ),

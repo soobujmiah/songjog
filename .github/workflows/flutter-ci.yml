@@ -91,7 +91,7 @@ jobs:
         run: flutter pub get
 
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: flutter build apk --debug --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
 
       - name: Verify artifact and record version
         run: |
@@ -136,7 +136,7 @@ jobs:
       # Debug-signed for CI only: do not publish or treat this as a release artifact.
       # Disable shrinking to preserve native class descriptors for inspection.
       - name: Build non-distributable release-variant APK
-        run: flutter build apk --release --no-shrink
+        run: flutter build apk --release --no-shrink --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
       - name: Inspect merged manifest and APK DEX
         run: |
           mapfile -t manifests < <(find build/app/intermediates/merged_manifests/release -name AndroidManifest.xml -type f)
