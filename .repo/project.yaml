@@ -1,13 +1,13 @@
 schema_version: 1
 project_id: songjog
 repository: soobujmiah/songjog
-generated_at: '2026-09-29T22:45:49Z'
+generated_at: '2026-12-12T13:25:32Z'
 generated_by: tools/repo_knowledge collect
-version: 5a31b4e
+version: adb9ab7
 head:
-  commit: 5a31b4e1942dc67227292b6e6037814a5e1ce64a
+  commit: adb9ab79e1d20ba4b31d8f15a92cf1874eb8745f
   branch: main
-  committed_at: '2026-09-29T22:37:35Z'
+  committed_at: '2026-12-12T13:23:52Z'
 phases:
   source: not_configured
   completed: []
@@ -15,33 +15,33 @@ phases:
   next: null
 build:
   status: passed
-  run_id: '36640679289'
-  commit: 5a31b4e1942dc67227292b6e6037814a5e1ce64a
+  run_id: '48979436605'
+  commit: adb9ab79e1d20ba4b31d8f15a92cf1874eb8745f
   run_attempt: '1'
-  at: '2026-09-29T22:45:49Z'
+  at: '2026-12-12T13:25:32Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/songjog/actions/runs/36640679289
+  run_url: https://github.com/soobujmiah/songjog/actions/runs/48979436605
 test:
   status: passed
-  run_id: '36640679289'
-  commit: 5a31b4e1942dc67227292b6e6037814a5e1ce64a
+  run_id: '48979436605'
+  commit: adb9ab79e1d20ba4b31d8f15a92cf1874eb8745f
   run_attempt: '1'
-  at: '2026-09-29T22:45:49Z'
+  at: '2026-12-12T13:25:32Z'
   timestamp_source: observed
   workflow_name: Repo Knowledge Sync
   event_type: push
   actor: soobujmiah
-  run_url: https://github.com/soobujmiah/songjog/actions/runs/36640679289
+  run_url: https://github.com/soobujmiah/songjog/actions/runs/48979436605
   summary: flutter test (apps/android)
 last_successful_build:
-  commit: 5a31b4e1942dc67227292b6e6037814a5e1ce64a
-  at: '2026-09-29T22:45:49Z'
-  run_id: '36640679289'
+  commit: adb9ab79e1d20ba4b31d8f15a92cf1874eb8745f
+  at: '2026-12-12T13:25:32Z'
+  run_id: '48979436605'
 last_failed_build: null
 sync:
   status: ok
-  last_synced_at: '2026-09-29T22:45:49Z'
+  last_synced_at: '2026-12-12T13:25:32Z'
   source: ci
