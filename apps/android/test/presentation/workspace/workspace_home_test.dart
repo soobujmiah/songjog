@@ -176,7 +176,6 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final semantics = tester.ensureSemantics();
-        addTearDown(semantics.dispose);
         await buildServices();
         await seedWorkspace();
         await tester.pumpWidget(
@@ -197,10 +196,14 @@ void main() {
         final size = tester.getSize(action);
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));
-        final node = tester.getSemantics(action);
-        expect(node.label, contains(label));
-        expect(node.flagsCollection.isButton, isTrue);
-        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        try {
+          final node = tester.getSemantics(action);
+          expect(node.label, contains(label));
+          expect(node.flagsCollection.isButton, isTrue);
+          expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        } finally {
+          semantics.dispose();
+        }
         expect(tester.takeException(), isNull);
         await tester.tap(action);
         await tester.pumpAndSettle();
