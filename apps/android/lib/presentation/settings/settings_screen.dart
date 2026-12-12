@@ -27,8 +27,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
+  late AppLocale _locale = widget.locale;
 
-  String t(String key) => AppText.get(widget.locale, key);
+  String t(String key) => AppText.get(_locale, key);
 
   String localeName(AppLocale locale) => t(locale == AppLocale.bangla ? 'language_bangla' : 'language_english');
 
@@ -126,15 +127,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           Card(
             child: RadioGroup<AppLocale>(
-              groupValue: widget.locale,
+              groupValue: _locale,
               onChanged: (value) {
                 if (value != null) {
-                  // Capture the navigator synchronously (no BuildContext use after the async
-                  // gap below -- avoids use_build_context_synchronously) and defer the pop to
-                  // a microtask so the parent's setState propagates first.
-                  final navigator = Navigator.of(context);
+                  setState(() => _locale = value);
                   widget.onLocaleChanged?.call(value);
-                  Future.microtask(navigator.pop);
                 }
               },
               child: Column(

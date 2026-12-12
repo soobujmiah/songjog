@@ -34,19 +34,41 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   List<TransactionRecord> _transactions = const [];
   Map<String, dynamic> _summary = {};
   bool _loading = true;
+  late AppLocale _locale = widget.locale;
 
-  String t(String key) => AppText.get(widget.locale, key);
+  String t(String key) => AppText.get(_locale, key);
 
   String money(int minor) {
     final taka = minorToTaka(minor);
-    final display = widget.locale == AppLocale.bangla ? toBanglaDigits(taka) : taka;
-    return widget.locale == AppLocale.bangla ? '৳$display' : 'BDT $display';
+    final display = _locale == AppLocale.bangla ? toBanglaDigits(taka) : taka;
+    return _locale == AppLocale.bangla ? '৳$display' : 'BDT $display';
   }
 
   @override
   void initState() {
     super.initState();
+    widget.services.localeChanges.addListener(_onLocaleChanged);
     _load();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() => _locale = widget.services.currentLocale);
+  }
+
+  @override
+  void didUpdateWidget(covariant WorkspaceHomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.services != widget.services) {
+      oldWidget.services.localeChanges.removeListener(_onLocaleChanged);
+      widget.services.localeChanges.addListener(_onLocaleChanged);
+    }
+    if (oldWidget.locale != widget.locale) _locale = widget.locale;
+  }
+
+  @override
+  void dispose() {
+    widget.services.localeChanges.removeListener(_onLocaleChanged);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -70,7 +92,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => SaleEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
         ),
       ),
     );
@@ -87,7 +109,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => ExpenseEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
         ),
       ),
     );
@@ -104,7 +126,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<TransactionRecord>(
         builder: (_) => ExpenseEntryScreen(
           service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
-          locale: widget.locale,
+          locale: _locale,
           defaultType: TransactionType.purchase,
         ),
       ),
@@ -120,7 +142,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   void _openCustomers() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CustomerListScreen(services: widget.services, locale: widget.locale),
+        builder: (_) => CustomerListScreen(services: widget.services, locale: _locale),
       ),
     ).then((_) => _load());
   }
@@ -128,7 +150,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   void _openProducts() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ProductListScreen(services: widget.services, locale: widget.locale),
+        builder: (_) => ProductListScreen(services: widget.services, locale: _locale),
       ),
     ).then((_) => _load());
   }
@@ -146,7 +168,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
               MaterialPageRoute<void>(
                 builder: (_) => SettingsScreen(
                   services: widget.services,
-                  locale: widget.locale,
+                  locale: _locale,
                   onLocaleChanged: widget.onLocaleChanged,
                 ),
               ),
@@ -308,7 +330,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: widget.locale),
+            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: _locale),
           ),
         ),
         child: Padding(

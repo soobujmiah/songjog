@@ -43,7 +43,7 @@ class AppServices {
     required this.exportFileAdapter,
     required this.appVersionLabel,
     AppLocale locale = AppLocale.bangla,
-  }) : _locale = locale;
+  }) : _locale = ValueNotifier(locale);
 
   /// Business data store; production startup requires durable SQLite.
   final LocalStore store;
@@ -66,10 +66,11 @@ class AppServices {
   /// Human-readable version/build label, e.g. `0.1.0 (1)`.
   final String appVersionLabel;
 
-  AppLocale _locale;
-  AppLocale get currentLocale => _locale;
+  final ValueNotifier<AppLocale> _locale;
+  AppLocale get currentLocale => _locale.value;
+  ValueListenable<AppLocale> get localeChanges => _locale;
 
-  void setLocale(AppLocale locale) => _locale = locale;
+  void setLocale(AppLocale locale) => _locale.value = locale;
 
   static Future<AppServices> create({
     AppLocale locale = AppLocale.bangla,
@@ -212,6 +213,7 @@ class AppServices {
       exportFileAdapter: () async =>
           LocalExportFileAdapter(directory: await _defaultExportsDirectory()),
       appVersionLabel: appVersionLabel,
+      locale: locale,
     );
   }
 

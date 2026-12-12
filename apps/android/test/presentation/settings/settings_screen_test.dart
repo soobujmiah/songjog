@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:songjog/app/app_services.dart';
 import 'package:songjog/application/onboarding/onboarding_service.dart';
 import 'package:songjog/data/export/share_service.dart';
@@ -134,8 +136,9 @@ void main() {
   late _RecordingShareService shareService;
   late AppServices services;
 
-  Future<AppServices> buildServices() async {
+  Future<AppServices> buildServices({bool seedWorkspace = true}) async {
     store = InMemoryStore();
+    if (seedWorkspace) {
     await store.saveBusinessProfile(const BusinessProfile(
       id: 'p1',
       name: 'Test Business',
@@ -157,6 +160,7 @@ void main() {
         ),
       ],
     ));
+    }
     collector = DiagnosticCollector();
     shareService = _RecordingShareService();
     final repository = DefaultBusinessRepository(store);
@@ -299,6 +303,57 @@ void main() {
       find.text(AppText.get(AppLocale.bangla, 'language_english')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('language changes live in settings and workspace and persists', (tester) async {
+    SharedPreferences.setMockInitialValues({'songjog_locale': 'english'});
+    final initial = await loadSavedLocale();
+    expect(initial, AppLocale.english);
+    await tester.pumpWidget(SongjogApp(services: services, locale: initial));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(AppText.get(AppLocale.english, 'settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppText.get(AppLocale.english, 'language_bangla')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text(AppText.get(AppLocale.bangla, 'settings_title')), findsOneWidget);
+    expect(services.currentLocale, AppLocale.bangla);
+    expect(await loadSavedLocale(), AppLocale.bangla);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(AppText.get(AppLocale.bangla, 'settings')), findsOneWidget);
+    await tester.tap(find.byTooltip(AppText.get(AppLocale.bangla, 'settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppText.get(AppLocale.bangla, 'language_english')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppText.get(AppLocale.english, 'settings_title')), findsOneWidget);
+    expect(await loadSavedLocale(), AppLocale.english);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(AppText.get(AppLocale.english, 'settings')), findsOneWidget);
+  });
+
+  testWidgets('language updates workspace route created by onboarding', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await loadSavedLocale();
+    await buildServices(seedWorkspace: false);
+    await tester.pumpWidget(SongjogApp(services: services));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppText.get(AppLocale.bangla, 'create_account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'New workspace');
+    final continueButton = find.widgetWithText(FilledButton, AppText.get(AppLocale.bangla, 'continue'));
+    await tester.ensureVisible(continueButton);
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(AppText.get(AppLocale.bangla, 'settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppText.get(AppLocale.bangla, 'language_english')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(AppText.get(AppLocale.english, 'settings')), findsOneWidget);
+    expect(await loadSavedLocale(), AppLocale.english);
   });
 
   testWidgets('a failing export shows the error state and records it',

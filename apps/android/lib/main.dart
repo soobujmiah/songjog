@@ -16,18 +16,21 @@ AppLocale _currentLocale = AppLocale.bangla;
 AppLocale get globalLocale => _currentLocale;
 
 Future<void> setLocale(AppLocale locale) async {
-  if (_currentLocale == locale) return;
   _currentLocale = locale;
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(_localeKey, locale == AppLocale.bangla ? 'bangla' : 'english');
 }
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
+Future<AppLocale> loadSavedLocale() async {
   final prefs = await SharedPreferences.getInstance();
   final savedLocale = prefs.getString(_localeKey);
-  final initialLocale = savedLocale == 'english' ? AppLocale.english : AppLocale.bangla;
+  _currentLocale = savedLocale == 'english' ? AppLocale.english : AppLocale.bangla;
+  return _currentLocale;
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final initialLocale = await loadSavedLocale();
 
   runApp(
     SongjogBootstrap(
@@ -186,12 +189,17 @@ class _SongjogAppState extends State<SongjogApp> {
       widget.services.repository.getProfile();
   late AppLocale _locale = widget.locale;
 
-  void _setLocale(AppLocale locale) async {
-    if (_locale != locale) {
-      _locale = locale;
-      widget.services.setLocale(locale);
-      await setLocale(locale);
-    }
+  @override
+  void initState() {
+    super.initState();
+    widget.services.setLocale(_locale);
+  }
+
+  void _setLocale(AppLocale locale) {
+    if (_locale == locale) return;
+    setState(() => _locale = locale);
+    widget.services.setLocale(locale);
+    setLocale(locale);
   }
 
   @override
