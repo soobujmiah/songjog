@@ -77,6 +77,8 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
+    final allTimeSummary = await widget.services.repository.getFinancialSummary();
+    summary['outstandingDues'] = allTimeSummary['outstandingDues'];
     if (mounted) {
       setState(() {
         _profile = profile;

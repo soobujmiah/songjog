@@ -98,4 +98,20 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('new and legacy organization categories survive reopening', () async {
+    for (final type in [BusinessType.school, BusinessType.other, BusinessType.retail]) {
+      final profile = BusinessProfile(
+        id: 'existing', name: 'Organization', workspaceKind: WorkspaceKind.institution,
+        businessType: type, subtype: 'custom',
+      );
+      await store.saveBusinessProfile(profile);
+      await store.close();
+      store = await SqliteStore.open(
+        databasePath: '${tempDirectory.path}/songjog_test.db',
+        factory: databaseFactoryFfiNoIsolate,
+      );
+      expect(await store.loadBusinessProfile(), profile);
+    }
+  });
+
 }

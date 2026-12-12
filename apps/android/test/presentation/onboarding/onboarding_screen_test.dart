@@ -4,6 +4,7 @@ import 'package:songjog/application/onboarding/onboarding_service.dart';
 import 'package:songjog/data/local/in_memory_store.dart';
 import 'package:songjog/data/repositories/business_repository.dart';
 import 'package:songjog/l10n/app_text.dart';
+import 'package:songjog/domain/models/business_profile.dart';
 import 'package:songjog/presentation/onboarding/onboarding_screen.dart';
 
 void main() {
@@ -56,4 +57,30 @@ void main() {
     expect(profile, isNotNull);
     expect(profile!.name, 'Demo Shop');
   });
+  for (final locale in AppLocale.values) {
+    testWidgets('institution categories follow kind and save in ${locale.name}', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: OnboardingScreen(service: service, locale: locale)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Test School');
+      await tester.tap(find.byType(DropdownButtonFormField<WorkspaceKind>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppText.get(locale, 'workspace_kind_institution')).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<BusinessType>));
+      await tester.pumpAndSettle();
+      expect(find.text(AppText.get(locale, 'business_type_school')), findsOneWidget);
+      expect(find.text(AppText.get(locale, 'business_type_manufacturing')), findsNothing);
+      await tester.tap(find.text(AppText.get(locale, 'business_type_school')).last);
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, AppText.get(locale, 'continue'));
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final profile = await store.loadBusinessProfile();
+      expect(profile?.workspaceKind, WorkspaceKind.institution);
+      expect(profile?.businessType, BusinessType.school);
+    });
+  }
+
 }

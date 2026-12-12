@@ -24,3 +24,9 @@ Record CI commands/commits and actual results, then ask for Android tests at a u
 ### Implementation notes (pending CI)
 
 Expense/dashboard change committed `4cbc01d`: Flutter analysis passed in CI `48944540013`; tests found an older localization assertion still expecting the misleading Net profit label. That assertion has been corrected in the next change and requires a fresh run. Theme implementation adds system/light/dark settings with immediate theme change and persisted device preference; monochrome Material color schemes provide the shared foundation. No historical financial records were changed. These additions still require CI and real-device verification, and individual screens with hard-coded colors require further audit.
+
+### CI and category follow-up
+
+CI `48944731985` on `8c2e02b` passed Flutter analysis/tests, debug APK and release-variant structural check. This includes the expense and summary regression tests and two-language appearance selector tests. Actual Android behavior, financial correctness for fractional quantities, historic inconsistent expenses and a full bookkeeping model remain unverified/open.
+
+The next change keeps the two existing top-level workspace kinds for compatibility with existing records but makes the selectable categories depend on the selected kind, expanding business and institution choices and allowing custom subtype for Other. This is classification only, not implementation of LMS, nonprofit or healthcare workflows. Existing enum values/schema are retained and no rows are rewritten; newly introduced category values will not be understood by older app builds, so downgrading after choosing one is not safe without an explicit compatibility strategy. The proposed changes need CI and device tests. Receivables are changed to all-time sale receivables rather than only today's sales; today's sales/expense/gross profit remain bounded from local midnight.
