@@ -1,3 +1,4 @@
+import '../../domain/services/financial_summary.dart';
 import '../../domain/models/business_profile.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/product.dart';
@@ -103,45 +104,6 @@ class InMemoryStore implements LocalStore {
   Future<Map<String, dynamic>> getFinancialSummary({
     DateTime? from,
     DateTime? to,
-  }) async {
-    var transactions = _transactions;
-    if (from != null) {
-      transactions = transactions
-          .where((t) => t.createdAt.isAfter(from.subtract(const Duration(days: 1))))
-          .toList();
-    }
-    if (to != null) {
-      transactions = transactions
-          .where((t) => t.createdAt.isBefore(to.add(const Duration(days: 1))))
-          .toList();
-    }
+  }) async => summarizeTransactions(await loadTransactions(), from: from, to: to);
 
-    final salesLines = transactions
-        .where((t) =>
-            t.type == TransactionType.sale ||
-            t.type == TransactionType.serviceSale)
-        .fold(
-      {'total': 0, 'grossProfit': 0},
-      (acc, t) => {
-        'total': acc['total']! + t.totalMinor,
-        'grossProfit': acc['grossProfit']! + t.grossProfitMinor,
-      },
-    );
-
-    final expenseTotal = transactions
-        .where((t) => t.type == TransactionType.expense)
-        .fold<int>(0, (sum, t) => sum + t.totalMinor);
-
-    final outstandingDues = transactions
-        .where((t) => t.paymentStatus == PaymentStatus.unpaid ||
-            t.paymentStatus == PaymentStatus.partial)
-        .fold<int>(0, (sum, t) => sum + t.dueMinor);
-
-    return {
-      'sales': salesLines['total'],
-      'grossProfit': salesLines['grossProfit'],
-      'expenses': expenseTotal,
-      'outstandingDues': outstandingDues,
-    };
-  }
 }

@@ -1,0 +1,45 @@
+import '../models/transaction.dart';
+
+/// Current local summary, using the existing transaction model. Date bounds
+/// are inclusive instants. This does not establish exact fractional-quantity
+/// arithmetic, a general ledger or cash-flow accounting.
+Map<String, dynamic> summarizeTransactions(
+  Iterable<TransactionRecord> transactions, {
+  DateTime? from,
+  DateTime? to,
+}) {
+  var sales = 0;
+  var expenses = 0;
+  var receivables = 0;
+  var grossProfit = 0;
+  var completeCosts = true;
+  for (final transaction in transactions) {
+    if (from != null && transaction.createdAt.isBefore(from)) continue;
+    if (to != null && transaction.createdAt.isAfter(to)) continue;
+    final isSale = transaction.type == TransactionType.sale ||
+        transaction.type == TransactionType.serviceSale;
+    if (isSale) {
+      sales += transaction.totalMinor;
+      if (transaction.paymentStatus == PaymentStatus.unpaid ||
+          transaction.paymentStatus == PaymentStatus.partial) {
+        receivables += transaction.dueMinor;
+      }
+      for (final line in transaction.lines) {
+        final profit = line.grossProfitMinor;
+        if (profit == null) {
+          completeCosts = false;
+        } else {
+          grossProfit += profit;
+        }
+      }
+    } else if (transaction.type == TransactionType.expense) {
+      expenses += transaction.totalMinor;
+    }
+  }
+  return {
+    'sales': sales,
+    'expenses': expenses,
+    'grossProfit': completeCosts ? grossProfit : null,
+    'outstandingDues': receivables,
+  };
+}

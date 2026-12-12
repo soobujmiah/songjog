@@ -114,6 +114,9 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.defaultType == TransactionType.expense) {
+      _lines.first.quantity.text = '1';
+    }
     _attachLineListeners(_lines.first);
     _paid.addListener(_onFieldChanged);
   }
@@ -138,6 +141,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
 
   void _addLine() {
     final newLine = _LineState(locale: widget.locale, includeCost: widget.defaultType == TransactionType.purchase);
+    if (widget.defaultType == TransactionType.expense) newLine.quantity.text = '1';
     _attachLineListeners(newLine);
     setState(() => _lines.add(newLine));
   }
@@ -202,6 +206,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
   void dispose() {
     for (final line in _lines) {
       _detachLineListeners(line);
+      line.dispose();
     }
     _paid.removeListener(_onFieldChanged);
     _paid.dispose();
@@ -241,7 +246,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    TextField(
+                    if (widget.defaultType != TransactionType.expense) TextField(
                       controller: _paid,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [
@@ -270,7 +275,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
               onPressed: _saving || !_allLinesComplete ? null : _complete,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(_saving ? '…' : t('complete_sale')),
+                child: Text(_saving ? '…' : t(widget.defaultType == TransactionType.expense ? 'save_expense' : 'save_purchase')),
               ),
             ),
           ],

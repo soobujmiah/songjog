@@ -213,4 +213,34 @@ void main() {
     }
   }
 
+  for (final language in AppLocale.values) {
+    testWidgets('expense can be saved and appears in dashboard in ${language.name}', (tester) async {
+      await buildServices();
+      await seedWorkspace();
+      await tester.pumpWidget(MaterialApp(home: WorkspaceHomePage(services: services, locale: language)));
+      await tester.pumpAndSettle();
+      final expenseAction = find.text(AppText.get(language, 'new_expense'));
+      await tester.ensureVisible(expenseAction);
+      await tester.pumpAndSettle();
+      await tester.tap(expenseAction);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1');
+      await tester.enterText(find.byType(TextField).at(0), 'Rent');
+      await tester.enterText(find.byType(TextField).at(2), '125.50');
+      await tester.pumpAndSettle();
+      final save = find.text(AppText.get(language, 'save_expense'));
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final expense = (await store.loadTransactions()).single;
+      expect(expense.type, TransactionType.expense);
+      expect(expense.totalMinor, 12550);
+      expect(expense.paidMinor, 12550);
+      expect(expense.paymentStatus, PaymentStatus.paid);
+      expect((await store.getFinancialSummary())['expenses'], 12550);
+      expect(find.text(language == AppLocale.bangla ? '৳১২৫.৫০' : 'BDT 125.50'), findsWidgets);
+    });
+  }
+
 }

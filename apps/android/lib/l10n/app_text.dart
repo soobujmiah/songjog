@@ -96,7 +96,10 @@ class AppText {
       // Dashboard summary
       'dashboard_sales_today': 'আজকের বিক্রি',
       'dashboard_expenses_today': 'আজকের খরচ',
-      'dashboard_profit': 'নেট লাভ',
+      'dashboard_profit': 'মোট লাভ (পরিচালন খরচের আগে)',
+      'profit_cost_missing': 'পণ্যের ক্রয়মূল্য না থাকায় অজানা',
+      'save_expense': 'খরচ সংরক্ষণ করুন',
+      'save_purchase': 'ক্রয় সংরক্ষণ করুন',
       'dashboard_outstanding_dues': 'বকেয়া টাকা',
       'no_financial_data': 'তথ্য নেই',
       // Action bar
@@ -239,7 +242,10 @@ class AppText {
       // Dashboard summary
       'dashboard_sales_today': "Today's sales",
       'dashboard_expenses_today': "Today's expenses",
-      'dashboard_profit': 'Net profit',
+      'dashboard_profit': 'Gross profit (before expenses)',
+      'profit_cost_missing': 'Unknown: item costs missing',
+      'save_expense': 'Save expense',
+      'save_purchase': 'Save purchase',
       'dashboard_outstanding_dues': 'Outstanding dues',
       'no_financial_data': 'No data',
       // Action bar

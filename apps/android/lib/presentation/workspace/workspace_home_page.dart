@@ -208,7 +208,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
   Widget _buildDashboard() {
     final sales = _summary['sales'] ?? 0;
     final expenses = _summary['expenses'] ?? 0;
-    final profit = _summary['grossProfit'] ?? 0;
+    final int? profit = _summary['grossProfit'] as int?;
     final dues = _summary['outstandingDues'] ?? 0;
 
     return Padding(
@@ -240,9 +240,11 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                     Text(t('dashboard_profit'), style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: 4),
                     Text(
-                      profit == 0 && sales == 0 ? t('no_financial_data') : money(profit),
+                      profit == null
+                          ? t('profit_cost_missing')
+                          : sales == 0 ? t('no_financial_data') : money(profit),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: profit > 0 ? Colors.green : profit < 0 ? Colors.red : null,
+                            color: profit == null ? null : profit > 0 ? Colors.green : profit < 0 ? Colors.red : null,
                           ),
                     ),
                   ],
@@ -397,7 +399,9 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   ),
                 ],
               ),
-              if (transaction.dueMinor > 0)
+              if (transaction.dueMinor > 0 &&
+                  (transaction.paymentStatus == PaymentStatus.unpaid ||
+                      transaction.paymentStatus == PaymentStatus.partial))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(

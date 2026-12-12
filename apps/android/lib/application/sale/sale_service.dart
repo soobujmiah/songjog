@@ -114,7 +114,7 @@ class SaleEntryService {
       0,
       (sum, line) => sum + line.lineTotalMinor,
     );
-    final clamped = type == TransactionType.expense ? 0 : clampPaid(paidMinor, total);
+    final clamped = type == TransactionType.expense ? total : clampPaid(paidMinor, total);
     final record = TransactionRecord(
       id: now.microsecondsSinceEpoch.toString(),
       type: type,
