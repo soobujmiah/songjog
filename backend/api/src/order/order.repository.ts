@@ -65,7 +65,6 @@ export interface PendingTransaction {
   readonly isAdvance: boolean;
 }
 
-
 export interface OrderSummaryRow {
   readonly id: string;
   readonly customerUserId: string;
