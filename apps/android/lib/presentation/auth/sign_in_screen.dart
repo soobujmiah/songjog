@@ -96,6 +96,37 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
+  Future<void> _google() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final status = await _auth.signInWithGoogle();
+      if (!mounted) return;
+      switch (status) {
+        case GoogleSignInStatus.authenticated:
+          Navigator.of(context).pop(true);
+          return;
+        case GoogleSignInStatus.cancelled:
+          break;
+        case GoogleSignInStatus.notConfigured:
+          setState(() => _error = t('google_not_configured'));
+        case GoogleSignInStatus.unavailable:
+          setState(() => _error = t('google_unavailable'));
+        case GoogleSignInStatus.rateLimited:
+          setState(() => _error = t('otp_rate_limited'));
+        case GoogleSignInStatus.rejected:
+          setState(() => _error = t('google_rejected'));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = apiFailureText(e, widget.locale));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _verify() async {
     if (!_codeLooksValid || _busy) return;
     setState(() {
@@ -152,6 +183,27 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
               )
             else ...[
+              if (_auth.googleAvailable && !_codeSent) ...[
+                FilledButton.icon(
+                  key: const Key('google_sign_in'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+                  onPressed: _busy ? null : _google,
+                  icon: const Icon(Icons.account_circle_outlined),
+                  label: Text(t('sign_in_google')),
+                ),
+                const SizedBox(height: Space.md),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                      child: Text(t('or_with_phone'), style: text.bodySmall),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: Space.md),
+              ],
               TextField(
                 controller: _phone,
                 enabled: !_codeSent && !_busy,
@@ -188,7 +240,13 @@ class _SignInScreenState extends State<SignInScreen> {
               ],
               const SizedBox(height: Space.md),
               FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+                style: _auth.googleAvailable
+                    ? FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(Space.touch),
+                        backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+                        foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
+                      )
+                    : FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
                 onPressed: _busy
                     ? null
                     : _codeSent

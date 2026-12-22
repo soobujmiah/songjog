@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/remote/api_client.dart';
+import 'google_identity.dart';
 
 /// Where the session token lives between launches. Production uses
 /// app-private shared preferences; tests use memory.
@@ -12,13 +13,24 @@ abstract interface class SessionStorage {
 }
 
 class StoredSession {
-  const StoredSession({required this.token, required this.userId, required this.phone});
+  const StoredSession({
+    required this.token,
+    required this.userId,
+    this.phone = '',
+    this.email = '',
+  });
 
   final String token;
   final String userId;
 
   /// The number the person signed in with, as they typed it (for display).
   final String phone;
+
+  /// The Google account address the person chose (for display).
+  final String email;
+
+  /// What to show as "signed in as".
+  String get label => email.isNotEmpty ? email : phone;
 }
 
 class MemorySessionStorage implements SessionStorage {
@@ -38,6 +50,7 @@ class PreferencesSessionStorage implements SessionStorage {
   static const _tokenKey = 'songjog_session_token';
   static const _userKey = 'songjog_session_user';
   static const _phoneKey = 'songjog_session_phone';
+  static const _emailKey = 'songjog_session_email';
 
   @override
   Future<StoredSession?> read() async {
@@ -45,7 +58,12 @@ class PreferencesSessionStorage implements SessionStorage {
     final token = prefs.getString(_tokenKey);
     final user = prefs.getString(_userKey);
     if (token == null || user == null) return null;
-    return StoredSession(token: token, userId: user, phone: prefs.getString(_phoneKey) ?? '');
+    return StoredSession(
+      token: token,
+      userId: user,
+      phone: prefs.getString(_phoneKey) ?? '',
+      email: prefs.getString(_emailKey) ?? '',
+    );
   }
 
   @override
@@ -54,6 +72,7 @@ class PreferencesSessionStorage implements SessionStorage {
     await prefs.setString(_tokenKey, session.token);
     await prefs.setString(_userKey, session.userId);
     await prefs.setString(_phoneKey, session.phone);
+    await prefs.setString(_emailKey, session.email);
   }
 
   @override
@@ -62,6 +81,7 @@ class PreferencesSessionStorage implements SessionStorage {
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
     await prefs.remove(_phoneKey);
+    await prefs.remove(_emailKey);
   }
 }
 
@@ -76,6 +96,8 @@ class OtpRequestResult {
 
 enum OtpVerifyStatus { authenticated, invalidCode, expired, tooManyAttempts, invalidPhone, rateLimited }
 
+enum GoogleSignInStatus { authenticated, cancelled, notConfigured, unavailable, rejected, rateLimited }
+
 class AccountRole {
   const AccountRole({required this.id, required this.type, required this.kycVerified});
 
@@ -86,15 +108,25 @@ class AccountRole {
   final bool kycVerified;
 }
 
-/// Phone + one-time-code sign-in against the platform backend.
+/// One central account: Google sign-in first, phone + one-time code as the
+/// second way in. The backend verifies every credential; the app only
+/// keeps the session token it returns.
 ///
 /// Signing in never touches local business records: the workspace keeps
 /// working offline, signed in or not.
 class AuthService {
-  AuthService({required this.api, required this.storage});
+  AuthService({
+    required this.api,
+    required this.storage,
+    this.google = const UnconfiguredGoogleIdentity(),
+  });
 
   final ApiClient api;
   final SessionStorage storage;
+  final GoogleIdentity google;
+
+  /// Google sign-in needs both a Google client id and a backend.
+  bool get googleAvailable => google.isConfigured && api.isConfigured;
 
   final ValueNotifier<StoredSession?> _session = ValueNotifier(null);
   ValueListenable<StoredSession?> get session => _session;
@@ -150,6 +182,39 @@ class AuthService {
     }
   }
 
+  Future<GoogleSignInStatus> signInWithGoogle() async {
+    if (!api.isConfigured) throw const ApiException(ApiFailureKind.notConfigured);
+    final picked = await google.obtainIdToken();
+    switch (picked.status) {
+      case GoogleIdTokenStatus.cancelled:
+        return GoogleSignInStatus.cancelled;
+      case GoogleIdTokenStatus.notConfigured:
+        return GoogleSignInStatus.notConfigured;
+      case GoogleIdTokenStatus.unavailable:
+        return GoogleSignInStatus.unavailable;
+      case GoogleIdTokenStatus.obtained:
+        break;
+    }
+    final body = await api.post('/auth/google', body: {'idToken': picked.idToken});
+    final map = body is Map ? body : const {};
+    switch (map['status']) {
+      case 'authenticated':
+        final token = map['token'];
+        final userId = map['userId'];
+        if (token is! String || userId is! String) return GoogleSignInStatus.rejected;
+        final stored = StoredSession(token: token, userId: userId, email: picked.email ?? '');
+        await storage.write(stored);
+        _session.value = stored;
+        return GoogleSignInStatus.authenticated;
+      case 'not_configured':
+        return GoogleSignInStatus.notConfigured;
+      case 'rate_limited':
+        return GoogleSignInStatus.rateLimited;
+      default:
+        return GoogleSignInStatus.rejected;
+    }
+  }
+
   Future<List<AccountRole>> roles() async {
     final body = await authorized((token) => api.get('/auth/roles', token: token));
     final list = body is List ? body : const [];
@@ -180,6 +245,7 @@ class AuthService {
   Future<void> signOut() async {
     await storage.clear();
     _session.value = null;
+    await google.signOut();
   }
 
   static int _int(Object? value) => value is int ? value : (value is num ? value.toInt() : 0);

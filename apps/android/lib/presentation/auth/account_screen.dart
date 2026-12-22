@@ -7,6 +7,7 @@ import '../common/ui_kit.dart';
 import '../lms/course_catalog_screen.dart';
 import '../lms/my_learning_screen.dart';
 import '../lms/teaching_screen.dart';
+import '../organization/organizations_screen.dart';
 import 'sign_in_screen.dart';
 
 /// The optional online account: sign in, see roles, open online learning,
@@ -111,7 +112,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         children: [
                           Text(t('signed_in_as'), style: text.labelLarge),
                           const SizedBox(height: Space.xs),
-                          Text(session.phone, style: text.titleLarge),
+                          Text(session.label, style: text.titleLarge),
                           const SizedBox(height: Space.md),
                           FutureBuilder<List<AccountRole>>(
                             future: _roles,
@@ -136,6 +137,14 @@ class _AccountScreenState extends State<AccountScreen> {
                         ],
                       ),
               ),
+            ),
+            const SizedBox(height: Space.md),
+            ListTile(
+              leading: const Icon(Icons.apartment_outlined),
+              title: Text(t('my_organizations')),
+              subtitle: Text(t('my_organizations_hint')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(OrganizationsScreen(services: widget.services, locale: widget.locale)),
             ),
             const SizedBox(height: Space.md),
             Text(t('online_learning'), style: text.titleMedium),

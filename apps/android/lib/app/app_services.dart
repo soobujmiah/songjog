@@ -17,6 +17,7 @@ import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
 import '../data/local/sqlite_store.dart';
 import '../data/remote/api_client.dart';
+import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
 import '../domain/services/diagnostic_collector.dart';
 import '../domain/services/diagnostic_store.dart';
@@ -217,7 +218,11 @@ class AppServices {
     }
 
     final api = ApiClient.fromEnvironment();
-    final auth = AuthService(api: api, storage: PreferencesSessionStorage());
+    final auth = AuthService(
+      api: api,
+      storage: PreferencesSessionStorage(),
+      google: GoogleSignInIdentity.fromEnvironment(),
+    );
     await auth.restore();
 
     final reportSource = AppDiagnosticReportSource(
