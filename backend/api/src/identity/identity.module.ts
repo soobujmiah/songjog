@@ -15,6 +15,9 @@ import { GoogleAuthController } from './google-auth.controller';
 import { GoogleAuthService, googleJwksProvider } from './google-auth.service';
 import { KycController } from './kyc.controller';
 import { KycService } from './kyc.service';
+import { KycReviewController } from './kyc-review.controller';
+import { KycReviewRepository } from './kyc-review.repository';
+import { KycReviewService } from './kyc-review.service';
 import { MerchantAdapter } from './merchant.adapter';
 import { MerchantOnboardingController } from './merchant-onboarding.controller';
 import { MerchantOnboardingService } from './merchant-onboarding.service';
@@ -27,6 +30,7 @@ import { UserRepository } from './user.repository';
     GoogleAuthController,
     MerchantOnboardingController,
     KycController,
+    KycReviewController,
   ],
   providers: [
     MerchantAdapter,
@@ -35,6 +39,8 @@ import { UserRepository } from './user.repository';
     googleJwksProvider,
     MerchantOnboardingService,
     KycService,
+    KycReviewService,
+    KycReviewRepository,
     OtpStore,
     UserRepository,
     { provide: MERCHANT_PORT, useExisting: MerchantAdapter },
