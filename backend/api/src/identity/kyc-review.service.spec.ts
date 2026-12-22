@@ -87,7 +87,7 @@ describe('KycReviewService', () => {
     await expect(build().service.pending(MERCHANT_USER)).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    await expect(build(undefined).service.pending(ADMIN)).rejects.toBeInstanceOf(
+    await expect(build('').service.pending(ADMIN)).rejects.toBeInstanceOf(
       NotFoundException,
     );
     await expect(build('not-a-uuid, ,').service.pending(ADMIN)).rejects.toBeInstanceOf(
