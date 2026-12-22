@@ -25,6 +25,7 @@ IconData moduleIcon(WorkspaceModule module) => switch (module) {
       WorkspaceModule.prescriptions => Icons.receipt_long_outlined,
       WorkspaceModule.medicineStore => Icons.medication_outlined,
       WorkspaceModule.onlineCourses => Icons.cast_for_education_outlined,
+      WorkspaceModule.staff => Icons.engineering_outlined,
     };
 
 /// Lets an "other" organization build its own dashboard by switching

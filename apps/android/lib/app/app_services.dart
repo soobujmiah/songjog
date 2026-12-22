@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../application/accounts/accounts_service.dart';
 import '../application/auth/auth_service.dart';
+import '../application/staff/staff_service.dart';
 import '../application/onboarding/onboarding_service.dart';
 import '../data/export/app_diagnostic_report_source.dart';
 import '../data/export/local_export_file_adapter.dart';
@@ -24,6 +25,7 @@ import '../data/local/workspace_settings.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
+import '../data/staff/staff_repository.dart';
 import '../domain/services/diagnostic_collector.dart';
 import '../domain/services/diagnostic_store.dart';
 import '../domain/services/export_payload.dart';
@@ -57,6 +59,7 @@ class AppServices {
     AcademicRepository? academic,
     ClinicalRepository? clinical,
     InventoryRepository? inventory,
+    StaffRepository? staff,
     WorkspaceSettings? settings,
     ApiClient? api,
     AuthService? auth,
@@ -64,6 +67,7 @@ class AppServices {
         academic = academic ?? InMemoryAcademicRepository(),
         _clinical = clinical,
         inventory = inventory ?? InMemoryInventoryRepository(),
+        staff = staff ?? InMemoryStaffRepository(),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
@@ -85,6 +89,12 @@ class AppServices {
 
   /// Product stock for shops.
   final InventoryRepository inventory;
+
+  /// Staff and attendance, shared by every kind of workspace.
+  final StaffRepository staff;
+
+  /// Staff pay, recorded as salary expenses in the shared ledger.
+  late final StaffService staffService = StaffService(staff: staff, business: repository);
 
   /// Device settings such as the modules picked for an "other" dashboard.
   final WorkspaceSettings settings;
@@ -290,6 +300,7 @@ class AppServices {
           : InMemoryAcademicRepository(),
       clinical: dataStore is SqliteStore ? SqliteClinicalRepository(dataStore.database) : null,
       inventory: dataStore is SqliteStore ? SqliteInventoryRepository(dataStore.database) : null,
+      staff: dataStore is SqliteStore ? SqliteStaffRepository(dataStore.database) : null,
       settings: PreferencesWorkspaceSettings(),
       api: api,
       auth: auth,

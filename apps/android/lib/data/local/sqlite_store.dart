@@ -1,4 +1,5 @@
 
+import '../staff/staff_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -13,7 +14,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 8;
+  static const databaseVersion = 9;
 
   final Database _db;
 
@@ -115,6 +116,7 @@ class SqliteStore implements LocalStore {
     await _createAcademicSchema(db);
     await _createClinicalSchema(db);
     await _createInventorySchema(db);
+    await SqliteStaffRepository.createSchema(db);
   }
 
   /// Shop stock (schema v7): append-only product stock movements.
@@ -364,6 +366,9 @@ class SqliteStore implements LocalStore {
       // Expense heads for the shared accounts report. Additive: older
       // expenses keep a null head and report under "other".
       await db.execute('ALTER TABLE transactions ADD COLUMN category TEXT');
+    }
+    if (oldVersion < 9) {
+      await SqliteStaffRepository.createSchema(db);
     }
   }
 

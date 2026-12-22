@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../pos/inventory_screen.dart';
 import '../reports/accounts_report_screen.dart';
+import '../staff/staff_screens.dart';
 import '../pos/pos_screen.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
@@ -132,6 +133,13 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => AccountsReportScreen(services: widget.services, locale: _locale)),
     );
+  }
+
+  Future<void> _openStaff() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => StaffListScreen(services: widget.services, locale: _locale)),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _openInventory() async {
@@ -370,6 +378,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
             _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
             _actionButton(Icons.point_of_sale, t('pos'), _openPos),
             _actionButton(Icons.warehouse_outlined, t('inventory'), _openInventory),
+            _actionButton(Icons.engineering_outlined, t('staff'), _openStaff),
             _actionButton(Icons.insights_outlined, t('accounts_report'), _openReport),
           ];
           return Wrap(

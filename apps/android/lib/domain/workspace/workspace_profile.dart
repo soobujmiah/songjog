@@ -43,6 +43,9 @@ enum WorkspaceModule {
 
   /// Medicine store with stock movements and low-stock warnings.
   medicineStore,
+
+  /// Staff, their attendance and pay. Every kind of workspace has staff.
+  staff,
 }
 
 /// The kind of person an institution keeps records for.
@@ -83,6 +86,7 @@ class WorkspaceProfileRegistry {
     modules: [
       WorkspaceModule.sales,
       WorkspaceModule.expenses,
+      WorkspaceModule.staff,
       WorkspaceModule.purchases,
       WorkspaceModule.customers,
       WorkspaceModule.products,
@@ -95,6 +99,7 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.sales,
       WorkspaceModule.serviceSales,
       WorkspaceModule.expenses,
+      WorkspaceModule.staff,
       WorkspaceModule.purchases,
       WorkspaceModule.customers,
       WorkspaceModule.products,
@@ -116,6 +121,7 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.certificates,
       WorkspaceModule.onlineCourses,
       WorkspaceModule.expenses,
+      WorkspaceModule.staff,
     ],
   );
 
@@ -130,6 +136,7 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.collections,
       WorkspaceModule.notices,
       WorkspaceModule.expenses,
+      WorkspaceModule.staff,
     ],
   );
 
@@ -144,6 +151,7 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.notices,
       WorkspaceModule.certificates,
       WorkspaceModule.expenses,
+      WorkspaceModule.staff,
     ],
   );
 
@@ -197,6 +205,7 @@ class WorkspaceProfileRegistry {
     WorkspaceModule.prescriptions,
     WorkspaceModule.medicineStore,
     WorkspaceModule.onlineCourses,
+    WorkspaceModule.staff,
   ];
 
   /// A dashboard built from the modules the owner picked.

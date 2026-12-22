@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../reports/accounts_report_screen.dart';
+import '../staff/staff_screens.dart';
 import '../academic/certificate_screens.dart';
 import '../academic/exam_screens.dart';
 import '../academic/notice_board_screen.dart';
@@ -405,6 +406,12 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
+      if (w.has(WorkspaceModule.staff))
+        ActionTile(
+          icon: Icons.engineering_outlined,
+          label: t('staff'),
+          onTap: () => _open(StaffListScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.expenses) ||
           w.has(WorkspaceModule.collections) ||
           w.has(WorkspaceModule.sales))
