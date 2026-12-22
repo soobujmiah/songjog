@@ -11,6 +11,8 @@ Map<String, dynamic> summarizeTransactions(
   var sales = 0;
   var expenses = 0;
   var receivables = 0;
+  var purchases = 0;
+  var payables = 0;
   var grossProfit = 0;
   var completeCosts = true;
   for (final transaction in transactions) {
@@ -34,6 +36,14 @@ Map<String, dynamic> summarizeTransactions(
       }
     } else if (transaction.type == TransactionType.expense) {
       expenses += transaction.totalMinor;
+    } else if (transaction.type == TransactionType.purchase) {
+      purchases += transaction.totalMinor;
+      // Unpaid stock purchases are money this business owes its suppliers.
+      // Kept separate from receivables so the two are never netted.
+      if (transaction.paymentStatus == PaymentStatus.unpaid ||
+          transaction.paymentStatus == PaymentStatus.partial) {
+        payables += transaction.dueMinor;
+      }
     }
   }
   return {
@@ -41,5 +51,7 @@ Map<String, dynamic> summarizeTransactions(
     'expenses': expenses,
     'grossProfit': completeCosts ? grossProfit : null,
     'outstandingDues': receivables,
+    'purchases': purchases,
+    'payables': payables,
   };
 }

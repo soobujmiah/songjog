@@ -82,6 +82,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       final summary = await widget.services.repository.getFinancialSummary(from: todayStart);
       final allTimeSummary = await widget.services.repository.getFinancialSummary();
       summary['outstandingDues'] = allTimeSummary['outstandingDues'];
+      summary['payables'] = allTimeSummary['payables'];
       if (mounted) {
         setState(() {
           _profile = profile;
@@ -236,6 +237,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
     final expenses = _summary['expenses'] ?? 0;
     final int? profit = _summary['grossProfit'] as int?;
     final dues = _summary['outstandingDues'] ?? 0;
+    final payables = (_summary['payables'] as int?) ?? 0;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -290,6 +292,20 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                     Text(
                       dues > 0 ? money(dues) : t('no_financial_data'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(color: dues > 0 ? Colors.orange : null),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t('dashboard_payables'), style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    Text(
+                      payables > 0 ? money(payables) : t('no_financial_data'),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ],
                 ),

@@ -15,6 +15,7 @@ import 'attendance_screen.dart';
 import 'group_list_screen.dart';
 import 'people_list_screen.dart';
 import 'person_detail_screen.dart';
+import 'program_list_screen.dart';
 
 /// Dashboard for schools, coaching and training centres, healthcare
 /// institutions, associations and nonprofits. What it shows comes from the
@@ -278,6 +279,12 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           icon: Icons.badge_outlined,
           label: t('people_${_kind.name}'),
           onTap: () => _open(PeopleListScreen(services: widget.services, workspace: w, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.programs))
+        ActionTile(
+          icon: Icons.menu_book_outlined,
+          label: t('programs'),
+          onTap: () => _open(ProgramListScreen(services: widget.services, workspace: w, locale: _locale)),
         ),
       if (w.has(WorkspaceModule.attendance))
         ActionTile(

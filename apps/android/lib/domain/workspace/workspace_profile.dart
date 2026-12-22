@@ -19,6 +19,9 @@ enum WorkspaceModule {
   attendance,
   collections,
   appointments,
+
+  /// Fee-based courses with fee schedules (training and medical institutes).
+  programs,
 }
 
 /// The kind of person an institution keeps records for.
@@ -82,6 +85,7 @@ class WorkspaceProfileRegistry {
     personKind: PersonKind.student,
     modules: [
       WorkspaceModule.people,
+      WorkspaceModule.programs,
       WorkspaceModule.groups,
       WorkspaceModule.attendance,
       WorkspaceModule.collections,

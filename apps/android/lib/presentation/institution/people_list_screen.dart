@@ -17,6 +17,8 @@ class PeopleListScreen extends StatefulWidget {
     this.locale = AppLocale.bangla,
     this.pickMode = false,
     this.groupId,
+    this.programId,
+    this.title,
   });
 
   final AppServices services;
@@ -24,6 +26,12 @@ class PeopleListScreen extends StatefulWidget {
   final AppLocale locale;
   final bool pickMode;
   final String? groupId;
+
+  /// Lists only people admitted to this program.
+  final String? programId;
+
+  /// Overrides the default title (for example a program's name).
+  final String? title;
 
   @override
   State<PeopleListScreen> createState() => _PeopleListScreenState();
@@ -60,7 +68,11 @@ class _PeopleListScreenState extends State<PeopleListScreen> {
     });
     try {
       final repo = widget.services.institution;
-      final people = await repo.getPeople(includeArchived: _showArchived, groupId: widget.groupId);
+      final people = await repo.getPeople(
+        includeArchived: _showArchived,
+        groupId: widget.groupId,
+        programId: widget.programId,
+      );
       final groups = await repo.getGroups();
       if (!mounted) return;
       setState(() {
@@ -129,7 +141,7 @@ class _PeopleListScreenState extends State<PeopleListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.pickMode ? t('choose_${_kind.name}') : t('people_${_kind.name}');
+    final title = widget.pickMode ? t('choose_${_kind.name}') : (widget.title ?? t('people_${_kind.name}'));
     return Scaffold(
       appBar: AppBar(
         title: Text(title),

@@ -8,12 +8,27 @@ import '../../domain/models/institution_records.dart';
 /// append-only so balances always have an audit trail.
 abstract interface class InstitutionRepository {
   Future<void> savePerson(Person person);
-  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId});
+  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId, String? programId});
   Future<Person?> getPerson(String id);
   Future<void> setPersonActive(String id, bool active);
 
   Future<void> saveGroup(PersonGroup group);
   Future<List<PersonGroup>> getGroups();
+
+  Future<void> saveProgram(Program program);
+  Future<List<Program>> getPrograms({bool includeInactive = false});
+
+  /// Admits [personId] to [program]: records the program on the person and
+  /// adds the program's fee schedule as dated charges, in one step.
+  ///
+  /// [describe] words each charge in the active UI language (charges are
+  /// stored as written, so the purpose must already be localized).
+  Future<void> admitToProgram(
+    String personId,
+    Program program,
+    DateTime admittedOn, {
+    required String Function(FeeInstallment item, int count) describe,
+  });
 
   /// Records attendance for one day. Marking the same person again on the
   /// same day replaces that day's status (a correction), other days untouched.
@@ -52,11 +67,14 @@ InstitutionSummary _summarize({
   required List<Collection> collections,
   required Map<String, AttendanceStatus> attendance,
   required List<Appointment> appointmentsToday,
+  required DateTime now,
   DateTime? from,
   DateTime? to,
 }) {
   final balances = <String, int>{};
   for (final charge in charges) {
+    // Scheduled future installments are not yet outstanding.
+    if (charge.dueAt != null && charge.dueAt!.isAfter(now)) continue;
     balances[charge.personId] = (balances[charge.personId] ?? 0) + charge.amountMinor;
   }
   for (final collection in collections) {
@@ -87,6 +105,7 @@ InstitutionSummary _summarize({
 class InMemoryInstitutionRepository implements InstitutionRepository {
   final Map<String, Person> _people = {};
   final Map<String, PersonGroup> _groups = {};
+  final Map<String, Program> _programs = {};
   final Map<String, Map<String, AttendanceStatus>> _attendance = {};
   final List<Charge> _charges = [];
   final List<Collection> _collections = [];
@@ -98,10 +117,11 @@ class InMemoryInstitutionRepository implements InstitutionRepository {
   Future<void> savePerson(Person person) async => _people[person.id] = person;
 
   @override
-  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId}) async {
+  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId, String? programId}) async {
     final list = _people.values
         .where((p) => includeArchived || p.active)
         .where((p) => groupId == null || p.groupId == groupId)
+        .where((p) => programId == null || p.programId == programId)
         .toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
@@ -122,6 +142,32 @@ class InMemoryInstitutionRepository implements InstitutionRepository {
   @override
   Future<List<PersonGroup>> getGroups() async => _groups.values.toList()
     ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  @override
+  Future<void> saveProgram(Program program) async => _programs[program.id] = program;
+
+  @override
+  Future<List<Program>> getPrograms({bool includeInactive = false}) async => _programs.values
+      .where((p) => includeInactive || p.active)
+      .toList()
+    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  @override
+  Future<void> admitToProgram(
+    String personId,
+    Program program,
+    DateTime admittedOn, {
+    required String Function(FeeInstallment item, int count) describe,
+  }) async {
+    final person = _people[personId];
+    if (person == null) throw StateError('Unknown person $personId');
+    final charges = _scheduleCharges(personId, program, admittedOn, describe);
+    for (final charge in charges) {
+      if (_charges.any((c) => c.id == charge.id)) throw StateError('Duplicate charge ${charge.id}');
+    }
+    _charges.addAll(charges);
+    _people[personId] = person.copyWith(programId: program.id);
+  }
 
   @override
   Future<void> saveAttendance(DateTime day, Map<String, AttendanceStatus> statuses) async {
@@ -186,10 +232,32 @@ class InMemoryInstitutionRepository implements InstitutionRepository {
       collections: _collections,
       attendance: await getAttendance(start),
       appointmentsToday: await getAppointments(from: start, to: end),
+      now: day,
       from: from,
       to: to,
     );
   }
+}
+
+List<Charge> _scheduleCharges(
+  String personId,
+  Program program,
+  DateTime admittedOn,
+  String Function(FeeInstallment item, int count) describe,
+) {
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+  final count = program.installments < 1 ? 1 : program.installments;
+  return [
+    for (final item in feeSchedule(program, admittedOn))
+      Charge(
+        id: 'charge-$personId-${program.id}-${item.number}-$stamp',
+        personId: personId,
+        amountMinor: item.amountMinor,
+        purpose: describe(item, count),
+        createdAt: admittedOn,
+        dueAt: item.dueAt,
+      ),
+  ];
 }
 
 /// SQLite implementation sharing the app database (schema v4 tables are
@@ -209,6 +277,18 @@ class SqliteInstitutionRepository implements InstitutionRepository {
         identifier: row['identifier'] as String?,
         note: row['note'] as String?,
         active: (row['active']! as int) == 1,
+        programId: row['program_id'] as String?,
+      );
+
+  static Program _program(Map<String, Object?> row) => Program(
+        id: row['id']! as String,
+        name: row['name']! as String,
+        durationMonths: row['duration_months']! as int,
+        courseFeeMinor: row['course_fee_minor']! as int,
+        installments: row['installments']! as int,
+        admissionFeeMinor: row['admission_fee_minor']! as int,
+        note: row['note'] as String?,
+        active: (row['active']! as int) == 1,
       );
 
   static Charge _charge(Map<String, Object?> row) => Charge(
@@ -217,6 +297,7 @@ class SqliteInstitutionRepository implements InstitutionRepository {
         amountMinor: row['amount_minor']! as int,
         purpose: row['purpose']! as String,
         createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
+        dueAt: row['due_at'] == null ? null : DateTime.fromMillisecondsSinceEpoch(row['due_at']! as int),
       );
 
   static Collection _collection(Map<String, Object?> row) => Collection(
@@ -264,19 +345,24 @@ class SqliteInstitutionRepository implements InstitutionRepository {
         'identifier': person.identifier,
         'note': person.note,
         'active': person.active ? 1 : 0,
+        'program_id': person.programId,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
   @override
-  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId}) async {
+  Future<List<Person>> getPeople({bool includeArchived = false, String? groupId, String? programId}) async {
     final clauses = <String>[];
     final args = <Object?>[];
     if (!includeArchived) clauses.add('active = 1');
     if (groupId != null) {
       clauses.add('group_id = ?');
       args.add(groupId);
+    }
+    if (programId != null) {
+      clauses.add('program_id = ?');
+      args.add(programId);
     }
     final rows = await _db.query(
       'inst_people',
@@ -320,6 +406,65 @@ class SqliteInstitutionRepository implements InstitutionRepository {
   }
 
   @override
+  Future<void> saveProgram(Program program) async {
+    await _db.insert(
+      'inst_programs',
+      {
+        'id': program.id,
+        'name': program.name,
+        'duration_months': program.durationMonths,
+        'course_fee_minor': program.courseFeeMinor,
+        'installments': program.installments,
+        'admission_fee_minor': program.admissionFeeMinor,
+        'note': program.note,
+        'active': program.active ? 1 : 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<List<Program>> getPrograms({bool includeInactive = false}) async {
+    final rows = await _db.query(
+      'inst_programs',
+      where: includeInactive ? null : 'active = 1',
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(_program).toList();
+  }
+
+  @override
+  Future<void> admitToProgram(
+    String personId,
+    Program program,
+    DateTime admittedOn, {
+    required String Function(FeeInstallment item, int count) describe,
+  }) async {
+    final charges = _scheduleCharges(personId, program, admittedOn, describe);
+    await _db.transaction((txn) async {
+      final updated = await txn.update(
+        'inst_people',
+        {'program_id': program.id},
+        where: 'id = ?',
+        whereArgs: [personId],
+      );
+      if (updated != 1) throw StateError('Unknown person $personId');
+      for (final charge in charges) {
+        await txn.insert('inst_charges', _chargeRow(charge));
+      }
+    });
+  }
+
+  static Map<String, Object?> _chargeRow(Charge charge) => {
+        'id': charge.id,
+        'person_id': charge.personId,
+        'amount_minor': charge.amountMinor,
+        'purpose': charge.purpose,
+        'created_at': charge.createdAt.millisecondsSinceEpoch,
+        'due_at': charge.dueAt?.millisecondsSinceEpoch,
+      };
+
+  @override
   Future<void> saveAttendance(DateTime day, Map<String, AttendanceStatus> statuses) async {
     final dayMillis = dayOf(day).millisecondsSinceEpoch;
     await _db.transaction((txn) async {
@@ -354,13 +499,7 @@ class SqliteInstitutionRepository implements InstitutionRepository {
   @override
   Future<void> addCharge(Charge charge) async {
     // Plain insert: a duplicate id fails instead of overwriting history.
-    await _db.insert('inst_charges', {
-      'id': charge.id,
-      'person_id': charge.personId,
-      'amount_minor': charge.amountMinor,
-      'purpose': charge.purpose,
-      'created_at': charge.createdAt.millisecondsSinceEpoch,
-    });
+    await _db.insert('inst_charges', _chargeRow(charge));
   }
 
   @override
@@ -437,6 +576,7 @@ class SqliteInstitutionRepository implements InstitutionRepository {
       collections: collections,
       attendance: await getAttendance(start),
       appointmentsToday: await getAppointments(from: start, to: end),
+      now: day,
       from: from,
       to: to,
     );

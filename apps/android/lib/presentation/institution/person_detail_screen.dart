@@ -7,6 +7,7 @@ import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import 'appointment_list_screen.dart';
+import 'program_list_screen.dart';
 
 /// One person's profile and account: what was charged, what was collected,
 /// and the balance. Entries are append-only; a mistake is fixed with a
@@ -46,6 +47,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   Person? _person;
   PersonLedger? _ledger;
   String? _groupName;
+  Program? _program;
   bool _loading = true;
   bool _failed = false;
   bool _autoOpened = false;
@@ -76,11 +78,18 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           if (g.id == person!.groupId) groupName = g.name;
         }
       }
+      Program? program;
+      if (person?.programId != null) {
+        for (final p in await repo.getPrograms(includeInactive: true)) {
+          if (p.id == person!.programId) program = p;
+        }
+      }
       if (!mounted) return;
       setState(() {
         _person = person;
         _ledger = ledger;
         _groupName = groupName;
+        _program = program;
         _loading = false;
       });
       if (widget.startWithCollection && !_autoOpened && person != null && person.active) {
@@ -143,6 +152,57 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     }
   }
 
+  Future<void> _admit() async {
+    final program = await Navigator.of(context).push<Program>(
+      MaterialPageRoute<Program>(
+        builder: (_) => ProgramListScreen(
+          services: widget.services,
+          workspace: widget.workspace,
+          locale: widget.locale,
+          pickMode: true,
+        ),
+      ),
+    );
+    if (program == null || !mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('admit_confirm_title').replaceFirst('{program}', program.name)),
+        content: Text(t('admit_confirm_message')
+            .replaceFirst('{total}', formatMoney(program.totalFeeMinor, widget.locale))
+            .replaceFirst('{count}', formatCount(program.installments, widget.locale))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('admit'))),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.services.institution.admitToProgram(
+        widget.personId,
+        program,
+        DateTime.now(),
+        describe: (item, count) => item.number == 0
+            ? '${program.name} · ${t('admission_fee')}'
+            : '${program.name} · ${t('installment_of').replaceFirst('{n}', formatCount(item.number, widget.locale)).replaceFirst('{count}', formatCount(count, widget.locale))}',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('admitted'))));
+      await _load();
+    } catch (_) {
+      widget.services.diagnostics.record(
+        level: 'error',
+        category: 'database',
+        operation: 'program_admit',
+        message: 'Program admission could not be saved',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('save_failed'))));
+      }
+    }
+  }
+
   Future<void> _toggleArchive() async {
     final person = _person;
     if (person == null) return;
@@ -195,6 +255,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     final text = Theme.of(context).textTheme;
     final info = <(String, String)>[
       if (person.identifier != null) (t('identifier_${_kind.name}'), person.identifier!),
+      if (_program != null) (t('program'), _program!.name),
       if (_groupName != null) (t('group_${_kind.name}'), _groupName!),
       if (person.phone != null) (t('phone'), person.phone!),
       if (person.guardianName != null) (t('guardian_${_kind.name}'), person.guardianName!),
@@ -203,11 +264,13 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     ];
     final rows = <_LedgerRow>[
       for (final c in ledger.charges)
-        _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: false),
+        _LedgerRow(at: c.dueAt ?? c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: false),
       for (final c in ledger.collections)
         _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: true),
     ]..sort((a, b) => b.at.compareTo(a.at));
-    final balance = ledger.balanceMinor;
+    final now = DateTime.now();
+    final balance = ledger.dueNowMinor(now);
+    final upcoming = ledger.upcomingMinor(now);
 
     return ListView(
       padding: const EdgeInsets.all(Space.md),
@@ -254,6 +317,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               label: t('total_collected'),
               value: formatMoney(ledger.collectedMinor, widget.locale),
             ),
+            if (upcoming > 0)
+              StatTile(
+                icon: Icons.event_repeat_outlined,
+                label: t('upcoming_installments'),
+                value: formatMoney(upcoming, widget.locale),
+              ),
           ]),
           if (person.active) ...[
             const SizedBox(height: Space.md),
@@ -279,6 +348,15 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               ],
             ),
           ],
+        ],
+        if (widget.workspace.has(WorkspaceModule.programs) && person.active && _program == null) ...[
+          const SizedBox(height: Space.sm),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+            onPressed: _admit,
+            icon: const Icon(Icons.how_to_reg_outlined),
+            label: Text(t('admit_to_program')),
+          ),
         ],
         if (widget.workspace.has(WorkspaceModule.appointments) && person.active) ...[
           const SizedBox(height: Space.sm),

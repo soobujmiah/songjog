@@ -68,6 +68,36 @@ void _contract(String label, Future<(InstitutionRepository, Future<void> Functio
       expect((await repo.getLedger('a')).collectedMinor, 100);
     });
 
+    test('admitting to a program schedules its fees; only due installments count', () async {
+      const program = Program(
+        id: 'cp',
+        name: 'Community Paramedic',
+        durationMonths: 24,
+        courseFeeMinor: 2400000,
+        installments: 24,
+        admissionFeeMinor: 500000,
+      );
+      await repo.saveProgram(program);
+      await repo.savePerson(_person('a', 'Rahim'));
+      await repo.admitToProgram('a', program, DateTime(2026, 1, 15),
+          describe: (item, count) => item.number == 0 ? 'Admission' : 'Installment ${item.number}/$count');
+
+      expect((await repo.getPerson('a'))!.programId, 'cp');
+      expect((await repo.getPeople(programId: 'cp')).single.id, 'a');
+      expect((await repo.getPrograms()).single.name, 'Community Paramedic');
+
+      final ledger = await repo.getLedger('a');
+      expect(ledger.charges, hasLength(25));
+      expect(ledger.chargedMinor, 2900000);
+      // On 2026-03-20: admission + Jan, Feb, Mar installments are due.
+      final now = DateTime(2026, 3, 20);
+      expect(ledger.dueNowMinor(now), 500000 + 3 * 100000);
+      expect(ledger.upcomingMinor(now), 21 * 100000);
+
+      final summary = await repo.getSummary(day: now);
+      expect(summary.outstandingMinor, 800000);
+    });
+
     test('summary reports people, attendance, collections, dues and appointments', () async {
       final today = DateTime(2026, 12, 22, 11);
       await repo.saveGroup(const PersonGroup(id: 'g1', name: 'Batch A'));

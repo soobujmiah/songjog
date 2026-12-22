@@ -133,7 +133,8 @@ class SqliteStore implements LocalStore {
         group_id TEXT,
         identifier TEXT,
         note TEXT,
-        active INTEGER NOT NULL DEFAULT 1
+        active INTEGER NOT NULL DEFAULT 1,
+        program_id TEXT
       )
     ''');
     await db.execute('''
@@ -151,7 +152,8 @@ class SqliteStore implements LocalStore {
         person_id TEXT NOT NULL,
         amount_minor INTEGER NOT NULL,
         purpose TEXT NOT NULL,
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        due_at INTEGER
       )
     ''');
     await db.execute('''
@@ -173,7 +175,20 @@ class SqliteStore implements LocalStore {
         note TEXT
       )
     ''');
+    await db.execute('''
+      CREATE TABLE inst_programs (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        duration_months INTEGER NOT NULL,
+        course_fee_minor INTEGER NOT NULL,
+        installments INTEGER NOT NULL,
+        admission_fee_minor INTEGER NOT NULL DEFAULT 0,
+        note TEXT,
+        active INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
     await db.execute('CREATE INDEX idx_inst_people_group ON inst_people(group_id)');
+    await db.execute('CREATE INDEX idx_inst_people_program ON inst_people(program_id)');
     await db.execute('CREATE INDEX idx_inst_attendance_day ON inst_attendance(day)');
     await db.execute('CREATE INDEX idx_inst_charges_person ON inst_charges(person_id)');
     await db.execute('CREATE INDEX idx_inst_collections_person ON inst_collections(person_id)');

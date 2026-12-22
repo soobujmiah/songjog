@@ -17,6 +17,7 @@ class Person {
     this.identifier,
     this.note,
     this.active = true,
+    this.programId,
   });
 
   final String id;
@@ -35,7 +36,10 @@ class Person {
   /// Archived people stay in history but leave everyday lists.
   final bool active;
 
-  Person copyWith({bool? active, String? groupId}) => Person(
+  /// The fee-based course or program the person is admitted to, if any.
+  final String? programId;
+
+  Person copyWith({bool? active, String? groupId, String? programId}) => Person(
         id: id,
         name: name,
         createdAt: createdAt,
@@ -45,6 +49,7 @@ class Person {
         identifier: identifier,
         note: note,
         active: active ?? this.active,
+        programId: programId ?? this.programId,
       );
 }
 
@@ -81,10 +86,15 @@ class Charge {
     required this.amountMinor,
     required this.purpose,
     required this.createdAt,
+    this.dueAt,
   });
 
   final String id;
   final String personId;
+
+  /// When the amount falls due; null means due immediately. Future
+  /// installments are scheduled but not yet counted as outstanding.
+  final DateTime? dueAt;
 
   /// Positive adds to what is owed; negative is a waiver or correction.
   final int amountMinor;
@@ -153,6 +163,87 @@ class PersonLedger {
 
   /// Positive: still owed. Negative: paid in advance.
   int get balanceMinor => chargedMinor - collectedMinor;
+
+  /// Charged amounts already due at [now] (scheduled installments excluded).
+  int dueChargedMinor(DateTime now) => charges
+      .where((c) => c.dueAt == null || !c.dueAt!.isAfter(now))
+      .fold(0, (sum, c) => sum + c.amountMinor);
+
+  /// What is owed right now; negative means paid ahead.
+  int dueNowMinor(DateTime now) => dueChargedMinor(now) - collectedMinor;
+
+  /// Installments scheduled after [now].
+  int upcomingMinor(DateTime now) => chargedMinor - dueChargedMinor(now);
+}
+
+/// A fee-based course or program run by the institution, for example a
+/// two-year Community Paramedic course. Admission creates the fee schedule.
+class Program {
+  const Program({
+    required this.id,
+    required this.name,
+    required this.durationMonths,
+    required this.courseFeeMinor,
+    required this.installments,
+    this.admissionFeeMinor = 0,
+    this.note,
+    this.active = true,
+  });
+
+  final String id;
+  final String name;
+  final int durationMonths;
+
+  /// Total tuition for the whole program, split into [installments].
+  final int courseFeeMinor;
+  final int installments;
+
+  /// One-time admission fee charged on admission day.
+  final int admissionFeeMinor;
+  final String? note;
+  final bool active;
+
+  int get totalFeeMinor => courseFeeMinor + admissionFeeMinor;
+}
+
+/// One scheduled amount in a program's fee plan.
+class FeeInstallment {
+  const FeeInstallment({required this.number, required this.amountMinor, required this.dueAt});
+
+  /// 0 for the admission fee, then 1..n.
+  final int number;
+  final int amountMinor;
+  final DateTime dueAt;
+}
+
+/// Splits a program's fees into a schedule starting on [admittedOn]:
+/// the admission fee that day, then equal installments spread across the
+/// program's months (the last one absorbs any remainder, so the total is
+/// exact to the poisha).
+List<FeeInstallment> feeSchedule(Program program, DateTime admittedOn) {
+  final start = DateTime(admittedOn.year, admittedOn.month, admittedOn.day);
+  final schedule = <FeeInstallment>[];
+  if (program.admissionFeeMinor > 0) {
+    schedule.add(FeeInstallment(number: 0, amountMinor: program.admissionFeeMinor, dueAt: start));
+  }
+  final count = program.installments < 1 ? 1 : program.installments;
+  if (program.courseFeeMinor > 0) {
+    final base = program.courseFeeMinor ~/ count;
+    final remainder = program.courseFeeMinor - base * count;
+    final months = program.durationMonths < 1 ? 1 : program.durationMonths;
+    final step = months ~/ count < 1 ? 1 : months ~/ count;
+    for (var i = 0; i < count; i++) {
+      final month = start.month + i * step;
+      final due = DateTime(start.year, month, 1);
+      final lastDay = DateTime(due.year, due.month + 1, 0).day;
+      schedule.add(FeeInstallment(
+        number: i + 1,
+        amountMinor: base + (i == count - 1 ? remainder : 0),
+        dueAt: DateTime(due.year, due.month, start.day > lastDay ? lastDay : start.day),
+      ));
+    }
+  }
+  return schedule;
 }
 
 class InstitutionSummary {

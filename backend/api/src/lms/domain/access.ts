@@ -33,10 +33,7 @@ export function canReadLesson(
 }
 
 export type EnrollDecision =
-  | 'enroll'
-  | 'already_enrolled'
-  | 'not_found'
-  | 'payment_required';
+  'enroll' | 'already_enrolled' | 'not_found' | 'payment_required';
 
 /**
  * Free published courses enroll immediately. Paid courses need a verified
