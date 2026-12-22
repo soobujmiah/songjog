@@ -75,6 +75,9 @@ Work toward the owner's single-product directive (Sobkichu consolidation, type-b
 | Fixed signing key for CI builds (owner's keystore in GitHub secrets) | TESTED | `b39856b`; dispatch run 51161275910: APK signed with SHA-1 58:23:94:…:7D:7D, matching the owner's Android OAuth client. |
 | Seller NID review by platform admins (manual, owner's choice) | TESTED | `7204490`, `a8cde07`; migration 006, admins from `PLATFORM_ADMIN_USER_IDS`; unit + PostgreSQL integration tests green in Backend API CI run 51168104564. No admin screen in the app yet. |
 | LMS lesson file links; YouTube lessons play in the app with Songjog controls | TESTED | `c17bba0` (migration 007, run 51168104564), `a731f99` (Flutter CI run 51166197222). Files live on Google Drive for now (owner's choice). |
+| Order lists and status changes after checkout (customer and merchant) | TESTED | `f9febc2`, `643f8fb`; pure transition rules + PostgreSQL lifecycle test in Backend API CI run 51172015248. No app screen yet. |
+| One accounts engine and report for every workspace (expense heads; month, quarter, half year, year, July–June fiscal year) | TESTED | `e024ff2`–`2e66aaf`; Flutter CI run 51176608136. SQLite v8. |
+| Staff, attendance and pay for every workspace (pay recorded as salary expenses) | TESTED | `3efec14`, `b5fbc15`; Flutter CI run 51176608136. SQLite v9. Staff sign-in and role permissions are not built yet. |
 | Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
 
 Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.
