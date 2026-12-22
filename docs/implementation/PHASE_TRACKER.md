@@ -70,8 +70,8 @@ Work toward the owner's single-product directive (Sobkichu consolidation, type-b
 | App: phone OTP and Google sign-in, account, LMS screens, organizations, join and approvals | TESTED | `56c2309`–`4c136db`; analyze + widget tests green in run 51142385046. Google button hidden unless built with `SONGJOG_GOOGLE_SERVER_CLIENT_ID` and `SONGJOG_API_BASE_URL`. |
 | School: notices, class routine, exams with GPA/merit, marksheets, certificates | TESTED | `42a418f`; analyze + tests green in run 51143773078. SQLite v5. |
 | Clinic: prescriptions, medicine store, dispensing billed to the patient | TESTED | `8aa3422`; analyze + tests green in run 51145586372. SQLite v6. |
-| Shop: quick sale (POS), receipts, product stock | IMPLEMENTED | `64de6f6`, `6446204`, `38d2bb6`; CI result pending at time of writing. SQLite v7. |
-| "Other": owner-picked modules for the dashboard | IMPLEMENTED | `6446204`, `38d2bb6`; CI result pending at time of writing. |
+| Shop: quick sale (POS), receipts, product stock | TESTED | `64de6f6`–`911b0cb`; analyze + all widget/unit tests, debug APK and release-boundary checks green in run 51148495363. SQLite v7. |
+| "Other": owner-picked modules for the dashboard | TESTED | `6446204`–`911b0cb`; run 51148495363. |
 | Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
 
 Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.
