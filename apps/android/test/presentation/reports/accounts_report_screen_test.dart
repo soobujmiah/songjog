@@ -99,7 +99,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: AccountsReportScreen(services: services, locale: locale, now: now)));
       await tester.pumpAndSettle();
 
-      final money = locale == AppLocale.bangla ? '৳৬০০.০০' : 'BDT 600.00';
+      final money = locale == AppLocale.bangla ? '৳৬০০' : 'BDT 600';
       expect(find.text('${t('month_11')} ${locale == AppLocale.bangla ? '২০২৬' : '2026'}'), findsOneWidget);
       // Income 1,200 (sale + fee) less expenses 1,800 is a loss of 600.
       expect(find.text(t('report_loss')), findsOneWidget);
@@ -111,13 +111,13 @@ void main() {
       await tester.tap(find.byTooltip(t('report_previous')));
       await tester.pumpAndSettle();
       expect(find.text(t('report_profit')), findsOneWidget);
-      expect(find.text(locale == AppLocale.bangla ? '৳৭০০.০০' : 'BDT 700.00'), findsWidgets);
+      expect(find.text(locale == AppLocale.bangla ? '৳৭০০' : 'BDT 700'), findsWidgets);
 
       await tester.tap(find.text(t('report_period_quarter')));
       await tester.pumpAndSettle();
       // October to December: income 1,900 less expenses 1,800.
       expect(find.text(t('report_profit')), findsOneWidget);
-      expect(find.text(locale == AppLocale.bangla ? '৳১০০.০০' : 'BDT 100.00'), findsOneWidget);
+      expect(find.text(locale == AppLocale.bangla ? '৳১০০' : 'BDT 100'), findsOneWidget);
     });
   }
 

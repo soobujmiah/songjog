@@ -248,7 +248,11 @@ void main() {
       await tester.enterText(find.byType(TextField).at(2), '125.50');
       await tester.pumpAndSettle();
       final save = find.text(AppText.get(language, 'save_expense'));
-      await tester.ensureVisible(save);
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
