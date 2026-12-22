@@ -57,4 +57,15 @@ export interface CatalogPort {
    * as requested.
    */
   resolveCartLines(lines: readonly RequestedCartLine[]): Promise<ResolvedCartLine[]>;
+
+  /**
+   * Display titles for listings an order refers to. Unknown ids are left
+   * out (a listing removed after the order still shows by its snapshot).
+   */
+  listingTitles(ids: readonly string[]): Promise<Map<string, ListingTitle>>;
+}
+
+export interface ListingTitle {
+  readonly titleBn: string;
+  readonly titleEn: string | null;
 }

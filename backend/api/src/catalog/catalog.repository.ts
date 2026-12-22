@@ -161,6 +161,22 @@ export class CatalogRepository {
    * One query for the whole cart rather than N queries -- a 50-line cart on
    * a metered 3G connection should not cost 50 round trips to the database.
    */
+  async findTitles(
+    ids: readonly string[],
+  ): Promise<Array<{ id: string; title_bn: string; title_en: string | null }>> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const result = await this.pool.query<{
+      id: string;
+      title_bn: string;
+      title_en: string | null;
+    }>(`SELECT id, title_bn, title_en FROM listing WHERE id = ANY($1::uuid[])`, [
+      ids as string[],
+    ]);
+    return result.rows;
+  }
+
   async findByIds(ids: readonly string[]): Promise<ListingRow[]> {
     if (ids.length === 0) {
       return [];

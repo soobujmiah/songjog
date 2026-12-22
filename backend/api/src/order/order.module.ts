@@ -20,6 +20,7 @@ import { ORDER_PORT } from '../common/ports/order.port';
 
 import { OrderAdapter } from './order.adapter';
 import { OrderController } from './order.controller';
+import { OrderLifecycleService } from './order-lifecycle.service';
 import { OrderRepository } from './order.repository';
 import { OrderService } from './order.service';
 
@@ -28,6 +29,7 @@ import { OrderService } from './order.service';
   controllers: [OrderController],
   providers: [
     OrderService,
+    OrderLifecycleService,
     OrderRepository,
     OrderAdapter,
     { provide: ORDER_PORT, useExisting: OrderAdapter },

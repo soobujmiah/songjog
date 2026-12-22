@@ -124,6 +124,7 @@ function harness(
         ...resolved[index],
         quantity: line.quantity,
       })),
+    listingTitles: async () => new Map(),
   };
 
   const locations: LocationPort = {

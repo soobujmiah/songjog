@@ -65,6 +65,76 @@ export interface PendingTransaction {
   readonly isAdvance: boolean;
 }
 
+
+export interface OrderSummaryRow {
+  readonly id: string;
+  readonly customerUserId: string;
+  readonly merchantRoleId: string;
+  readonly status: OrderStatus;
+  readonly paymentMethod: string;
+  readonly totalBdt: string;
+  readonly advanceAmountBdt: string;
+  readonly advancePaidAt: Date | null;
+  readonly deliveryDeadlineAt: Date | null;
+  readonly createdAt: Date;
+  readonly items: ReadonlyArray<{
+    readonly listingId: string;
+    readonly quantity: number;
+    readonly unitPriceBdt: string;
+  }>;
+}
+
+export interface LockedOrder {
+  readonly id: string;
+  readonly customerUserId: string;
+  readonly merchantRoleId: string;
+  readonly status: OrderStatus;
+  readonly paymentMethod: string;
+  readonly advancePaidAt: Date | null;
+}
+
+interface SummaryDbRow {
+  id: string;
+  customer_user_id: string;
+  merchant_role_id: string;
+  status: OrderStatus;
+  payment_method: string;
+  total_bdt: string;
+  advance_amount_bdt: string;
+  advance_paid_at: Date | null;
+  delivery_deadline_at: Date | null;
+  created_at: Date;
+  items: Array<{ listingId: string; quantity: number; unitPriceBdt: string }> | null;
+}
+
+const SUMMARY_SELECT = `
+  SELECT o.id, o.customer_user_id, o.merchant_role_id, o.status, o.payment_method,
+         o.total_bdt::text AS total_bdt,
+         o.advance_amount_bdt::text AS advance_amount_bdt,
+         o.advance_paid_at, o.delivery_deadline_at, o.created_at,
+         (SELECT json_agg(json_build_object(
+                   'listingId', i.listing_id,
+                   'quantity', i.quantity,
+                   'unitPriceBdt', i.unit_price_bdt::text) ORDER BY i.id)
+            FROM order_item i WHERE i.order_id = o.id) AS items
+    FROM app_order o`;
+
+function toSummary(row: SummaryDbRow): OrderSummaryRow {
+  return {
+    id: row.id,
+    customerUserId: row.customer_user_id,
+    merchantRoleId: row.merchant_role_id,
+    status: row.status,
+    paymentMethod: row.payment_method,
+    totalBdt: row.total_bdt,
+    advanceAmountBdt: row.advance_amount_bdt,
+    advancePaidAt: row.advance_paid_at,
+    deliveryDeadlineAt: row.delivery_deadline_at,
+    createdAt: row.created_at,
+    items: row.items ?? [],
+  };
+}
+
 @Injectable()
 export class OrderRepository {
   async insertOrder(tx: TransactionContext, record: NewOrderRecord): Promise<string> {
@@ -174,5 +244,73 @@ export class OrderRepository {
         WHERE id = $1`,
       [orderId, advancePaidAt, deadlineAt],
     );
+  }
+
+  /** A customer's orders, newest first. */
+  async listForCustomer(
+    tx: TransactionContext,
+    customerUserId: string,
+    limit: number,
+  ): Promise<OrderSummaryRow[]> {
+    const rows = await tx.query<SummaryDbRow>(
+      `${SUMMARY_SELECT}
+        WHERE o.customer_user_id = $1
+        ORDER BY o.created_at DESC LIMIT $2`,
+      [customerUserId, limit],
+    );
+    return rows.map(toSummary);
+  }
+
+  /** A merchant role's orders, newest first. */
+  async listForMerchant(
+    tx: TransactionContext,
+    merchantRoleId: string,
+    limit: number,
+  ): Promise<OrderSummaryRow[]> {
+    const rows = await tx.query<SummaryDbRow>(
+      `${SUMMARY_SELECT}
+        WHERE o.merchant_role_id = $1
+        ORDER BY o.created_at DESC LIMIT $2`,
+      [merchantRoleId, limit],
+    );
+    return rows.map(toSummary);
+  }
+
+  async findSummary(
+    tx: TransactionContext,
+    orderId: string,
+  ): Promise<OrderSummaryRow | null> {
+    const rows = await tx.query<SummaryDbRow>(`${SUMMARY_SELECT} WHERE o.id = $1`, [
+      orderId,
+    ]);
+    return rows[0] ? toSummary(rows[0]) : null;
+  }
+
+  /** Locks the order row so two status changes cannot race. */
+  async lockOrder(tx: TransactionContext, orderId: string): Promise<LockedOrder | null> {
+    const rows = await tx.query<{
+      id: string;
+      customer_user_id: string;
+      merchant_role_id: string;
+      status: OrderStatus;
+      payment_method: string;
+      advance_paid_at: Date | null;
+    }>(
+      `SELECT id, customer_user_id, merchant_role_id, status, payment_method,
+              advance_paid_at
+         FROM app_order WHERE id = $1 FOR UPDATE`,
+      [orderId],
+    );
+    const row = rows[0];
+    return row
+      ? {
+          id: row.id,
+          customerUserId: row.customer_user_id,
+          merchantRoleId: row.merchant_role_id,
+          status: row.status,
+          paymentMethod: row.payment_method,
+          advancePaidAt: row.advance_paid_at,
+        }
+      : null;
   }
 }

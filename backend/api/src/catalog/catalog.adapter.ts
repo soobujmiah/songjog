@@ -11,6 +11,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { takaToPoisha } from '../common/money';
 import {
   CatalogPort,
+  ListingTitle,
   RequestedCartLine,
   ResolvedCartLine,
 } from '../common/ports/catalog.port';
@@ -62,5 +63,12 @@ export class CatalogAdapter implements CatalogPort {
         isActive: row.is_active,
       };
     });
+  }
+
+  async listingTitles(ids: readonly string[]): Promise<Map<string, ListingTitle>> {
+    const rows = await this.listings.findTitles(ids);
+    return new Map(
+      rows.map((row) => [row.id, { titleBn: row.title_bn, titleEn: row.title_en }]),
+    );
   }
 }
