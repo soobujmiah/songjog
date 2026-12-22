@@ -20,6 +20,14 @@ export interface ActiveRole {
   readonly kycVerified: boolean;
 }
 
+export interface AccountProfile {
+  readonly id: string;
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly displayName: string | null;
+  readonly language: 'bn' | 'en';
+}
+
 @Injectable()
 export class UserRepository {
   async findByPhone(tx: TransactionContext, phoneE164: string): Promise<UserRow | null> {
@@ -51,6 +59,56 @@ export class UserRepository {
     );
 
     return rows[0].id;
+  }
+
+  /**
+   * Find or create by Google subject id (never by e-mail: an e-mail can be
+   * reassigned, the subject cannot). Keeps e-mail and name current.
+   */
+  async findOrCreateByGoogle(
+    tx: TransactionContext,
+    googleSub: string,
+    email: string | null,
+    displayName: string | null,
+  ): Promise<string> {
+    const rows = await tx.query<{ id: string }>(
+      `INSERT INTO app_user (google_sub, email, display_name)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (google_sub) WHERE google_sub IS NOT NULL
+       DO UPDATE SET email = EXCLUDED.email,
+                     display_name = COALESCE(app_user.display_name, EXCLUDED.display_name),
+                     updated_at = now()
+       RETURNING id`,
+      [googleSub, email, displayName],
+    );
+
+    return rows[0].id;
+  }
+
+  async findProfile(
+    tx: TransactionContext,
+    userId: string,
+  ): Promise<AccountProfile | null> {
+    const rows = await tx.query<{
+      id: string;
+      phone_e164: string | null;
+      email: string | null;
+      display_name: string | null;
+      language_preference: 'bn' | 'en';
+    }>(
+      `SELECT id, phone_e164, email, display_name, language_preference
+         FROM app_user WHERE id = $1`,
+      [userId],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      phone: row.phone_e164,
+      email: row.email,
+      displayName: row.display_name,
+      language: row.language_preference,
+    };
   }
 
   /** Roles this user holds, for role switching. */

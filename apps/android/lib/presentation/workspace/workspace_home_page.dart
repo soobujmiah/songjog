@@ -5,6 +5,7 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
+import '../auth/account_screen.dart';
 import '../customer/customer_list_screen.dart';
 import '../expense/expense_entry_screen.dart';
 import '../product/product_list_screen.dart';
@@ -174,6 +175,15 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       appBar: AppBar(
         title: Text(_profile?.name ?? t('app_name')),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: t('account'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AccountScreen(services: widget.services, locale: _locale),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: t('settings'),

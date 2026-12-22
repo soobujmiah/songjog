@@ -42,4 +42,8 @@ export const RATE_LIMITS = {
   otpVerify: { limit: 10, windowSeconds: 15 * 60 },
   /** Per user. Generous: a real customer may legitimately order repeatedly. */
   orderCreate: { limit: 20, windowSeconds: 60 * 60 },
+  /** Per client address. Generous because carrier NAT puts many people behind one IP. */
+  googleSignIn: { limit: 60, windowSeconds: 15 * 60 },
+  /** Per user. Join codes are 8 characters; this caps guessing far below that space. */
+  orgJoin: { limit: 20, windowSeconds: 60 * 60 },
 } as const;

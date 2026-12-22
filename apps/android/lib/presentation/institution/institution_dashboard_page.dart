@@ -8,7 +8,9 @@ import '../../domain/models/transaction.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
+import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
+import '../lms/teaching_screen.dart';
 import '../settings/settings_screen.dart';
 import 'appointment_list_screen.dart';
 import 'attendance_screen.dart';
@@ -161,6 +163,11 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         title: Text(widget.profile.name),
         actions: [
           IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: t('account'),
+            onPressed: () => _open(AccountScreen(services: widget.services, locale: _locale)),
+          ),
+          IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: t('settings'),
             onPressed: () => _open(SettingsScreen(
@@ -306,6 +313,12 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.collections))
         ActionTile(icon: Icons.payments_outlined, label: t('collect_${_kind.name}'), onTap: _collect),
+      if (w.has(WorkspaceModule.onlineCourses))
+        ActionTile(
+          icon: Icons.cast_for_education_outlined,
+          label: t('online_courses'),
+          onTap: () => _open(TeachingScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
     ];

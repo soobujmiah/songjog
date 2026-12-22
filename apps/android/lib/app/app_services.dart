@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../application/auth/auth_service.dart';
 import '../application/onboarding/onboarding_service.dart';
 import '../data/export/app_diagnostic_report_source.dart';
 import '../data/export/local_export_file_adapter.dart';
@@ -15,6 +16,7 @@ import '../data/institution/institution_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
 import '../data/local/sqlite_store.dart';
+import '../data/remote/api_client.dart';
 import '../data/repositories/business_repository.dart';
 import '../domain/services/diagnostic_collector.dart';
 import '../domain/services/diagnostic_store.dart';
@@ -46,7 +48,12 @@ class AppServices {
     required this.appVersionLabel,
     AppLocale locale = AppLocale.bangla,
     InstitutionRepository? institution,
+    ApiClient? api,
+    AuthService? auth,
   })  : institution = institution ?? InMemoryInstitutionRepository(),
+        api = api ?? auth?.api ?? ApiClient.unconfigured(),
+        auth = auth ??
+            AuthService(api: api ?? ApiClient.unconfigured(), storage: MemorySessionStorage()),
         _locale = ValueNotifier(locale);
 
   /// Business data store; production startup requires durable SQLite.
@@ -58,6 +65,14 @@ class AppServices {
   /// charges, collections, appointments). Shares the SQLite database in
   /// production; tests default to memory.
   final InstitutionRepository institution;
+
+  /// Platform backend client. Unconfigured builds report that online
+  /// features are unavailable instead of failing silently.
+  final ApiClient api;
+
+  /// Optional online account (phone + one-time code). Local workspaces never
+  /// depend on it.
+  final AuthService auth;
   final OnboardingService onboarding;
   final DiagnosticCollector diagnostics;
 
@@ -201,6 +216,10 @@ class AppServices {
       );
     }
 
+    final api = ApiClient.fromEnvironment();
+    final auth = AuthService(api: api, storage: PreferencesSessionStorage());
+    await auth.restore();
+
     final reportSource = AppDiagnosticReportSource(
       collector: collector,
       appVersion: _versionPart(appVersionLabel),
@@ -230,6 +249,8 @@ class AppServices {
       institution: dataStore is SqliteStore
           ? SqliteInstitutionRepository(dataStore.database)
           : InMemoryInstitutionRepository(),
+      api: api,
+      auth: auth,
     );
   }
 

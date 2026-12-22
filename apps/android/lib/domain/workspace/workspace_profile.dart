@@ -22,6 +22,9 @@ enum WorkspaceModule {
 
   /// Fee-based courses with fee schedules (training and medical institutes).
   programs,
+
+  /// Online courses (LMS) published to the platform.
+  onlineCourses,
 }
 
 /// The kind of person an institution keeps records for.
@@ -89,6 +92,7 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.groups,
       WorkspaceModule.attendance,
       WorkspaceModule.collections,
+      WorkspaceModule.onlineCourses,
       WorkspaceModule.expenses,
     ],
   );

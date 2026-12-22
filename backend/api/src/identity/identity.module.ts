@@ -11,6 +11,8 @@ import { MERCHANT_PORT } from '../common/ports/merchant.port';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { GoogleAuthController } from './google-auth.controller';
+import { GoogleAuthService, googleJwksProvider } from './google-auth.service';
 import { KycController } from './kyc.controller';
 import { KycService } from './kyc.service';
 import { MerchantAdapter } from './merchant.adapter';
@@ -20,10 +22,17 @@ import { OtpStore } from './otp.store';
 import { UserRepository } from './user.repository';
 
 @Module({
-  controllers: [AuthController, MerchantOnboardingController, KycController],
+  controllers: [
+    AuthController,
+    GoogleAuthController,
+    MerchantOnboardingController,
+    KycController,
+  ],
   providers: [
     MerchantAdapter,
     AuthService,
+    GoogleAuthService,
+    googleJwksProvider,
     MerchantOnboardingService,
     KycService,
     OtpStore,

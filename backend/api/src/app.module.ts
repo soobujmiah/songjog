@@ -15,6 +15,7 @@ import { DatabaseModule } from './common/database/database.module';
 import { AuthGuard } from './common/auth/auth.guard';
 import { IdentityModule } from './identity/identity.module';
 import { LmsModule } from './lms/lms.module';
+import { OrganizationModule } from './organization/organization.module';
 import { LocationModule } from './location/location.module';
 import { NotificationModule } from './notification/notification.module';
 import { OrderModule } from './order/order.module';
@@ -31,6 +32,7 @@ import { PaymentModule } from './payment/payment.module';
     OrderModule,
     PaymentModule,
     LmsModule,
+    OrganizationModule,
   ],
   providers: [
     // Global: a new endpoint is protected by default. Opt out explicitly

@@ -14,7 +14,8 @@ import { channelsFor, templateKeyFor } from './domain/channel-policy';
 import { NotificationRepository } from './notification.repository';
 
 interface RecipientRow {
-  phone_e164: string;
+  /** Null for Google-only accounts (migration 004). */
+  phone_e164: string | null;
   language_preference: string;
 }
 
@@ -40,6 +41,14 @@ export class NotificationAdapter implements NotificationPort {
       throw new Error(`Cannot notify unknown user: ${request.userId}`);
     }
 
+    if (recipient.phone_e164 === null) {
+      // SMS is mandatory for these events (non-functional requirements), so
+      // an account without a phone number cannot receive them. Fail before
+      // writing anything; flows that notify must collect a phone first.
+      throw new Error(`Cannot notify user without a phone number: ${request.userId}`);
+    }
+    const phoneE164 = recipient.phone_e164;
+
     const templateKey = templateKeyFor(request.event);
 
     // One row per channel. Separate rows mean a failing push cannot take the
@@ -47,7 +56,7 @@ export class NotificationAdapter implements NotificationPort {
     for (const channel of channelsFor(request.event)) {
       await this.outbox.enqueue(tx, {
         userId: request.userId,
-        phoneE164: recipient.phone_e164,
+        phoneE164,
         language: recipient.language_preference,
         channel,
         templateKey,

@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Optional online account, LMS and marketplace features (HTTPS only). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Songjog"
         android:name="${applicationName}"

@@ -77,11 +77,13 @@ class OtpRequestResult {
 enum OtpVerifyStatus { authenticated, invalidCode, expired, tooManyAttempts, invalidPhone, rateLimited }
 
 class AccountRole {
-  const AccountRole({required this.id, required this.type, required this.active});
+  const AccountRole({required this.id, required this.type, required this.kycVerified});
 
   final String id;
+
+  /// Server role type: customer, merchant, rider or professional.
   final String type;
-  final bool active;
+  final bool kycVerified;
 }
 
 /// Phone + one-time-code sign-in against the platform backend.
@@ -150,14 +152,14 @@ class AuthService {
 
   Future<List<AccountRole>> roles() async {
     final body = await authorized((token) => api.get('/auth/roles', token: token));
-    final list = body is List ? body : (body is Map && body['roles'] is List ? body['roles'] as List : const []);
+    final list = body is List ? body : const [];
     return [
       for (final item in list)
         if (item is Map)
           AccountRole(
-            id: '${item['id'] ?? item['roleId'] ?? ''}',
-            type: '${item['type'] ?? item['roleType'] ?? ''}',
-            active: item['active'] == true || item['isActive'] == true,
+            id: '${item['id'] ?? ''}',
+            type: '${item['type'] ?? ''}',
+            kycVerified: item['kycVerified'] == true,
           ),
     ];
   }
