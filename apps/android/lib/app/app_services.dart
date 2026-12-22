@@ -15,6 +15,7 @@ import '../data/export/share_service.dart';
 import '../data/institution/academic_repository.dart';
 import '../data/institution/clinical_repository.dart';
 import '../data/institution/institution_repository.dart';
+import '../data/inventory/inventory_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
 import '../data/local/sqlite_store.dart';
@@ -53,11 +54,13 @@ class AppServices {
     InstitutionRepository? institution,
     AcademicRepository? academic,
     ClinicalRepository? clinical,
+    InventoryRepository? inventory,
     ApiClient? api,
     AuthService? auth,
   })  : institution = institution ?? InMemoryInstitutionRepository(),
         academic = academic ?? InMemoryAcademicRepository(),
         _clinical = clinical,
+        inventory = inventory ?? InMemoryInventoryRepository(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
             AuthService(api: api ?? ApiClient.unconfigured(), storage: MemorySessionStorage()),
@@ -75,6 +78,9 @@ class AppServices {
 
   /// Notices, class routine, exams and marks, issued certificates.
   final AcademicRepository academic;
+
+  /// Product stock for shops.
+  final InventoryRepository inventory;
 
   final ClinicalRepository? _clinical;
 
@@ -273,6 +279,7 @@ class AppServices {
           ? SqliteAcademicRepository(dataStore.database)
           : InMemoryAcademicRepository(),
       clinical: dataStore is SqliteStore ? SqliteClinicalRepository(dataStore.database) : null,
+      inventory: dataStore is SqliteStore ? SqliteInventoryRepository(dataStore.database) : null,
       api: api,
       auth: auth,
     );

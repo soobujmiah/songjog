@@ -13,7 +13,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 6;
+  static const databaseVersion = 7;
 
   final Database _db;
 
@@ -113,6 +113,23 @@ class SqliteStore implements LocalStore {
     await _createInstitutionSchema(db);
     await _createAcademicSchema(db);
     await _createClinicalSchema(db);
+    await _createInventorySchema(db);
+  }
+
+  /// Shop stock (schema v7): append-only product stock movements.
+  static Future<void> _createInventorySchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE shop_stock_movements (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        quantity REAL NOT NULL CHECK (quantity <> 0),
+        kind TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        note TEXT,
+        transaction_id TEXT
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_shop_stock_product ON shop_stock_movements(product_id)');
   }
 
   /// Clinic records (schema v6): medicine store, stock movements and
@@ -338,6 +355,9 @@ class SqliteStore implements LocalStore {
     }
     if (oldVersion < 6) {
       await _createClinicalSchema(db);
+    }
+    if (oldVersion < 7) {
+      await _createInventorySchema(db);
     }
   }
 

@@ -1,0 +1,383 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
+import '../../domain/models/product.dart';
+import '../../domain/models/transaction.dart';
+import '../../l10n/app_text.dart';
+import '../common/ui_kit.dart';
+import 'receipt_screen.dart';
+
+String formatQuantity(double value, AppLocale locale) {
+  final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
+  return locale == AppLocale.bangla ? toBanglaDigits(text) : text;
+}
+
+class _CartLine {
+  _CartLine({required this.description, required this.priceMinor, this.product, this.quantity = 1});
+
+  final Product? product;
+  final String description;
+  final int priceMinor;
+  double quantity;
+
+  int get totalMinor => (priceMinor * quantity).round();
+}
+
+/// Counter sale: tap products to fill the cart, take the money, print or
+/// share the receipt. Saves the same sale record as the full sale form, with
+/// each product's cost so profit is known, and takes tracked stock.
+class PosScreen extends StatefulWidget {
+  const PosScreen({super.key, required this.services, this.locale = AppLocale.bangla});
+
+  final AppServices services;
+  final AppLocale locale;
+
+  @override
+  State<PosScreen> createState() => _PosScreenState();
+}
+
+class _PosScreenState extends State<PosScreen> {
+  final _search = TextEditingController();
+  final _paid = TextEditingController();
+  final List<_CartLine> _cart = [];
+  List<Product> _products = const [];
+  Map<String, double> _stock = const {};
+  PaymentMethod _method = PaymentMethod.cash;
+  bool _loading = true;
+  bool _saving = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() => setState(() {}));
+    _paid.addListener(() => setState(() {}));
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _paid.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final products = await widget.services.repository.getProducts();
+    final stock = await widget.services.inventory.getStock();
+    if (!mounted) return;
+    setState(() {
+      _products = [...products]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _stock = stock;
+      _loading = false;
+    });
+  }
+
+  int get _totalMinor => _cart.fold(0, (sum, l) => sum + l.totalMinor);
+
+  int? get _paidMinor {
+    final text = _paid.text.trim();
+    if (text.isEmpty) return null;
+    try {
+      return takaToMinor(text);
+    } on FormatException {
+      return -1;
+    }
+  }
+
+  double _inCart(Product p) => _cart.where((l) => l.product?.id == p.id).fold(0.0, (s, l) => s + l.quantity);
+
+  void _add(Product p) {
+    final stock = _stock[p.id];
+    if (stock != null && _inCart(p) + 1 > stock) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t('pos_stock_limit').replaceFirst('{count}', formatQuantity(stock, widget.locale))),
+      ));
+      return;
+    }
+    setState(() {
+      final existing = _cart.where((l) => l.product?.id == p.id).firstOrNull;
+      if (existing != null) {
+        existing.quantity += 1;
+      } else {
+        _cart.add(_CartLine(product: p, description: p.name, priceMinor: p.sellingPriceMinor));
+      }
+    });
+  }
+
+  void _change(_CartLine line, double delta) {
+    final stock = line.product == null ? null : _stock[line.product!.id];
+    if (delta > 0 && stock != null && _inCart(line.product!) + delta > stock) return;
+    setState(() {
+      line.quantity += delta;
+      if (line.quantity <= 0) _cart.remove(line);
+    });
+  }
+
+  Future<void> _customItem() async {
+    final item = await showDialog<(String, int)>(context: context, builder: (_) => _CustomItemDialog(locale: widget.locale));
+    if (item == null) return;
+    setState(() => _cart.add(_CartLine(description: item.$1, priceMinor: item.$2)));
+  }
+
+  Future<void> _complete() async {
+    final total = _totalMinor;
+    final entered = _paidMinor ?? total;
+    if (_cart.isEmpty || entered < 0 || _saving) return;
+    setState(() => _saving = true);
+    try {
+      final record = await SaleEntryService(widget.services.repository, widget.services.diagnostics).saveSale(
+        lines: [
+          for (final l in _cart)
+            (description: l.description, quantity: l.quantity, priceMinor: l.priceMinor, costMinor: l.product?.costPriceMinor),
+        ],
+        paidMinor: clampPaid(entered, total),
+        paymentMethod: _method,
+      );
+      final quantities = <String, double>{};
+      for (final l in _cart) {
+        if (l.product != null) quantities[l.product!.id] = (quantities[l.product!.id] ?? 0) + l.quantity;
+      }
+      if (quantities.isNotEmpty) {
+        try {
+          await widget.services.inventory.recordSale(record.id, quantities, record.createdAt);
+        } catch (_) {
+          // The sale is saved; a stock update that failed is reported, not hidden.
+          widget.services.diagnostics.record(
+            level: 'error',
+            category: 'inventory',
+            operation: 'record_sale',
+            message: 'Stock not updated for sale',
+          );
+        }
+      }
+      if (!mounted) return;
+      final change = calculateReturnable(entered, total);
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ReceiptScreen(services: widget.services, locale: widget.locale, record: record, changeMinor: change),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _cart.clear();
+        _paid.clear();
+        _method = PaymentMethod.cash;
+        _saving = false;
+      });
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('sale_failed'))));
+      }
+    }
+  }
+
+  Widget _productGrid() {
+    final q = _search.text.trim().toLowerCase();
+    final shown = q.isEmpty ? _products : _products.where((p) => p.name.toLowerCase().contains(q)).toList();
+    if (_products.isEmpty) {
+      return EmptyState(icon: Icons.inventory_2_outlined, title: t('pos_no_products'), message: t('pos_no_products_hint'));
+    }
+    return Wrap(
+      spacing: Space.sm,
+      runSpacing: Space.sm,
+      children: [
+        for (final p in shown)
+          ActionChip(
+            avatar: _inCart(p) > 0 ? CircleAvatar(child: Text(formatQuantity(_inCart(p), widget.locale))) : null,
+            label: Text([
+              p.name,
+              formatMoney(p.sellingPriceMinor, widget.locale),
+              if (_stock[p.id] != null) t('pos_left').replaceFirst('{count}', formatQuantity(_stock[p.id]!, widget.locale)),
+            ].join(' · ')),
+            onPressed: (_stock[p.id] ?? 1) <= 0 ? null : () => _add(p),
+          ),
+        ActionChip(
+          avatar: const Icon(Icons.add),
+          label: Text(t('pos_custom_item')),
+          onPressed: _customItem,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final total = _totalMinor;
+    final paid = _paidMinor;
+    final change = paid == null || paid < 0 ? 0 : calculateReturnable(paid, total);
+    final due = paid == null || paid < 0 ? 0 : total - clampPaid(paid, total);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('pos'))),
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(Space.md),
+                children: [
+                  TextField(
+                    controller: _search,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: t('pos_search'),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                  _productGrid(),
+                  const Divider(height: Space.xl),
+                  Text(t('pos_cart'), style: text.titleMedium),
+                  if (_cart.isEmpty)
+                    Padding(padding: const EdgeInsets.all(Space.md), child: Text(t('pos_cart_empty')))
+                  else
+                    for (final line in _cart)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(line.description),
+                        subtitle: Text(
+                          '${formatMoney(line.priceMinor, widget.locale)} × ${formatQuantity(line.quantity, widget.locale)}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: t('pos_less'),
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () => _change(line, -1),
+                            ),
+                            Text(formatMoney(line.totalMinor, widget.locale)),
+                            IconButton(
+                              tooltip: t('pos_more'),
+                              icon: const Icon(Icons.add_circle_outline),
+                              onPressed: () => _change(line, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                  const Divider(height: Space.xl),
+                  Row(
+                    children: [
+                      Expanded(child: Text(t('total'), style: text.titleLarge)),
+                      Text(formatMoney(total, widget.locale), style: text.titleLarge),
+                    ],
+                  ),
+                  const SizedBox(height: Space.md),
+                  TextField(
+                    controller: _paid,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: t('amount_paid'),
+                      helperText: t('pos_paid_hint'),
+                      errorText: paid == -1 ? t('pos_amount_invalid') : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Wrap(
+                    spacing: Space.sm,
+                    children: [
+                      for (final m in PaymentMethod.values)
+                        ChoiceChip(
+                          label: Text(t(m.name)),
+                          selected: _method == m,
+                          onSelected: (_) => setState(() => _method = m),
+                        ),
+                    ],
+                  ),
+                  if (change > 0) ...[
+                    const SizedBox(height: Space.sm),
+                    Text('${t('change_due')}: ${formatMoney(change, widget.locale)}', style: text.titleMedium),
+                  ],
+                  if (due > 0) ...[
+                    const SizedBox(height: Space.sm),
+                    Text('${t('due')}: ${formatMoney(due, widget.locale)}',
+                        style: text.titleMedium?.copyWith(color: Theme.of(context).colorScheme.error)),
+                  ],
+                  const SizedBox(height: Space.lg),
+                  FilledButton.icon(
+                    key: const Key('pos_complete'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+                    onPressed: _cart.isEmpty || paid == -1 || _saving ? null : _complete,
+                    icon: const Icon(Icons.point_of_sale),
+                    label: Text(t('complete_sale')),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _CustomItemDialog extends StatefulWidget {
+  const _CustomItemDialog({required this.locale});
+
+  final AppLocale locale;
+
+  @override
+  State<_CustomItemDialog> createState() => _CustomItemDialogState();
+}
+
+class _CustomItemDialogState extends State<_CustomItemDialog> {
+  final _name = TextEditingController();
+  final _price = TextEditingController();
+  String? _error;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    int? price;
+    try {
+      price = takaToMinor(_price.text.trim());
+    } on FormatException {
+      price = null;
+    }
+    if (_name.text.trim().isEmpty || price == null || price <= 0) {
+      setState(() => _error = t('pos_custom_invalid'));
+      return;
+    }
+    Navigator.of(context).pop((_name.text.trim(), price));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(t('pos_custom_item')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: true,
+            decoration: InputDecoration(labelText: t('pos_item_name'), border: const OutlineInputBorder()),
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            controller: _price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: t('pos_item_price'), border: const OutlineInputBorder()),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t('cancel'))),
+        FilledButton(onPressed: _submit, child: Text(t('pos_add_to_cart'))),
+      ],
+    );
+  }
+}

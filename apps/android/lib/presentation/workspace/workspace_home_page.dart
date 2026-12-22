@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../pos/inventory_screen.dart';
+import '../pos/pos_screen.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
@@ -116,6 +118,19 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('sale_saved'))));
       }
     }
+  }
+
+  Future<void> _openPos() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => PosScreen(services: widget.services, locale: _locale)),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<void> _openInventory() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => InventoryScreen(services: widget.services, locale: _locale)),
+    );
   }
 
   Future<void> _newExpense() async {
@@ -346,6 +361,8 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
             _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
             _actionButton(Icons.people_outline, t('customers'), _openCustomers),
             _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
+            _actionButton(Icons.point_of_sale, t('pos'), _openPos),
+            _actionButton(Icons.warehouse_outlined, t('inventory'), _openInventory),
           ];
           return Wrap(
             spacing: spacing,
