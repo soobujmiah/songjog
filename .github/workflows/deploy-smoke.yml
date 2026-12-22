@@ -1,0 +1,39 @@
+name: Deploy smoke test
+
+# Builds the test-server stack exactly as setup-server.sh does, applies the
+# schema and migrations, and checks /health through the front door.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['backend/deploy/**', 'backend/api/**', 'backend/docs/data-model/**', '.github/workflows/deploy-smoke.yml']
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend/deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway settings (plain HTTP on port 80)
+        run: |
+          cat > .env <<ENV
+          DB_PASSWORD=$(openssl rand -hex 16)
+          SESSION_SECRET=$(openssl rand -hex 32)
+          OTP_SECRET=$(openssl rand -hex 32)
+          SITE_ADDRESS=:80
+          ENV
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Apply schema and migrations (twice, to prove re-runs skip)
+        run: ./migrate.sh && ./migrate.sh | tee second.log && ! grep -q '^apply' second.log
+      - name: Health through Caddy
+        run: |
+          docker compose restart api
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost/health; then exit 0; fi
+            sleep 3
+          done
+          docker compose logs --tail 80
+          exit 1
