@@ -49,6 +49,7 @@ interface LessonRow {
   kind: LessonKind;
   body: string | null;
   video_url: string | null;
+  resource_url: string | null;
   duration_minutes: number | null;
   is_preview: boolean;
 }
@@ -93,6 +94,7 @@ function toLesson(row: LessonRow): LessonRecord {
     kind: row.kind,
     body: row.body,
     videoUrl: row.video_url,
+    resourceUrl: row.resource_url,
     durationMinutes: row.duration_minutes,
     isPreview: row.is_preview,
   };
@@ -232,9 +234,9 @@ export class LmsRepository implements LmsStore {
       // position; the UNIQUE constraint remains the last line of defence.
       await tx.query(`SELECT id FROM course WHERE id = $1 FOR UPDATE`, [courseId]);
       const rows = await tx.query<LessonRow>(
-        `INSERT INTO lesson (course_id, position, title, kind, body, video_url, duration_minutes, is_preview)
+        `INSERT INTO lesson (course_id, position, title, kind, body, video_url, duration_minutes, is_preview, resource_url)
          VALUES ($1, (SELECT COALESCE(MAX(position), 0) + 1 FROM lesson WHERE course_id = $1),
-                 $2, $3, $4, $5, $6, $7)
+                 $2, $3, $4, $5, $6, $7, $8)
          RETURNING *`,
         [
           courseId,
@@ -244,6 +246,7 @@ export class LmsRepository implements LmsStore {
           lesson.videoUrl,
           lesson.durationMinutes,
           lesson.isPreview,
+          lesson.resourceUrl,
         ],
       );
       await tx.query(`UPDATE course SET updated_at = now() WHERE id = $1`, [courseId]);

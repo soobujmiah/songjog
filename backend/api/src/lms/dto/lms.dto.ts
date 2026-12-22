@@ -96,6 +96,10 @@ export class AddLessonDto {
   videoUrl?: string;
 
   @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  resourceUrl?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(1440)

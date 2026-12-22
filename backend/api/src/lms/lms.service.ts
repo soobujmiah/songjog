@@ -55,6 +55,7 @@ export interface CourseDetail extends CourseSummary {
 export interface LessonContent extends LessonOutline {
   readonly body: string | null;
   readonly videoUrl: string | null;
+  readonly resourceUrl: string | null;
   readonly completed: boolean;
 }
 
@@ -86,6 +87,8 @@ export interface AddLessonCommand {
   readonly kind: 'text' | 'video';
   readonly body?: string;
   readonly videoUrl?: string;
+  /** A file link (for example a Google Drive PDF), https only. */
+  readonly resourceUrl?: string;
   readonly durationMinutes?: number;
   readonly isPreview?: boolean;
 }
@@ -211,6 +214,7 @@ export class LmsService {
       videoUrl: command.kind === 'video' ? trimmedOrNull(command.videoUrl) : null,
       durationMinutes: command.durationMinutes ?? null,
       isPreview: command.isPreview ?? false,
+      resourceUrl: trimmedOrNull(command.resourceUrl),
     };
     if (lesson.title.length === 0) {
       throw new BadRequestException('error.lms.title_required');
@@ -221,6 +225,9 @@ export class LmsService {
     const httpsVideo = lesson.videoUrl !== null && lesson.videoUrl.startsWith('https://');
     if (lesson.kind === 'video' && !httpsVideo) {
       throw new BadRequestException('error.lms.video_lesson_needs_https_url');
+    }
+    if (lesson.resourceUrl !== null && !lesson.resourceUrl.startsWith('https://')) {
+      throw new BadRequestException('error.lms.resource_needs_https_url');
     }
     return toOutline(await this.store.appendLesson(courseId, lesson));
   }
@@ -351,6 +358,7 @@ export class LmsService {
       ...toOutline(lesson),
       body: lesson.body,
       videoUrl: lesson.videoUrl,
+      resourceUrl: lesson.resourceUrl,
       completed,
     };
   }

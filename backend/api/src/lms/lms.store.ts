@@ -37,6 +37,7 @@ export interface NewLesson {
   readonly kind: LessonKind;
   readonly body: string | null;
   readonly videoUrl: string | null;
+  readonly resourceUrl: string | null;
   readonly durationMinutes: number | null;
   readonly isPreview: boolean;
 }

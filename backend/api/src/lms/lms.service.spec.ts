@@ -96,6 +96,29 @@ describe('LmsService', () => {
         videoUrl: 'http://insecure.example/v',
       }),
     ).rejects.toThrow('error.lms.video_lesson_needs_https_url');
+    await expect(
+      service.addLesson(TEACHER, course.id, {
+        title: 'x',
+        kind: 'text',
+        body: 'নোট',
+        resourceUrl: 'http://drive.example/file',
+      }),
+    ).rejects.toThrow('error.lms.resource_needs_https_url');
+  });
+
+  it('serves a lesson file link only with the lesson content', async () => {
+    const course = await service.createCourse(TEACHER, { title: 'Course' });
+    const lesson = await service.addLesson(TEACHER, course.id, {
+      title: 'নোট',
+      kind: 'text',
+      body: 'পড়ুন',
+      resourceUrl: ' https://drive.google.com/file/d/abc/view ',
+      isPreview: true,
+    });
+    expect(lesson).not.toHaveProperty('resourceUrl');
+    await service.publish(TEACHER, course.id);
+    const content = await service.lesson(STRANGER, course.id, lesson.id);
+    expect(content.resourceUrl).toBe('https://drive.google.com/file/d/abc/view');
   });
 
   it('cannot publish a course without lessons, or someone else’s course', async () => {

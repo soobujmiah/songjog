@@ -75,6 +75,7 @@ describeIfDb('LMS against real PostgreSQL', () => {
         title: 'তিন',
         kind: 'video',
         videoUrl: 'https://videos.example/three',
+        resourceUrl: 'https://drive.example/notes.pdf',
         isPreview: true,
       }),
     ]);
@@ -84,6 +85,10 @@ describeIfDb('LMS against real PostgreSQL', () => {
     await service.publish(teacher, course.id);
     const catalog = await service.catalog({ search: 'হিসাব' });
     expect(catalog.map((c) => c.id)).toContain(course.id);
+
+    // The preview lesson's file link round-trips through migration 007.
+    const preview = await service.lesson(learner, course.id, three.id);
+    expect(preview.resourceUrl).toBe('https://drive.example/notes.pdf');
 
     expect((await service.enroll(learner, course.id)).status).toBe('enrolled');
     expect((await service.enroll(learner, course.id)).status).toBe('already_enrolled');
