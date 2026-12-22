@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
 import '../../data/remote/lms_api.dart';
 import '../../l10n/app_text.dart';
 import '../auth/sign_in_screen.dart';
 import '../common/ui_kit.dart';
+import 'lesson_media.dart';
 
 /// Course outline, enrollment and progress. Lesson content opens only for
 /// previews, enrolled learners and the course owner (checked by the server).
@@ -257,22 +257,16 @@ class _LessonScreenState extends State<LessonScreen> {
                 Text(lesson.title, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: Space.md),
                 if (lesson.videoUrl != null) ...[
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.play_circle_outline),
-                      title: Text(t('video_lesson')),
-                      subtitle: SelectableText(lesson.videoUrl!),
-                      trailing: IconButton(
-                        tooltip: t('copy_link'),
-                        icon: const Icon(Icons.copy),
-                        onPressed: () async {
-                          await Clipboard.setData(ClipboardData(text: lesson.videoUrl!));
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('link_copied'))));
-                          }
-                        },
-                      ),
-                    ),
+                  LessonVideo(url: lesson.videoUrl!, locale: widget.locale),
+                  const SizedBox(height: Space.md),
+                ],
+                if (lesson.resourceUrl != null) ...[
+                  LessonLinkCard(
+                    url: lesson.resourceUrl!,
+                    locale: widget.locale,
+                    icon: Icons.description_outlined,
+                    titleKey: 'lesson_file',
+                    actionKey: 'open_file',
                   ),
                   const SizedBox(height: Space.md),
                 ],

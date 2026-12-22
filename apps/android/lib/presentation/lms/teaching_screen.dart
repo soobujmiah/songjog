@@ -187,6 +187,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
         kind: result.kind,
         body: result.body,
         videoUrl: result.videoUrl,
+        resourceUrl: result.resourceUrl,
         isPreview: result.isPreview,
       ),
       'lesson_added',
@@ -255,12 +256,13 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
 }
 
 class _LessonDraft {
-  const _LessonDraft(this.title, this.kind, this.body, this.videoUrl, this.isPreview);
+  const _LessonDraft(this.title, this.kind, this.body, this.videoUrl, this.resourceUrl, this.isPreview);
 
   final String title;
   final String kind;
   final String? body;
   final String? videoUrl;
+  final String? resourceUrl;
   final bool isPreview;
 }
 
@@ -277,6 +279,7 @@ class _LessonFormState extends State<_LessonForm> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _url = TextEditingController();
+  final _resource = TextEditingController();
   String _kind = 'text';
   bool _preview = false;
 
@@ -285,7 +288,7 @@ class _LessonFormState extends State<_LessonForm> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_title, _body, _url]) {
+    for (final c in [_title, _body, _url, _resource]) {
       c.addListener(() => setState(() {}));
     }
   }
@@ -295,11 +298,18 @@ class _LessonFormState extends State<_LessonForm> {
     _title.dispose();
     _body.dispose();
     _url.dispose();
+    _resource.dispose();
     super.dispose();
+  }
+
+  bool get _resourceValid {
+    final value = _resource.text.trim();
+    return value.isEmpty || value.startsWith('https://');
   }
 
   bool get _valid =>
       _title.text.trim().isNotEmpty &&
+      _resourceValid &&
       (_kind == 'text' ? _body.text.trim().isNotEmpty : _url.text.trim().startsWith('https://'));
 
   @override
@@ -348,6 +358,17 @@ class _LessonFormState extends State<_LessonForm> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+            const SizedBox(height: Space.md),
+            TextField(
+              controller: _resource,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: t('lesson_resource_url'),
+                helperText: t('lesson_resource_url_hint'),
+                errorText: _resourceValid ? null : t('lesson_resource_url_invalid'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _preview,
@@ -362,6 +383,7 @@ class _LessonFormState extends State<_LessonForm> {
                         _kind,
                         _kind == 'text' ? _body.text.trim() : null,
                         _kind == 'video' ? _url.text.trim() : null,
+                        _resource.text.trim().isEmpty ? null : _resource.text.trim(),
                         _preview,
                       ))
                   : null,

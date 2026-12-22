@@ -61,6 +61,7 @@ class LessonInfo {
     this.durationMinutes,
     this.body,
     this.videoUrl,
+    this.resourceUrl,
     this.completed = false,
   });
 
@@ -72,6 +73,9 @@ class LessonInfo {
   final int? durationMinutes;
   final String? body;
   final String? videoUrl;
+
+  /// A file link, for example a Google Drive PDF.
+  final String? resourceUrl;
   final bool completed;
 
   static LessonInfo fromJson(Map<String, Object?> json) => LessonInfo(
@@ -83,6 +87,7 @@ class LessonInfo {
         durationMinutes: json['durationMinutes'] == null ? null : _int(json['durationMinutes']),
         body: json['body'] as String?,
         videoUrl: json['videoUrl'] as String?,
+        resourceUrl: json['resourceUrl'] as String?,
         completed: json['completed'] == true,
       );
 }
@@ -189,6 +194,7 @@ class LmsApi {
     required String kind,
     String? body,
     String? videoUrl,
+    String? resourceUrl,
     bool isPreview = false,
   }) async {
     await auth.authorized((token) => api.post('/lms/courses/$courseId/lessons', token: token, body: {
@@ -196,6 +202,7 @@ class LmsApi {
           'kind': kind,
           if (body != null && body.isNotEmpty) 'body': body,
           if (videoUrl != null && videoUrl.isNotEmpty) 'videoUrl': videoUrl,
+          if (resourceUrl != null && resourceUrl.isNotEmpty) 'resourceUrl': resourceUrl,
           'isPreview': isPreview,
         }));
   }
