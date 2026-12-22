@@ -217,8 +217,10 @@ class _PosScreenState extends State<PosScreen> {
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
+            : SingleChildScrollView(
                 padding: const EdgeInsets.all(Space.md),
+                child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
                     controller: _search,
@@ -307,6 +309,7 @@ class _PosScreenState extends State<PosScreen> {
                     label: Text(t('complete_sale')),
                   ),
                 ],
+                ),
               ),
       ),
     );

@@ -86,6 +86,8 @@ void main() {
     expect(find.text(t('modules_first_time')), findsOneWidget);
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('module_notices')), 200);
+    await tester.ensureVisible(find.byKey(const ValueKey('module_notices')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module_notices')));
     await tester.pump();
     final save = find.byKey(const Key('modules_save'));
@@ -118,8 +120,12 @@ void main() {
     await tester.tap(customize);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('module_attendance')), 200);
+    await tester.ensureVisible(find.byKey(const ValueKey('module_attendance')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module_attendance')));
     await tester.scrollUntilVisible(find.byKey(const ValueKey('module_exams')), 200);
+    await tester.ensureVisible(find.byKey(const ValueKey('module_exams')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('module_exams')));
     await tester.pump();
     final save = find.byKey(const Key('modules_save'));

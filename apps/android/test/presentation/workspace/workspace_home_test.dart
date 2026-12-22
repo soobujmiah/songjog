@@ -206,6 +206,10 @@ void main() {
         await tester.ensureVisible(productLabel);
         await tester.pumpAndSettle();
         final action = find.ancestor(of: productLabel, matching: find.byType(InkWell)).first;
+        // Bring the whole button into view, not just its label, so the tap
+        // lands on it and not on the app bar above.
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
         final size = tester.getSize(action);
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));
