@@ -51,7 +51,11 @@ describe('OrganizationPageService', () => {
     await expect(pages.page(orgId, null)).rejects.toBeInstanceOf(NotFoundException);
     await expect(pages.page(orgId, VISITOR)).rejects.toBeInstanceOf(NotFoundException);
     const draft = await pages.page(orgId, OWNER);
-    expect(draft).toMatchObject({ name: 'রহিম ফার্মেসি', published: false, canEdit: true });
+    expect(draft).toMatchObject({
+      name: 'রহিম ফার্মেসি',
+      published: false,
+      canEdit: true,
+    });
   });
 
   it('lets the owner fill in and publish the page, then anyone can read it', async () => {
