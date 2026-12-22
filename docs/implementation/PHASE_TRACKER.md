@@ -72,6 +72,9 @@ Work toward the owner's single-product directive (Sobkichu consolidation, type-b
 | Clinic: prescriptions, medicine store, dispensing billed to the patient | TESTED | `8aa3422`; analyze + tests green in run 51145586372. SQLite v6. |
 | Shop: quick sale (POS), receipts, product stock | TESTED | `64de6f6`–`911b0cb`; analyze + all widget/unit tests, debug APK and release-boundary checks green in run 51148495363. SQLite v7. |
 | "Other": owner-picked modules for the dashboard | TESTED | `6446204`–`911b0cb`; run 51148495363. |
+| Fixed signing key for CI builds (owner's keystore in GitHub secrets) | TESTED | `b39856b`; dispatch run 51161275910: APK signed with SHA-1 58:23:94:…:7D:7D, matching the owner's Android OAuth client. |
+| Seller NID review by platform admins (manual, owner's choice) | TESTED | `7204490`, `a8cde07`; migration 006, admins from `PLATFORM_ADMIN_USER_IDS`; unit + PostgreSQL integration tests green in Backend API CI run 51168104564. No admin screen in the app yet. |
+| LMS lesson file links; YouTube lessons play in the app with Songjog controls | TESTED | `c17bba0` (migration 007, run 51168104564), `a731f99` (Flutter CI run 51166197222). Files live on Google Drive for now (owner's choice). |
 | Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
 
 Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.
