@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../academic/certificate_screens.dart';
+import '../academic/exam_screens.dart';
+import '../academic/notice_board_screen.dart';
+import '../academic/routine_screen.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
@@ -313,6 +317,30 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.collections))
         ActionTile(icon: Icons.payments_outlined, label: t('collect_${_kind.name}'), onTap: _collect),
+      if (w.has(WorkspaceModule.notices))
+        ActionTile(
+          icon: Icons.campaign_outlined,
+          label: t('notices'),
+          onTap: () => _open(NoticeBoardScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.routine))
+        ActionTile(
+          icon: Icons.schedule_outlined,
+          label: t('class_routine'),
+          onTap: () => _open(RoutineScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.exams))
+        ActionTile(
+          icon: Icons.assignment_outlined,
+          label: t('exams_results'),
+          onTap: () => _open(ExamListScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.certificates))
+        ActionTile(
+          icon: Icons.workspace_premium_outlined,
+          label: t('certificates'),
+          onTap: () => _open(CertificateListScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.onlineCourses))
         ActionTile(
           icon: Icons.cast_for_education_outlined,

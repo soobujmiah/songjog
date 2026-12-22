@@ -25,6 +25,18 @@ enum WorkspaceModule {
 
   /// Online courses (LMS) published to the platform.
   onlineCourses,
+
+  /// Notice board for everyone or one class or group.
+  notices,
+
+  /// Weekly class routine.
+  routine,
+
+  /// Exams, marks, grades and marksheets.
+  exams,
+
+  /// Testimonials and other certificates with running serials.
+  certificates,
 }
 
 /// The kind of person an institution keeps records for.
@@ -92,6 +104,10 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.groups,
       WorkspaceModule.attendance,
       WorkspaceModule.collections,
+      WorkspaceModule.notices,
+      WorkspaceModule.routine,
+      WorkspaceModule.exams,
+      WorkspaceModule.certificates,
       WorkspaceModule.onlineCourses,
       WorkspaceModule.expenses,
     ],
@@ -116,6 +132,8 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.groups,
       WorkspaceModule.attendance,
       WorkspaceModule.collections,
+      WorkspaceModule.notices,
+      WorkspaceModule.certificates,
       WorkspaceModule.expenses,
     ],
   );

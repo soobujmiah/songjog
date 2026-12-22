@@ -12,6 +12,7 @@ import '../application/onboarding/onboarding_service.dart';
 import '../data/export/app_diagnostic_report_source.dart';
 import '../data/export/local_export_file_adapter.dart';
 import '../data/export/share_service.dart';
+import '../data/institution/academic_repository.dart';
 import '../data/institution/institution_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
@@ -49,9 +50,11 @@ class AppServices {
     required this.appVersionLabel,
     AppLocale locale = AppLocale.bangla,
     InstitutionRepository? institution,
+    AcademicRepository? academic,
     ApiClient? api,
     AuthService? auth,
   })  : institution = institution ?? InMemoryInstitutionRepository(),
+        academic = academic ?? InMemoryAcademicRepository(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
             AuthService(api: api ?? ApiClient.unconfigured(), storage: MemorySessionStorage()),
@@ -66,6 +69,9 @@ class AppServices {
   /// charges, collections, appointments). Shares the SQLite database in
   /// production; tests default to memory.
   final InstitutionRepository institution;
+
+  /// Notices, class routine, exams and marks, issued certificates.
+  final AcademicRepository academic;
 
   /// Platform backend client. Unconfigured builds report that online
   /// features are unavailable instead of failing silently.
@@ -254,6 +260,9 @@ class AppServices {
       institution: dataStore is SqliteStore
           ? SqliteInstitutionRepository(dataStore.database)
           : InMemoryInstitutionRepository(),
+      academic: dataStore is SqliteStore
+          ? SqliteAcademicRepository(dataStore.database)
+          : InMemoryAcademicRepository(),
       api: api,
       auth: auth,
     );

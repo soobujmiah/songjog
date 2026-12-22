@@ -29,6 +29,9 @@ void main() {
       expect(profile.personKind, PersonKind.student);
       expect(profile.has(WorkspaceModule.attendance), isTrue);
       expect(profile.has(WorkspaceModule.sales), isFalse);
+      for (final module in [WorkspaceModule.notices, WorkspaceModule.routine, WorkspaceModule.exams, WorkspaceModule.certificates]) {
+        expect(profile.has(module), isTrue, reason: '${type.name} ${module.name}');
+      }
     }
   });
 
@@ -37,6 +40,7 @@ void main() {
     expect(health.personKind, PersonKind.patient);
     expect(health.has(WorkspaceModule.appointments), isTrue);
     expect(health.has(WorkspaceModule.attendance), isFalse);
+    expect(health.has(WorkspaceModule.exams), isFalse);
     for (final type in [BusinessType.nonprofit, BusinessType.association]) {
       expect(WorkspaceProfileRegistry.forType(type).personKind, PersonKind.member);
     }

@@ -13,7 +13,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 4;
+  static const databaseVersion = 5;
 
   final Database _db;
 
@@ -111,6 +111,65 @@ class SqliteStore implements LocalStore {
       )
     ''');
     await _createInstitutionSchema(db);
+    await _createAcademicSchema(db);
+  }
+
+  /// School records (schema v5): notices, routine, exams, marks and
+  /// certificates. Additive only.
+  static Future<void> _createAcademicSchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE acad_notices (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        published_at INTEGER NOT NULL,
+        group_id TEXT,
+        pinned INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE acad_routine (
+        id TEXT PRIMARY KEY,
+        group_id TEXT NOT NULL,
+        weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+        start_minute INTEGER NOT NULL,
+        end_minute INTEGER NOT NULL,
+        subject TEXT NOT NULL,
+        teacher TEXT,
+        room TEXT,
+        CHECK (start_minute >= 0 AND end_minute > start_minute AND end_minute <= 1440)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE acad_exams (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        held_on INTEGER NOT NULL,
+        group_id TEXT,
+        subjects TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE acad_marks (
+        exam_id TEXT NOT NULL,
+        person_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        obtained REAL NOT NULL CHECK (obtained >= 0),
+        PRIMARY KEY (exam_id, person_id, subject)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE acad_certificates (
+        id TEXT PRIMARY KEY,
+        person_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        serial TEXT NOT NULL UNIQUE,
+        issued_on INTEGER NOT NULL,
+        text TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_acad_routine_group ON acad_routine(group_id)');
+    await db.execute('CREATE INDEX idx_acad_certificates_person ON acad_certificates(person_id)');
   }
 
   /// Institution workspace tables (schema v4). Additive only: no existing
@@ -229,6 +288,9 @@ class SqliteStore implements LocalStore {
     }
     if (oldVersion < 4) {
       await _createInstitutionSchema(db);
+    }
+    if (oldVersion < 5) {
+      await _createAcademicSchema(db);
     }
   }
 

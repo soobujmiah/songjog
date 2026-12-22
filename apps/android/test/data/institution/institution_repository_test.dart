@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:songjog/data/institution/academic_repository.dart';
 import 'package:songjog/data/institution/institution_repository.dart';
 import 'package:songjog/data/local/sqlite_store.dart';
+import 'package:songjog/domain/models/academic_records.dart';
 import 'package:songjog/domain/models/business_profile.dart';
 import 'package:songjog/domain/models/institution_records.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -185,6 +187,10 @@ void main() {
         final repo = SqliteInstitutionRepository(store.database);
         await repo.savePerson(_person('a', 'Rahim'));
         expect((await repo.getPeople()).single.name, 'Rahim');
+        // Schema v5 school records exist after the upgrade too.
+        final academic = SqliteAcademicRepository(store.database);
+        await academic.saveNotice(Notice(id: 'n1', title: 'Holiday', body: 'Closed', publishedAt: DateTime(2026, 12, 20)));
+        expect((await academic.getNotices()).single.title, 'Holiday');
       } finally {
         await store.close();
       }
