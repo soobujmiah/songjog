@@ -31,6 +31,11 @@ export class InMemoryOrganizationStore implements OrganizationStore {
     return `${prefix}-${this.seq}`;
   }
 
+  /** Test helper: every organization, for page search. */
+  allOrganizations(): OrganizationRecord[] {
+    return [...this.orgs.values()];
+  }
+
   /** Test helper: the public profile returned to managers. */
   setProfile(userId: string, displayName: string | null, email: string | null): void {
     this.profiles.set(userId, { displayName, email });
