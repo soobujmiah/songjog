@@ -38,7 +38,7 @@ class _CourseCatalogScreenState extends State<CourseCatalogScreen> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _courses = _lms.catalog(search: _search.text));
+  void _reload() => setState(() { _courses = _lms.catalog(search: _search.text); });
 
   @override
   Widget build(BuildContext context) {

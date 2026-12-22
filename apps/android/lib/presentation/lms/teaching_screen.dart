@@ -30,7 +30,7 @@ class _TeachingScreenState extends State<TeachingScreen> {
     _courses = _lms.teaching();
   }
 
-  void _reload() => setState(() => _courses = _lms.teaching());
+  void _reload() => setState(() { _courses = _lms.teaching(); });
 
   Future<void> _create() async {
     final title = TextEditingController();
@@ -154,7 +154,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
     _course = _lms.course(widget.courseId);
   }
 
-  void _reload() => setState(() => _course = _lms.course(widget.courseId));
+  void _reload() => setState(() { _course = _lms.course(widget.courseId); });
 
   Future<void> _run(Future<void> Function() action, String doneKey) async {
     setState(() => _busy = true);

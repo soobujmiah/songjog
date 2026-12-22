@@ -66,12 +66,12 @@ class _OrganizationMembersScreenState extends State<OrganizationMembersScreen> {
     setState(() => _busy = true);
     try {
       final updated = widget.api.decide(_orgId, member.membershipId, decision);
-      setState(() => _members = updated);
+      setState(() { _members = updated; });
       await updated;
     } on ApiException catch (e) {
       if (mounted) {
         _show(apiFailureText(e, widget.locale));
-        setState(() => _members = widget.api.members(_orgId));
+        setState(() { _members = widget.api.members(_orgId); });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -178,7 +178,7 @@ class _OrganizationMembersScreenState extends State<OrganizationMembersScreen> {
                   LoadFailure(
                     message: apiFailureText(snapshot.error!, widget.locale),
                     retryLabel: t('retry'),
-                    onRetry: () => setState(() => _members = widget.api.members(_orgId)),
+                    onRetry: () => setState(() { _members = widget.api.members(_orgId); }),
                   )
                 else ...[
                   Text('${t('org_requests')} (${formatCount(pending.length, widget.locale)})',
