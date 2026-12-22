@@ -91,6 +91,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('module_notices')));
     await tester.pump();
     final save = find.byKey(const Key('modules_save'));
+    await tester.scrollUntilVisible(save, 200);
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
@@ -129,6 +130,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('module_exams')));
     await tester.pump();
     final save = find.byKey(const Key('modules_save'));
+    await tester.scrollUntilVisible(save, 200);
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
