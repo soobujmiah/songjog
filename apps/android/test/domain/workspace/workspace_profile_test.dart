@@ -41,6 +41,8 @@ void main() {
     expect(health.has(WorkspaceModule.appointments), isTrue);
     expect(health.has(WorkspaceModule.attendance), isFalse);
     expect(health.has(WorkspaceModule.exams), isFalse);
+    expect(health.has(WorkspaceModule.prescriptions), isTrue);
+    expect(health.has(WorkspaceModule.medicineStore), isTrue);
     for (final type in [BusinessType.nonprofit, BusinessType.association]) {
       expect(WorkspaceProfileRegistry.forType(type).personKind, PersonKind.member);
     }

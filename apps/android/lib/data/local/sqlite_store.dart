@@ -13,7 +13,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 5;
+  static const databaseVersion = 6;
 
   final Database _db;
 
@@ -112,6 +112,50 @@ class SqliteStore implements LocalStore {
     ''');
     await _createInstitutionSchema(db);
     await _createAcademicSchema(db);
+    await _createClinicalSchema(db);
+  }
+
+  /// Clinic records (schema v6): medicine store, stock movements and
+  /// prescriptions. Additive only.
+  static Future<void> _createClinicalSchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE clinic_medicines (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        strength TEXT,
+        form TEXT NOT NULL,
+        unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor >= 0),
+        reorder_level INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE clinic_stock_movements (
+        id TEXT PRIMARY KEY,
+        medicine_id TEXT NOT NULL,
+        quantity INTEGER NOT NULL CHECK (quantity <> 0),
+        kind TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        note TEXT,
+        prescription_id TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE clinic_prescriptions (
+        id TEXT PRIMARY KEY,
+        person_id TEXT NOT NULL,
+        issued_at INTEGER NOT NULL,
+        doctor TEXT,
+        complaints TEXT,
+        diagnosis TEXT,
+        advice TEXT,
+        follow_up_on INTEGER,
+        dispensed_at INTEGER,
+        items TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_clinic_movements_medicine ON clinic_stock_movements(medicine_id)');
+    await db.execute('CREATE INDEX idx_clinic_prescriptions_person ON clinic_prescriptions(person_id)');
   }
 
   /// School records (schema v5): notices, routine, exams, marks and
@@ -291,6 +335,9 @@ class SqliteStore implements LocalStore {
     }
     if (oldVersion < 5) {
       await _createAcademicSchema(db);
+    }
+    if (oldVersion < 6) {
+      await _createClinicalSchema(db);
     }
   }
 

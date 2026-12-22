@@ -4,6 +4,8 @@ import '../academic/certificate_screens.dart';
 import '../academic/exam_screens.dart';
 import '../academic/notice_board_screen.dart';
 import '../academic/routine_screen.dart';
+import '../clinic/medicine_store_screen.dart';
+import '../clinic/prescription_screens.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
@@ -317,6 +319,18 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.collections))
         ActionTile(icon: Icons.payments_outlined, label: t('collect_${_kind.name}'), onTap: _collect),
+      if (w.has(WorkspaceModule.prescriptions))
+        ActionTile(
+          icon: Icons.receipt_long_outlined,
+          label: t('prescriptions'),
+          onTap: () => _open(PrescriptionListScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.medicineStore))
+        ActionTile(
+          icon: Icons.medication_outlined,
+          label: t('medicine_store'),
+          onTap: () => _open(MedicineStoreScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.notices))
         ActionTile(
           icon: Icons.campaign_outlined,

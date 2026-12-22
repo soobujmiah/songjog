@@ -450,12 +450,12 @@ class SqliteInstitutionRepository implements InstitutionRepository {
       );
       if (updated != 1) throw StateError('Unknown person $personId');
       for (final charge in charges) {
-        await txn.insert('inst_charges', _chargeRow(charge));
+        await txn.insert('inst_charges', chargeRow(charge));
       }
     });
   }
 
-  static Map<String, Object?> _chargeRow(Charge charge) => {
+  static Map<String, Object?> chargeRow(Charge charge) => {
         'id': charge.id,
         'person_id': charge.personId,
         'amount_minor': charge.amountMinor,
@@ -499,7 +499,7 @@ class SqliteInstitutionRepository implements InstitutionRepository {
   @override
   Future<void> addCharge(Charge charge) async {
     // Plain insert: a duplicate id fails instead of overwriting history.
-    await _db.insert('inst_charges', _chargeRow(charge));
+    await _db.insert('inst_charges', chargeRow(charge));
   }
 
   @override

@@ -37,6 +37,12 @@ enum WorkspaceModule {
 
   /// Testimonials and other certificates with running serials.
   certificates,
+
+  /// Prescriptions, printable and dispensed from the medicine store.
+  prescriptions,
+
+  /// Medicine store with stock movements and low-stock warnings.
+  medicineStore,
 }
 
 /// The kind of person an institution keeps records for.
@@ -119,7 +125,10 @@ class WorkspaceProfileRegistry {
     modules: [
       WorkspaceModule.people,
       WorkspaceModule.appointments,
+      WorkspaceModule.prescriptions,
+      WorkspaceModule.medicineStore,
       WorkspaceModule.collections,
+      WorkspaceModule.notices,
       WorkspaceModule.expenses,
     ],
   );

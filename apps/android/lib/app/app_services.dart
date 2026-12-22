@@ -13,6 +13,7 @@ import '../data/export/app_diagnostic_report_source.dart';
 import '../data/export/local_export_file_adapter.dart';
 import '../data/export/share_service.dart';
 import '../data/institution/academic_repository.dart';
+import '../data/institution/clinical_repository.dart';
 import '../data/institution/institution_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
@@ -51,10 +52,12 @@ class AppServices {
     AppLocale locale = AppLocale.bangla,
     InstitutionRepository? institution,
     AcademicRepository? academic,
+    ClinicalRepository? clinical,
     ApiClient? api,
     AuthService? auth,
   })  : institution = institution ?? InMemoryInstitutionRepository(),
         academic = academic ?? InMemoryAcademicRepository(),
+        _clinical = clinical,
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
             AuthService(api: api ?? ApiClient.unconfigured(), storage: MemorySessionStorage()),
@@ -72,6 +75,12 @@ class AppServices {
 
   /// Notices, class routine, exams and marks, issued certificates.
   final AcademicRepository academic;
+
+  final ClinicalRepository? _clinical;
+
+  /// Medicine store, stock and prescriptions. The in-memory default bills
+  /// into [institution] so dispensing shows on the patient's account.
+  late final ClinicalRepository clinical = _clinical ?? InMemoryClinicalRepository(institution: institution);
 
   /// Platform backend client. Unconfigured builds report that online
   /// features are unavailable instead of failing silently.
@@ -263,6 +272,7 @@ class AppServices {
       academic: dataStore is SqliteStore
           ? SqliteAcademicRepository(dataStore.database)
           : InMemoryAcademicRepository(),
+      clinical: dataStore is SqliteStore ? SqliteClinicalRepository(dataStore.database) : null,
       api: api,
       auth: auth,
     );

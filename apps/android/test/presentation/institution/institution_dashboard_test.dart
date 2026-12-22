@@ -114,6 +114,9 @@ void main() {
     expect(find.widgetWithText(ActionTile, t('appointments')), findsOneWidget);
     expect(find.widgetWithText(ActionTile, t('people_patient')), findsOneWidget);
     expect(find.widgetWithText(ActionTile, t('take_attendance')), findsNothing);
+    expect(find.widgetWithText(ActionTile, t('prescriptions')), findsOneWidget);
+    expect(find.widgetWithText(ActionTile, t('medicine_store')), findsOneWidget);
+    expect(find.widgetWithText(ActionTile, t('exams_results')), findsNothing);
   });
 
   testWidgets('an association gets members and dues', (tester) async {
