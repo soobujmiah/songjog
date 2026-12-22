@@ -13,6 +13,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { CatalogModule } from './catalog/catalog.module';
 import { DatabaseModule } from './common/database/database.module';
 import { AuthGuard } from './common/auth/auth.guard';
+import { HealthController } from './health/health.controller';
 import { IdentityModule } from './identity/identity.module';
 import { LmsModule } from './lms/lms.module';
 import { OrganizationModule } from './organization/organization.module';
@@ -34,6 +35,7 @@ import { PaymentModule } from './payment/payment.module';
     LmsModule,
     OrganizationModule,
   ],
+  controllers: [HealthController],
   providers: [
     // Global: a new endpoint is protected by default. Opt out explicitly
     // with @Public(). The failure mode of opt-in auth is a forgotten

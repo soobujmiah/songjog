@@ -109,6 +109,9 @@ class ApiClient {
   Future<Object?> patch(String path, {Object? body, String? token}) =>
       _call('PATCH', path, body: body ?? const <String, Object?>{}, token: token);
 
+  Future<Object?> put(String path, {Object? body, String? token}) =>
+      _call('PUT', path, body: body ?? const <String, Object?>{}, token: token);
+
   Future<Object?> _call(String method, String path, {Object? body, String? token}) async {
     final transport = _transport;
     if (transport == null) throw const ApiException(ApiFailureKind.notConfigured);
