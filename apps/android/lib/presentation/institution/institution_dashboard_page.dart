@@ -17,6 +17,10 @@ import '../common/ui_kit.dart';
 import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
 import '../lms/teaching_screen.dart';
+import '../pos/inventory_screen.dart';
+import '../pos/pos_screen.dart';
+import '../product/product_list_screen.dart';
+import '../workspace/module_picker_screen.dart';
 import '../settings/settings_screen.dart';
 import 'appointment_list_screen.dart';
 import 'attendance_screen.dart';
@@ -37,6 +41,7 @@ class InstitutionDashboardPage extends StatefulWidget {
     this.locale = AppLocale.bangla,
     this.onLocaleChanged,
     this.clock,
+    this.onModulesChanged,
   });
 
   final AppServices services;
@@ -47,6 +52,10 @@ class InstitutionDashboardPage extends StatefulWidget {
 
   /// Injectable "now" for tests.
   final DateTime Function()? clock;
+
+  /// Set for a dashboard the owner built from modules; offers a way to
+  /// change them and is called after they change.
+  final VoidCallback? onModulesChanged;
 
   @override
   State<InstitutionDashboardPage> createState() => _InstitutionDashboardPageState();
@@ -119,6 +128,19 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         });
       }
     }
+  }
+
+  Future<void> _customize() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ModulePickerScreen(
+          services: widget.services,
+          locale: _locale,
+          initial: widget.workspace.modules,
+        ),
+      ),
+    );
+    if (changed == true) widget.onModulesChanged?.call();
   }
 
   Future<void> _open(Widget screen) async {
@@ -233,11 +255,12 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
     final s = _summary!;
     final w = widget.workspace;
     final tiles = <Widget>[
-      StatTile(
-        icon: Icons.people_alt_outlined,
-        label: t('people_${_kind.name}'),
-        value: formatCount(s.activePeople, _locale),
-      ),
+      if (w.has(WorkspaceModule.people))
+        StatTile(
+          icon: Icons.people_alt_outlined,
+          label: t('people_${_kind.name}'),
+          value: formatCount(s.activePeople, _locale),
+        ),
       if (w.has(WorkspaceModule.attendance))
         StatTile(
           icon: Icons.fact_check_outlined,
@@ -287,6 +310,24 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
   Widget _actions() {
     final w = widget.workspace;
     final actions = <Widget>[
+      if (w.has(WorkspaceModule.sales))
+        ActionTile(
+          icon: Icons.point_of_sale,
+          label: t('pos'),
+          onTap: () => _open(PosScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.products))
+        ActionTile(
+          icon: Icons.inventory_2_outlined,
+          label: t('products'),
+          onTap: () => _open(ProductListScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.products))
+        ActionTile(
+          icon: Icons.warehouse_outlined,
+          label: t('inventory'),
+          onTap: () => _open(InventoryScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.people))
         ActionTile(
           icon: Icons.badge_outlined,
@@ -363,6 +404,8 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
+      if (widget.onModulesChanged != null)
+        ActionTile(icon: Icons.dashboard_customize_outlined, label: t('modules_customize'), onTap: _customize),
     ];
     return ResponsiveGrid(minTileWidth: 104, children: actions);
   }

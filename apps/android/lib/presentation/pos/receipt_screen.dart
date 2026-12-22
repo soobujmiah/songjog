@@ -42,7 +42,7 @@ class ReceiptScreen extends StatelessWidget {
     }
     String line(String label, int minor) =>
         '<tr><th colspan="3">${htmlEscape(label)}</th><td>${htmlEscape(formatMoney(minor, locale))}</td></tr>';
-    final contact = [if (phone != null) phone, if (address != null) address].map(htmlEscape).join(' · ');
+    final contact = [?phone, ?address].map(htmlEscape).join(' · ');
     final body = '''
 ${contact.isEmpty ? '' : '<p style="text-align:center">$contact</p>'}
 <p class="meta"><span>${htmlEscape(t('receipt_no'))}: ${htmlEscape(receiptNumber(record))}</span><span>${htmlEscape(formatDate(record.createdAt, locale))} ${htmlEscape(formatTime(record.createdAt, locale))}</span></p>

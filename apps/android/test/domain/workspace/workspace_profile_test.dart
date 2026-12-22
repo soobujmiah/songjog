@@ -59,6 +59,25 @@ void main() {
     );
   });
 
+  test('"other" with picked modules gets exactly those, in a fixed order', () {
+    final custom = WorkspaceProfileRegistry.forProfile(
+      _profile(WorkspaceKind.business, BusinessType.other),
+      customModules: const [WorkspaceModule.notices, WorkspaceModule.sales, WorkspaceModule.serviceSales],
+    );
+    expect(custom.family, DashboardFamily.custom);
+    expect(custom.isInstitution, isTrue);
+    expect(custom.modules, [WorkspaceModule.sales, WorkspaceModule.notices]);
+    // Picked modules apply only to "other"; a school keeps its own dashboard.
+    expect(
+      WorkspaceProfileRegistry.forProfile(
+        _profile(WorkspaceKind.institution, BusinessType.school),
+        customModules: const [WorkspaceModule.sales],
+      ).family,
+      DashboardFamily.education,
+    );
+    expect(WorkspaceProfileRegistry.suggestedFor(WorkspaceKind.business), contains(WorkspaceModule.sales));
+  });
+
   test('every institution category offered at onboarding opens an institution dashboard', () {
     for (final type in WorkspaceCategories.institution) {
       final profile = WorkspaceProfileRegistry.forProfile(_profile(WorkspaceKind.institution, type));

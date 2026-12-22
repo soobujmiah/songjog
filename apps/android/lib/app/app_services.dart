@@ -19,6 +19,7 @@ import '../data/inventory/inventory_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
 import '../data/local/sqlite_store.dart';
+import '../data/local/workspace_settings.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
@@ -55,12 +56,14 @@ class AppServices {
     AcademicRepository? academic,
     ClinicalRepository? clinical,
     InventoryRepository? inventory,
+    WorkspaceSettings? settings,
     ApiClient? api,
     AuthService? auth,
   })  : institution = institution ?? InMemoryInstitutionRepository(),
         academic = academic ?? InMemoryAcademicRepository(),
         _clinical = clinical,
         inventory = inventory ?? InMemoryInventoryRepository(),
+        settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
             AuthService(api: api ?? ApiClient.unconfigured(), storage: MemorySessionStorage()),
@@ -81,6 +84,9 @@ class AppServices {
 
   /// Product stock for shops.
   final InventoryRepository inventory;
+
+  /// Device settings such as the modules picked for an "other" dashboard.
+  final WorkspaceSettings settings;
 
   final ClinicalRepository? _clinical;
 
@@ -280,6 +286,7 @@ class AppServices {
           : InMemoryAcademicRepository(),
       clinical: dataStore is SqliteStore ? SqliteClinicalRepository(dataStore.database) : null,
       inventory: dataStore is SqliteStore ? SqliteInventoryRepository(dataStore.database) : null,
+      settings: PreferencesWorkspaceSettings(),
       api: api,
       auth: auth,
     );

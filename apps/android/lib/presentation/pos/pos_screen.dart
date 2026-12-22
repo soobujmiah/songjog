@@ -14,7 +14,7 @@ String formatQuantity(double value, AppLocale locale) {
 }
 
 class _CartLine {
-  _CartLine({required this.description, required this.priceMinor, this.product, this.quantity = 1});
+  _CartLine({required this.description, required this.priceMinor, this.product}) : quantity = 1;
 
   final Product? product;
   final String description;

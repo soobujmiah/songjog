@@ -6,6 +6,7 @@ import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import '../institution/institution_dashboard_page.dart';
+import 'module_picker_screen.dart';
 import 'workspace_home_page.dart';
 
 /// Picks the dashboard that fits the saved organization type: the sales-first
@@ -28,31 +29,49 @@ class WorkspaceShell extends StatefulWidget {
 }
 
 class _WorkspaceShellState extends State<WorkspaceShell> {
-  late Future<BusinessProfile?> _profile = widget.services.repository.getProfile();
+  late Future<(BusinessProfile?, List<WorkspaceModule>?)> _data = _fetch();
+
+  Future<(BusinessProfile?, List<WorkspaceModule>?)> _fetch() async {
+    final profile = await widget.services.repository.getProfile();
+    final modules = await widget.services.settings.customModules();
+    return (profile, modules);
+  }
+
+  void _reload() => setState(() {
+        _data = _fetch();
+      });
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<BusinessProfile?>(
-      future: _profile,
+    return FutureBuilder<(BusinessProfile?, List<WorkspaceModule>?)>(
+      future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        final profile = snapshot.data;
+        final profile = snapshot.data?.$1;
+        final modules = snapshot.data?.$2;
         if (snapshot.hasError || profile == null) {
           return Scaffold(
             body: SafeArea(
               child: LoadFailure(
                 message: AppText.get(widget.locale, 'dashboard_load_failed'),
                 retryLabel: AppText.get(widget.locale, 'retry'),
-                onRetry: () => setState(() {
-                  _profile = widget.services.repository.getProfile();
-                }),
+                onRetry: _reload,
               ),
             ),
           );
         }
-        final workspace = WorkspaceProfileRegistry.forProfile(profile);
+        if (profile.businessType == BusinessType.other && modules == null) {
+          return ModulePickerScreen(
+            services: widget.services,
+            locale: widget.locale,
+            initial: WorkspaceProfileRegistry.suggestedFor(profile.workspaceKind),
+            firstTime: true,
+            onSaved: _reload,
+          );
+        }
+        final workspace = WorkspaceProfileRegistry.forProfile(profile, customModules: modules);
         if (workspace.isInstitution) {
           return InstitutionDashboardPage(
             services: widget.services,
@@ -60,6 +79,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             workspace: workspace,
             locale: widget.locale,
             onLocaleChanged: widget.onLocaleChanged,
+            onModulesChanged: workspace.family == DashboardFamily.custom ? _reload : null,
           );
         }
         return WorkspaceHomePage(

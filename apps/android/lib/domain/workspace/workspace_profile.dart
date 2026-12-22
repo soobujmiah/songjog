@@ -3,7 +3,7 @@ import '../models/business_profile.dart';
 /// Which dashboard a workspace gets. The family is derived from the
 /// organization type chosen at onboarding, so a school never sees a
 /// shopkeeper's sales dashboard and a shop never sees attendance.
-enum DashboardFamily { commerce, service, education, healthcare, organization }
+enum DashboardFamily { commerce, service, education, healthcare, organization, custom }
 
 /// Feature modules a dashboard may offer. Presentation only: when connected
 /// features exist, the server remains the authority on what a user may do.
@@ -179,9 +179,45 @@ class WorkspaceProfileRegistry {
     }
   }
 
-  /// Resolves a saved profile. An "other" type chosen under the institution
-  /// kind is treated as an organization, not a shop.
-  static WorkspaceProfile forProfile(BusinessProfile profile) {
+  /// Modules an "other" organization can pick for its own dashboard.
+  static const customizable = [
+    WorkspaceModule.sales,
+    WorkspaceModule.products,
+    WorkspaceModule.expenses,
+    WorkspaceModule.people,
+    WorkspaceModule.groups,
+    WorkspaceModule.attendance,
+    WorkspaceModule.collections,
+    WorkspaceModule.programs,
+    WorkspaceModule.appointments,
+    WorkspaceModule.notices,
+    WorkspaceModule.routine,
+    WorkspaceModule.exams,
+    WorkspaceModule.certificates,
+    WorkspaceModule.prescriptions,
+    WorkspaceModule.medicineStore,
+    WorkspaceModule.onlineCourses,
+  ];
+
+  /// A dashboard built from the modules the owner picked.
+  static WorkspaceProfile custom(List<WorkspaceModule> modules) => WorkspaceProfile(
+        family: DashboardFamily.custom,
+        personKind: PersonKind.member,
+        modules: [for (final m in customizable) if (modules.contains(m)) m],
+      );
+
+  /// Suggested starting modules for the picker.
+  static List<WorkspaceModule> suggestedFor(WorkspaceKind kind) => kind == WorkspaceKind.business
+      ? const [WorkspaceModule.sales, WorkspaceModule.products, WorkspaceModule.expenses]
+      : const [WorkspaceModule.people, WorkspaceModule.collections, WorkspaceModule.notices, WorkspaceModule.expenses];
+
+  /// Resolves a saved profile. An "other" type uses the modules its owner
+  /// picked when there are any; otherwise, chosen under the institution kind
+  /// it is treated as an organization, not a shop.
+  static WorkspaceProfile forProfile(BusinessProfile profile, {List<WorkspaceModule>? customModules}) {
+    if (profile.businessType == BusinessType.other && customModules != null && customModules.isNotEmpty) {
+      return custom(customModules);
+    }
     if (profile.businessType == BusinessType.other &&
         profile.workspaceKind == WorkspaceKind.institution) {
       return organization;
