@@ -429,7 +429,7 @@ class _EntrySheetState extends State<_EntrySheet> {
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
               onPressed: valid
                   ? () => Navigator.of(context).pop(
-                        _EntryResult(_correction ? -amount! : amount!, _purpose.text.trim(), _method),
+                        _EntryResult(_correction ? -amount : amount, _purpose.text.trim(), _method),
                       )
                   : null,
               child: Text(t('save')),
