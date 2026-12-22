@@ -25,5 +25,12 @@ These are observations and risks, not a comprehensive defect list. See [reposito
 | Medium | Locale changes do not cause a root `setState`; product detail has untranslated labels. | Test immediate locale propagation and full reachable UI strings in both languages. |
 | High | Dashboard now labels gross profit correctly and shows unknown if cost is missing; it does not implement net profit, cash position, payable aging or full accounting. | Implement and reconcile complete reports only once reliable underlying records exist. |
 | High | Parallel `business_transaction.dart` models money as `double` and duplicates transaction concepts. | Do not adopt as financial authority; decide model convergence with exact amounts and safe migrations. |
+| High | Institution records (people, fees, exams, prescriptions, stock) are local to the owner's device; members who join an organization online see only their membership, not its records. | Design server-side institution records and per-membership authorization before member dashboards. |
+| High | Google-only accounts have no phone; mandatory SMS notifications fail clearly for them, so marketplace orders need a phone first. | Add phone verification to the account, or another notification channel, before orders from Google-only accounts. |
+| High | The app keeps the session token in shared preferences. | Move to Android Keystore-backed storage before a connected release. |
+| High | Payment gateways (bKash, Nagad, SSLCommerz), SMS gateway and NID verification are not integrated; paid LMS enrollment answers `payment_required`. | Sandbox adapters need the owner's sandbox credentials; live credentials need owner authorization. |
+| Medium | Quick sale saves the sale and then takes stock in a second step; if the stock step fails, the sale stays and the failure is logged. | Move sale and stock into one transaction when the transaction store gains a shared unit of work. |
+| Medium | Printable marksheets, certificates, prescriptions and receipts are shared as HTML pages (print or save as PDF from a browser); no direct PDF or Bluetooth printer support. | Add PDF generation or printer support after device testing. |
+| Medium | `pubspec.lock` was not regenerated locally after adding `google_sign_in`; CI resolves it with `flutter pub get`. | Commit an updated lock file from a supported toolchain. |
 
 The initial documentation audit is complete but release and security verification are not; absence from this table does not mean a capability is secure or functional.

@@ -54,3 +54,24 @@ The source-backed substance of open PR #13 is incorporated into `docs/MVP_ACCEPT
 ## Session handoff
 
 See [SESSION_HANDOFF.md](SESSION_HANDOFF.md) for the latest owner feedback, verified commits, test artifact, unresolved risks and next actions. PR merge status must be checked live; merging code does not qualify a production release.
+
+## Unified platform branch (`feature/unified-platform`, 2026-12-22)
+
+Work toward the owner's single-product directive (Sobkichu consolidation, type-based dashboards, LMS, central account). Status levels below follow this tracker: IMPLEMENTED means code exists; TESTED means unit/widget or integration tests passed in GitHub Actions. Nothing here is DEVICE_VERIFIED or ACCEPTED. No pull request is open.
+
+| Area | Status | Evidence |
+|---|---|---|
+| Sobkichu backend imported as `backend/` with provenance | TESTED | `f8efac8`; Backend API, Schema, i18n and Docs CI green (runs 51132629017, 51132629028, 51132629064, 51132629090). See [consolidation audit](SOBKICHU_CONSOLIDATION_AUDIT.md). Sobkichu is not archived. |
+| Type-based dashboards (commerce, service, education, healthcare, organization) | TESTED | `0f380e9`, Flutter analyze + tests green from `a437016` onward. |
+| LMS backend (courses, lessons, enrollment, progress) | TESTED | `a437016`/`c2e59eb`; unit + PostgreSQL integration tests green in Backend API CI run 51137540486. Paid enrollment answers `payment_required` (no gateway). |
+| Fee-based programs with academic fees; supplier payables | TESTED | `c2e59eb`, wording fix `84cea2a` (academic fee, not installment). |
+| Google sign-in backend (ID token verified with Google keys, linked by `sub`) | TESTED | `7c060e2`; Backend API CI run 51140183943. Disabled (`not_configured`) until `GOOGLE_CLIENT_IDS` is set. |
+| Organizations and memberships (one account, many roles, join code → pending → owner/admin approval) | TESTED | `7c060e2`; unit + PostgreSQL integration tests in run 51140183943. |
+| App: phone OTP and Google sign-in, account, LMS screens, organizations, join and approvals | TESTED | `56c2309`–`4c136db`; analyze + widget tests green in run 51142385046. Google button hidden unless built with `SONGJOG_GOOGLE_SERVER_CLIENT_ID` and `SONGJOG_API_BASE_URL`. |
+| School: notices, class routine, exams with GPA/merit, marksheets, certificates | TESTED | `42a418f`; analyze + tests green in run 51143773078. SQLite v5. |
+| Clinic: prescriptions, medicine store, dispensing billed to the patient | TESTED | `8aa3422`; analyze + tests green in run 51145586372. SQLite v6. |
+| Shop: quick sale (POS), receipts, product stock | IMPLEMENTED | `64de6f6`, `6446204`, `38d2bb6`; CI result pending at time of writing. SQLite v7. |
+| "Other": owner-picked modules for the dashboard | IMPLEMENTED | `6446204`, `38d2bb6`; CI result pending at time of writing. |
+| Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
+
+Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.

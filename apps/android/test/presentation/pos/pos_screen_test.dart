@@ -101,6 +101,8 @@ void main() {
     await tester.tap(soap);
     await tester.pump();
     expect(find.text(t('pos_stock_limit').replaceFirst('{count}', '২')), findsOneWidget);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('চাল ·'));
     await tester.pumpAndSettle();
 
