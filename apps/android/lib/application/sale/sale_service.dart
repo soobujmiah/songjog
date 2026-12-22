@@ -95,6 +95,7 @@ class SaleEntryService {
     int paidMinor = 0,
     PaymentMethod? paymentMethod,
     TransactionType type = TransactionType.sale,
+    String? category,
   }) async {
     if (lines.isEmpty) {
       throw ArgumentError('A transaction needs at least one line.');
@@ -122,6 +123,7 @@ class SaleEntryService {
       lines: recordLines,
       paymentMethod: paymentMethod,
       paidMinor: clamped,
+      category: category,
       paymentStatus: type == TransactionType.expense
           ? PaymentStatus.paid
           : derivePaymentStatus(totalMinor: total, paidMinor: clamped),

@@ -13,7 +13,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 7;
+  static const databaseVersion = 8;
 
   final Database _db;
 
@@ -70,7 +70,8 @@ class SqliteStore implements LocalStore {
         payment_status TEXT NOT NULL,
         payment_method TEXT,
         paid_minor INTEGER NOT NULL,
-        currency_code TEXT NOT NULL DEFAULT 'BDT'
+        currency_code TEXT NOT NULL DEFAULT 'BDT',
+        category TEXT
       )
     ''');
     await db.execute('''
@@ -359,6 +360,11 @@ class SqliteStore implements LocalStore {
     if (oldVersion < 7) {
       await _createInventorySchema(db);
     }
+    if (oldVersion < 8) {
+      // Expense heads for the shared accounts report. Additive: older
+      // expenses keep a null head and report under "other".
+      await db.execute('ALTER TABLE transactions ADD COLUMN category TEXT');
+    }
   }
 
   @override
@@ -413,6 +419,7 @@ class SqliteStore implements LocalStore {
           'payment_method': transaction.paymentMethod?.name,
           'paid_minor': transaction.paidMinor,
           'currency_code': 'BDT',
+          'category': transaction.category,
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
@@ -456,6 +463,7 @@ class SqliteStore implements LocalStore {
             ? null
             : PaymentMethod.values.byName(row['payment_method']! as String),
         paidMinor: row['paid_minor']! as int,
+        category: row['category'] as String?,
         lines: lineRows.map((line) => TransactionLine(
           id: line['id']! as String,
           description: line['description']! as String,

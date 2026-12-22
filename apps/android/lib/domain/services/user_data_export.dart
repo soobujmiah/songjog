@@ -48,6 +48,7 @@ class UserDataExport {
         'created_at': transaction.createdAt.toUtc().toIso8601String(),
         'customer_id': transaction.customerId,
         'reference': transaction.reference,
+        'category': transaction.category,
         'note': transaction.note,
         'payment_status': transaction.paymentStatus.name,
         'payment_method': transaction.paymentMethod?.name,

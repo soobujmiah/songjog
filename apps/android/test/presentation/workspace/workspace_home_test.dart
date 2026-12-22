@@ -242,6 +242,8 @@ void main() {
       await tester.tap(expenseAction);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1');
+      await tester.tap(find.text(AppText.get(language, 'expense_head_rent')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Rent');
       await tester.enterText(find.byType(TextField).at(2), '125.50');
       await tester.pumpAndSettle();
@@ -255,6 +257,7 @@ void main() {
       expect(expense.totalMinor, 12550);
       expect(expense.paidMinor, 12550);
       expect(expense.paymentStatus, PaymentStatus.paid);
+      expect(expense.category, 'rent');
       expect((await store.getFinancialSummary())['expenses'], 12550);
       expect(find.text(language == AppLocale.bangla ? '৳১২৫.৫০' : 'BDT 125.50'), findsWidgets);
     });

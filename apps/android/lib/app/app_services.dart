@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../application/accounts/accounts_service.dart';
 import '../application/auth/auth_service.dart';
 import '../application/onboarding/onboarding_service.dart';
 import '../data/export/app_diagnostic_report_source.dart';
@@ -93,6 +94,9 @@ class AppServices {
   /// Medicine store, stock and prescriptions. The in-memory default bills
   /// into [institution] so dispensing shows on the patient's account.
   late final ClinicalRepository clinical = _clinical ?? InMemoryClinicalRepository(institution: institution);
+
+  /// Shared income, expense and profit reports for every kind of workspace.
+  late final AccountsService accounts = AccountsService(business: repository, institution: institution);
 
   /// Platform backend client. Unconfigured builds report that online
   /// features are unavailable instead of failing silently.

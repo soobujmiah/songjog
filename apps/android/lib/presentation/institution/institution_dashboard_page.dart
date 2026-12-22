@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../reports/accounts_report_screen.dart';
 import '../academic/certificate_screens.dart';
 import '../academic/exam_screens.dart';
 import '../academic/notice_board_screen.dart';
@@ -404,6 +405,14 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
+      if (w.has(WorkspaceModule.expenses) ||
+          w.has(WorkspaceModule.collections) ||
+          w.has(WorkspaceModule.sales))
+        ActionTile(
+          icon: Icons.insights_outlined,
+          label: t('accounts_report'),
+          onTap: () => _open(AccountsReportScreen(services: widget.services, locale: _locale)),
+        ),
       if (widget.onModulesChanged != null)
         ActionTile(icon: Icons.dashboard_customize_outlined, label: t('modules_customize'), onTap: _customize),
     ];
