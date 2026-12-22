@@ -95,6 +95,9 @@ void main() {
     String t(String key) => AppText.get(locale, key);
 
     testWidgets('shows the month, moves between periods and shows loss in ${locale.name}', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final services = await build();
       await tester.pumpWidget(MaterialApp(home: AccountsReportScreen(services: services, locale: locale, now: now)));
       await tester.pumpAndSettle();
