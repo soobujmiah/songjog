@@ -1,2 +1,11 @@
 __pycache__/
 *.pyc
+
+# Backend (Node / NestJS)
+node_modules/
+backend/api/dist/
+backend/api/coverage/
+backend/api/.eslintcache
+.env
+.env.*
+!.env.example

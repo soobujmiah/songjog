@@ -1,0 +1,30 @@
+name: Backend i18n check
+
+# Enforces backend/docs/localization/i18n-conventions.md for the imported
+# platform backend (originally Sobkichu's i18n-check workflow).
+# Legal / checkout-terms keys MUST exist in Bangla (DCOG 2021, compliance C6).
+
+on:
+  push:
+    branches: [main, 'feature/*']
+    paths: ['backend/**', '.github/workflows/backend-i18n-check.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend-i18n-check.yml']
+  workflow_dispatch:
+
+jobs:
+  i18n:
+    name: Bangla coverage
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check translation key coverage
+        run: python3 tools/i18n_check.py
+      - name: Check for hardcoded user-facing strings
+        run: python3 tools/hardcoded_string_check.py

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Decision records for this repository, using the format in
+Decision records for the Songjog app and platform (the imported backend keeps its own records in `backend/docs/adr/`), using the format in
 `standards/repository-research-and-adr.md` (`soobujmiah/skb`).
 
 The `android-app` type requires ADRs for decisions that are costly to reverse:
