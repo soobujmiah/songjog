@@ -1,0 +1,62 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:songjog/application/onboarding/workspace_categories.dart';
+import 'package:songjog/domain/models/business_profile.dart';
+import 'package:songjog/domain/workspace/workspace_profile.dart';
+
+BusinessProfile _profile(WorkspaceKind kind, BusinessType type) => BusinessProfile(
+      id: 'p',
+      name: 'n',
+      workspaceKind: kind,
+      businessType: type,
+    );
+
+void main() {
+  test('every organization type resolves to a dashboard family', () {
+    for (final type in BusinessType.values) {
+      final profile = WorkspaceProfileRegistry.forType(type);
+      expect(profile.modules, isNotEmpty, reason: type.name);
+      expect(profile.isInstitution, profile.personKind != null);
+    }
+  });
+
+  test('shops get the sales dashboard, schools never do', () {
+    expect(WorkspaceProfileRegistry.forType(BusinessType.retail).family, DashboardFamily.commerce);
+    expect(WorkspaceProfileRegistry.forType(BusinessType.pharmacy).family, DashboardFamily.commerce);
+    expect(WorkspaceProfileRegistry.forType(BusinessType.computerMobileService).family, DashboardFamily.service);
+    for (final type in [BusinessType.school, BusinessType.college, BusinessType.coaching, BusinessType.trainingCenter]) {
+      final profile = WorkspaceProfileRegistry.forType(type);
+      expect(profile.family, DashboardFamily.education, reason: type.name);
+      expect(profile.personKind, PersonKind.student);
+      expect(profile.has(WorkspaceModule.attendance), isTrue);
+      expect(profile.has(WorkspaceModule.sales), isFalse);
+    }
+  });
+
+  test('healthcare gets patients and appointments, organizations get members', () {
+    final health = WorkspaceProfileRegistry.forType(BusinessType.healthcareInstitution);
+    expect(health.personKind, PersonKind.patient);
+    expect(health.has(WorkspaceModule.appointments), isTrue);
+    expect(health.has(WorkspaceModule.attendance), isFalse);
+    for (final type in [BusinessType.nonprofit, BusinessType.association]) {
+      expect(WorkspaceProfileRegistry.forType(type).personKind, PersonKind.member);
+    }
+  });
+
+  test('"other" follows the chosen workspace kind', () {
+    expect(
+      WorkspaceProfileRegistry.forProfile(_profile(WorkspaceKind.institution, BusinessType.other)).family,
+      DashboardFamily.organization,
+    );
+    expect(
+      WorkspaceProfileRegistry.forProfile(_profile(WorkspaceKind.business, BusinessType.other)).family,
+      DashboardFamily.commerce,
+    );
+  });
+
+  test('every institution category offered at onboarding opens an institution dashboard', () {
+    for (final type in WorkspaceCategories.institution) {
+      final profile = WorkspaceProfileRegistry.forProfile(_profile(WorkspaceKind.institution, type));
+      expect(profile.isInstitution, isTrue, reason: type.name);
+    }
+  });
+}

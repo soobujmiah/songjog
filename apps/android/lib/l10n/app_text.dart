@@ -1,3 +1,5 @@
+import 'institution_text.dart';
+
 enum AppLocale { bangla, english }
 
 /// UI copy contract. The presentation layer must select one locale and never
@@ -26,7 +28,7 @@ class AppText {
       'workspace_saved': 'সংরক্ষণ সম্পন্ন হয়েছে',
       'settings': 'সেটিংস',
       'settings_title': 'সেটিংস',
-      'workspace_title': 'আপনাকার প্ৰতিষ্ঠান সম্্পৰ্ক্ে বলুন',
+      'workspace_title': 'আপনার প্রতিষ্ঠান সম্পর্কে বলুন',
       'workspace_name': 'প্রতিষ্ঠানের নাম',
       'workspace_type': 'প্রতিষ্ঠানের ধরন',
       'business_type': 'ব্যবসা বা সেবার ধরন',
@@ -36,7 +38,7 @@ class AppText {
       'continue': 'এগিয়ে যান',
       'skip': 'এখন নয়',
       'save': 'সংরক্ষণ করুন',
-      'onboarding_saved': 'অনুশীলন সংরক্ষণ হয়য়েছে',
+      'onboarding_saved': 'প্রতিষ্ঠান সংরক্ষণ হয়েছে',
       // Export & diagnostics
       'export_section': 'এক্সপোর্ট',
       'export_my_data': 'আমার ডেটা এক্সপোর্ট করুন',
@@ -52,11 +54,11 @@ class AppText {
       'export_diagnostics': 'ডায়াগনস্টিক্স এক্সপোর্ট করুন',
       'export_diagnostics_hint': 'বিস্তারিত লগে ব্যক্তিগত তথ্য থাকতে পারে; শেয়ারের আগে যাচাই করুন।',
       'export_in_progress': 'এক্সপোর্ট হচ্ছে…',
-      'export_saved': 'ফাইল সংরক্ষিত হয়য়েছে',
-      'export_failed': 'এক্সপোর্ট ব্যর্থ হয়য়েছে',
+      'export_saved': 'ফাইল সংরক্ষিত হয়েছে',
+      'export_failed': 'এক্সপোর্ট ব্যর্থ হয়েছে',
       'share': 'শেয়ার করুন',
       'record_test_event': 'টেস্ট ডায়াগনস্টিক ইভেন্ট রেকর্ড করুন',
-      'test_event_recorded': 'টেস্ট ইভেন্ট রেকর্ড হয়য়েছে',
+      'test_event_recorded': 'টেস্ট ইভেন্ট রেকর্ড হয়েছে',
       'appearance': 'দেখার ধরন',
       'theme_system': 'ডিভাইসের সেটিং অনুযায়ী',
       'theme_light': 'সাদা থিম',
@@ -91,8 +93,8 @@ class AppText {
       'card': 'কার্ড',
       'other': 'অন্যান্য',
       'complete_sale': 'বিক্রি সম্পন্ন করুন',
-      'sale_saved': 'বিক্রি সংরক্ষিত হয়য়েছে',
-      'sale_failed': 'বিক্রি সংরক্ষণ ব্যর্থ হয়য়েছে',
+      'sale_saved': 'বিক্রি সংরক্ষিত হয়েছে',
+      'sale_failed': 'বিক্রি সংরক্ষণ ব্যর্থ হয়েছে',
       'returnable': 'ফেরত',
       'change_due': 'ফেরত দিতে হবে',
       'language': 'ভাষা',
@@ -122,7 +124,7 @@ class AppText {
       'add_customer': 'গ্রাহক যোগ করুন',
       'delete_customer': 'গ্রাহক মুছুন',
       'confirm_delete': 'নিশ্চিত করুন',
-      'customer_saved': 'গ্রাহক সংরক্ষিত হয়য়েছে',
+      'customer_saved': 'গ্রাহক সংরক্ষিত হয়েছে',
       'open_balance': 'খোলা বাকি',
       'no_customers': 'কোনো গ্রাহক নেই',
       // Product
@@ -131,7 +133,7 @@ class AppText {
       'product_cost': 'ক্রয় মূল্য',
       'product_category': 'বিভাগ',
       'delete_product': 'পণ্য মুছুন',
-      'product_saved': 'পণ্য সংরক্ষিত হয়য়েছে',
+      'product_saved': 'পণ্য সংরক্ষিত হয়েছে',
       'no_products': 'কোনো পণ্য নেই',
       'no_customer_transactions': 'এখনো কোনো লেনদেন নেই',
       // Receipt share
@@ -142,8 +144,8 @@ class AppText {
       'pay': 'পরিশোধ',
       'transaction_type_expense': 'খরচ',
       'transaction_type_purchase': 'ক্রয়',
-      'expense_saved': 'খরচ সংরক্ষিত হয়য়েছে',
-      'purchase_saved': 'ক্রয় সংরক্ষিত হয়য়েছে',
+      'expense_saved': 'খরচ সংরক্ষিত হয়েছে',
+      'purchase_saved': 'ক্রয় সংরক্ষিত হয়েছে',
       // Business type labels (capitalized first letter)
       'workspace_kind_business': 'ব্যবসা',
       'workspace_kind_institution': 'প্রতিষ্ঠান',
@@ -172,6 +174,7 @@ class AppText {
       // Purchase cost hint
       'purchase_cost_price': 'ক্রয় মূল্য (দাম)',
       'purchase_selling_price': 'বিক্রয় মূল্য',
+      ...InstitutionText.bangla,
     },
     AppLocale.english: {
       'app_name': 'Songjog',
@@ -334,6 +337,7 @@ class AppText {
       // Purchase cost hint
       'purchase_cost_price': 'Buying price',
       'purchase_selling_price': 'Selling price',
+      ...InstitutionText.english,
     },
   };
 

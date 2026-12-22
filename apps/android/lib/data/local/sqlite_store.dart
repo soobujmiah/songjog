@@ -13,9 +13,13 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 3;
+  static const databaseVersion = 4;
 
   final Database _db;
+
+  /// Shared connection for sibling repositories (institution records) so all
+  /// local data stays in one database, one migration path and one backup.
+  Database get database => _db;
 
   /// Opens the durable database.
   ///
@@ -106,6 +110,75 @@ class SqliteStore implements LocalStore {
         category TEXT
       )
     ''');
+    await _createInstitutionSchema(db);
+  }
+
+  /// Institution workspace tables (schema v4). Additive only: no existing
+  /// table or row is changed by this migration.
+  static Future<void> _createInstitutionSchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE inst_groups (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        note TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE inst_people (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        phone TEXT,
+        guardian_name TEXT,
+        group_id TEXT,
+        identifier TEXT,
+        note TEXT,
+        active INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE inst_attendance (
+        person_id TEXT NOT NULL,
+        day INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (person_id, day)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE inst_charges (
+        id TEXT PRIMARY KEY,
+        person_id TEXT NOT NULL,
+        amount_minor INTEGER NOT NULL,
+        purpose TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE inst_collections (
+        id TEXT PRIMARY KEY,
+        person_id TEXT NOT NULL,
+        amount_minor INTEGER NOT NULL,
+        purpose TEXT NOT NULL,
+        method TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE inst_appointments (
+        id TEXT PRIMARY KEY,
+        person_id TEXT NOT NULL,
+        scheduled_at INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        note TEXT
+      )
+    ''');
+    await db.execute('CREATE INDEX idx_inst_people_group ON inst_people(group_id)');
+    await db.execute('CREATE INDEX idx_inst_attendance_day ON inst_attendance(day)');
+    await db.execute('CREATE INDEX idx_inst_charges_person ON inst_charges(person_id)');
+    await db.execute('CREATE INDEX idx_inst_collections_person ON inst_collections(person_id)');
+    await db.execute('CREATE INDEX idx_inst_collections_created ON inst_collections(created_at)');
+    await db.execute('CREATE INDEX idx_inst_appointments_time ON inst_appointments(scheduled_at)');
   }
 
   static Future<void> _upgradeSchema(
@@ -138,6 +211,9 @@ class SqliteStore implements LocalStore {
           category TEXT
         )
       ''');
+    }
+    if (oldVersion < 4) {
+      await _createInstitutionSchema(db);
     }
   }
 

@@ -11,6 +11,7 @@ import '../application/onboarding/onboarding_service.dart';
 import '../data/export/app_diagnostic_report_source.dart';
 import '../data/export/local_export_file_adapter.dart';
 import '../data/export/share_service.dart';
+import '../data/institution/institution_repository.dart';
 import '../data/local/in_memory_store.dart';
 import '../data/local/persistent_diagnostic_log.dart';
 import '../data/local/sqlite_store.dart';
@@ -44,12 +45,19 @@ class AppServices {
     required this.exportFileAdapter,
     required this.appVersionLabel,
     AppLocale locale = AppLocale.bangla,
-  }) : _locale = ValueNotifier(locale);
+    InstitutionRepository? institution,
+  })  : institution = institution ?? InMemoryInstitutionRepository(),
+        _locale = ValueNotifier(locale);
 
   /// Business data store; production startup requires durable SQLite.
   final LocalStore store;
 
   final BusinessRepository repository;
+
+  /// Records for institution workspaces (people, groups, attendance,
+  /// charges, collections, appointments). Shares the SQLite database in
+  /// production; tests default to memory.
+  final InstitutionRepository institution;
   final OnboardingService onboarding;
   final DiagnosticCollector diagnostics;
 
@@ -219,6 +227,9 @@ class AppServices {
           LocalExportFileAdapter(directory: await _defaultExportsDirectory()),
       appVersionLabel: appVersionLabel,
       locale: locale,
+      institution: dataStore is SqliteStore
+          ? SqliteInstitutionRepository(dataStore.database)
+          : InMemoryInstitutionRepository(),
     );
   }
 

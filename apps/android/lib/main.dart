@@ -7,7 +7,7 @@ import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
 import 'presentation/welcome/welcome_page.dart';
-import 'presentation/workspace/workspace_home_page.dart';
+import 'presentation/workspace/workspace_shell.dart';
 
 const _localeKey = 'songjog_locale';
 
@@ -247,7 +247,7 @@ class _SongjogAppState extends State<SongjogApp> {
                   locale: _locale,
                   onLocaleChanged: _setLocale,
                 )
-              : WorkspaceHomePage(
+              : WorkspaceShell(
                   services: widget.services,
                   locale: _locale,
                   onLocaleChanged: _setLocale,

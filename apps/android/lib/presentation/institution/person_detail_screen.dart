@@ -1,0 +1,442 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
+import '../../domain/models/institution_records.dart';
+import '../../domain/workspace/workspace_profile.dart';
+import '../../l10n/app_text.dart';
+import '../common/ui_kit.dart';
+import 'appointment_list_screen.dart';
+
+/// One person's profile and account: what was charged, what was collected,
+/// and the balance. Entries are append-only; a mistake is fixed with a
+/// correcting entry, so history is never lost.
+class PersonDetailScreen extends StatefulWidget {
+  const PersonDetailScreen({
+    super.key,
+    required this.services,
+    required this.workspace,
+    required this.personId,
+    this.locale = AppLocale.bangla,
+    this.startWithCollection = false,
+  });
+
+  final AppServices services;
+  final WorkspaceProfile workspace;
+  final String personId;
+  final AppLocale locale;
+
+  /// Opens the "collect payment" sheet as soon as the person loads.
+  final bool startWithCollection;
+
+  @override
+  State<PersonDetailScreen> createState() => _PersonDetailScreenState();
+}
+
+class _LedgerRow {
+  const _LedgerRow({required this.at, required this.title, required this.amountMinor, required this.isCollection});
+
+  final DateTime at;
+  final String title;
+  final int amountMinor;
+  final bool isCollection;
+}
+
+class _PersonDetailScreenState extends State<PersonDetailScreen> {
+  Person? _person;
+  PersonLedger? _ledger;
+  String? _groupName;
+  bool _loading = true;
+  bool _failed = false;
+  bool _autoOpened = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+  PersonKind get _kind => widget.workspace.personKind!;
+  bool get _money => widget.workspace.has(WorkspaceModule.collections);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final repo = widget.services.institution;
+      final person = await repo.getPerson(widget.personId);
+      final ledger = await repo.getLedger(widget.personId);
+      String? groupName;
+      if (person?.groupId != null) {
+        final groups = await repo.getGroups();
+        for (final g in groups) {
+          if (g.id == person!.groupId) groupName = g.name;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _person = person;
+        _ledger = ledger;
+        _groupName = groupName;
+        _loading = false;
+      });
+      if (widget.startWithCollection && !_autoOpened && person != null && person.active) {
+        _autoOpened = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _entry(collection: true));
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _entry({required bool collection}) async {
+    final result = await showModalBottomSheet<_EntryResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _EntrySheet(locale: widget.locale, kind: _kind, collection: collection),
+    );
+    if (result == null || !mounted) return;
+    final repo = widget.services.institution;
+    try {
+      if (collection) {
+        await repo.addCollection(Collection(
+          id: newLocalId('collection'),
+          personId: widget.personId,
+          amountMinor: result.amountMinor,
+          purpose: result.purpose,
+          method: result.method,
+          createdAt: DateTime.now(),
+        ));
+      } else {
+        await repo.addCharge(Charge(
+          id: newLocalId('charge'),
+          personId: widget.personId,
+          amountMinor: result.amountMinor,
+          purpose: result.purpose,
+          createdAt: DateTime.now(),
+        ));
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t(collection ? 'collection_saved' : 'charge_saved'))),
+      );
+      await _load();
+    } catch (_) {
+      widget.services.diagnostics.record(
+        level: 'error',
+        category: 'database',
+        operation: collection ? 'collection_save' : 'charge_save',
+        message: 'Ledger entry could not be saved',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('save_failed'))));
+      }
+    }
+  }
+
+  Future<void> _toggleArchive() async {
+    final person = _person;
+    if (person == null) return;
+    if (person.active) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(t('archive_confirm_title')),
+          content: Text(t('archive_confirm_message')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('archive'))),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    await widget.services.institution.setPersonActive(person.id, !person.active);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_person?.name ?? t('people_${_kind.name}')),
+        actions: [
+          if (_person != null)
+            IconButton(
+              tooltip: _person!.active ? t('archive') : t('restore'),
+              icon: Icon(_person!.active ? Icons.archive_outlined : Icons.unarchive_outlined),
+              onPressed: _toggleArchive,
+            ),
+        ],
+      ),
+      body: SafeArea(child: _body()),
+    );
+  }
+
+  Widget _body() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_failed) {
+      return LoadFailure(message: t('list_load_failed'), retryLabel: t('retry'), onRetry: _load);
+    }
+    final person = _person;
+    if (person == null) {
+      return EmptyState(icon: Icons.person_off_outlined, title: t('person_not_found'));
+    }
+    final ledger = _ledger!;
+    final text = Theme.of(context).textTheme;
+    final info = <(String, String)>[
+      if (person.identifier != null) (t('identifier_${_kind.name}'), person.identifier!),
+      if (_groupName != null) (t('group_${_kind.name}'), _groupName!),
+      if (person.phone != null) (t('phone'), person.phone!),
+      if (person.guardianName != null) (t('guardian_${_kind.name}'), person.guardianName!),
+      if (person.note != null) (t('note'), person.note!),
+      (t('added_on'), formatDate(person.createdAt, widget.locale)),
+    ];
+    final rows = <_LedgerRow>[
+      for (final c in ledger.charges)
+        _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: false),
+      for (final c in ledger.collections)
+        _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: true),
+    ]..sort((a, b) => b.at.compareTo(a.at));
+    final balance = ledger.balanceMinor;
+
+    return ListView(
+      padding: const EdgeInsets.all(Space.md),
+      children: [
+        if (!person.active)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.archive_outlined),
+              title: Text(t('archived_notice')),
+            ),
+          ),
+        Card(
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: Column(
+              children: [
+                for (final (label, value) in info)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 2, child: Text(label, style: text.labelLarge)),
+                        Expanded(flex: 3, child: Text(value)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (_money) ...[
+          const SizedBox(height: Space.md),
+          ResponsiveGrid(children: [
+            StatTile(
+              icon: Icons.pending_actions_outlined,
+              label: balance >= 0 ? t('balance_due') : t('balance_advance'),
+              value: formatMoney(balance.abs(), widget.locale),
+              emphasis: balance > 0,
+            ),
+            StatTile(
+              icon: Icons.savings_outlined,
+              label: t('total_collected'),
+              value: formatMoney(ledger.collectedMinor, widget.locale),
+            ),
+          ]),
+          if (person.active) ...[
+            const SizedBox(height: Space.md),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+                    onPressed: () => _entry(collection: true),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: Text(t('collect_${_kind.name}')),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+                    onPressed: () => _entry(collection: false),
+                    icon: const Icon(Icons.add_card_outlined),
+                    label: Text(t('add_charge_${_kind.name}')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+        if (widget.workspace.has(WorkspaceModule.appointments) && person.active) ...[
+          const SizedBox(height: Space.sm),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+            onPressed: () async {
+              await showAppointmentForm(
+                context: context,
+                services: widget.services,
+                locale: widget.locale,
+                person: person,
+              );
+            },
+            icon: const Icon(Icons.event_outlined),
+            label: Text(t('new_appointment')),
+          ),
+        ],
+        if (_money) ...[
+          const SizedBox(height: Space.lg),
+          Text(t('account_history'), style: text.titleMedium),
+          const SizedBox(height: Space.sm),
+          if (rows.isEmpty)
+            Text(t('no_ledger_entries'))
+          else
+            for (final row in rows)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(row.isCollection ? Icons.south_west : Icons.north_east),
+                title: Text(row.title),
+                subtitle: Text(
+                  '${t(row.isCollection ? 'entry_collection' : 'entry_charge')} · ${formatDate(row.at, widget.locale)}',
+                ),
+                trailing: Text(formatMoney(row.amountMinor, widget.locale), style: text.titleSmall),
+              ),
+          const SizedBox(height: Space.sm),
+          Text(t('ledger_correction_hint'), style: text.bodySmall),
+        ],
+      ],
+    );
+  }
+}
+
+class _EntryResult {
+  const _EntryResult(this.amountMinor, this.purpose, this.method);
+
+  final int amountMinor;
+  final String purpose;
+  final CollectionMethod method;
+}
+
+class _EntrySheet extends StatefulWidget {
+  const _EntrySheet({required this.locale, required this.kind, required this.collection});
+
+  final AppLocale locale;
+  final PersonKind kind;
+  final bool collection;
+
+  @override
+  State<_EntrySheet> createState() => _EntrySheetState();
+}
+
+class _EntrySheetState extends State<_EntrySheet> {
+  final _amount = TextEditingController();
+  late final TextEditingController _purpose;
+  CollectionMethod _method = CollectionMethod.cash;
+  bool _correction = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    _purpose = TextEditingController(text: t('default_purpose_${widget.kind.name}'));
+    _amount.addListener(() => setState(() {}));
+    _purpose.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _purpose.dispose();
+    super.dispose();
+  }
+
+  int? get _parsed {
+    try {
+      final value = takaToMinor(_amount.text);
+      return value > 0 ? value : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = _parsed;
+    final valid = amount != null && _purpose.text.trim().isNotEmpty;
+    final title = widget.collection ? t('collect_${widget.kind.name}') : t('add_charge_${widget.kind.name}');
+    return Padding(
+      padding: EdgeInsets.only(
+        left: Space.md,
+        right: Space.md,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + Space.md,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: Space.md),
+            TextField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: t('amount'),
+                prefixText: widget.locale == AppLocale.bangla ? '৳ ' : 'BDT ',
+                errorText: _amount.text.isNotEmpty && amount == null ? t('amount_invalid') : null,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: Space.md),
+            TextField(
+              controller: _purpose,
+              decoration: InputDecoration(labelText: t('purpose'), border: const OutlineInputBorder()),
+            ),
+            if (widget.collection) ...[
+              const SizedBox(height: Space.md),
+              DropdownButtonFormField<CollectionMethod>(
+                initialValue: _method,
+                decoration: InputDecoration(labelText: t('payment_method'), border: const OutlineInputBorder()),
+                items: [
+                  for (final m in CollectionMethod.values)
+                    DropdownMenuItem(value: m, child: Text(t('collection_method_${m.name}'))),
+                ],
+                onChanged: (value) => setState(() => _method = value ?? CollectionMethod.cash),
+              ),
+            ],
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _correction,
+              onChanged: (value) => setState(() => _correction = value ?? false),
+              title: Text(t(widget.collection ? 'entry_is_refund' : 'entry_is_waiver')),
+            ),
+            const SizedBox(height: Space.sm),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+              onPressed: valid
+                  ? () => Navigator.of(context).pop(
+                        _EntryResult(_correction ? -amount! : amount!, _purpose.text.trim(), _method),
+                      )
+                  : null,
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

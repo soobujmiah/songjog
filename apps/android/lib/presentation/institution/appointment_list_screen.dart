@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../data/institution/institution_repository.dart';
+import '../../domain/models/institution_records.dart';
+import '../../domain/workspace/workspace_profile.dart';
+import '../../l10n/app_text.dart';
+import '../common/ui_kit.dart';
+import 'people_list_screen.dart';
+
+/// Opens the new-appointment form for [person]. Returns true when saved.
+Future<bool> showAppointmentForm({
+  required BuildContext context,
+  required AppServices services,
+  required AppLocale locale,
+  required Person person,
+  DateTime? day,
+}) async {
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _AppointmentForm(services: services, locale: locale, person: person, day: day),
+  );
+  return saved ?? false;
+}
+
+/// One day's appointments (healthcare workspaces).
+class AppointmentListScreen extends StatefulWidget {
+  const AppointmentListScreen({
+    super.key,
+    required this.services,
+    required this.workspace,
+    this.locale = AppLocale.bangla,
+    this.initialDay,
+  });
+
+  final AppServices services;
+  final WorkspaceProfile workspace;
+  final AppLocale locale;
+  final DateTime? initialDay;
+
+  @override
+  State<AppointmentListScreen> createState() => _AppointmentListScreenState();
+}
+
+class _AppointmentListScreenState extends State<AppointmentListScreen> {
+  late DateTime _day = dayOf(widget.initialDay ?? DateTime.now());
+  List<Appointment> _appointments = const [];
+  Map<String, String> _names = const {};
+  bool _loading = true;
+  bool _failed = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final repo = widget.services.institution;
+      final list = await repo.getAppointments(from: _day, to: _day.add(const Duration(days: 1)));
+      final people = await repo.getPeople(includeArchived: true);
+      if (!mounted) return;
+      setState(() {
+        _appointments = list;
+        _names = {for (final p in people) p.id: p.name};
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  void _shift(int days) {
+    _day = dayOf(_day.add(Duration(days: days)));
+    _load();
+  }
+
+  Future<void> _add() async {
+    final person = await Navigator.of(context).push<Person>(
+      MaterialPageRoute<Person>(
+        builder: (_) => PeopleListScreen(
+          services: widget.services,
+          workspace: widget.workspace,
+          locale: widget.locale,
+          pickMode: true,
+        ),
+      ),
+    );
+    if (person == null || !mounted) return;
+    final saved = await showAppointmentForm(
+      context: context,
+      services: widget.services,
+      locale: widget.locale,
+      person: person,
+      day: _day,
+    );
+    if (saved) await _load();
+  }
+
+  Future<void> _setStatus(Appointment appointment, AppointmentStatus status) async {
+    await widget.services.institution.saveAppointment(appointment.withStatus(status));
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('appointments'))),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        icon: const Icon(Icons.add),
+        label: Text(t('new_appointment')),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xs),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: t('previous_day'),
+                    onPressed: () => _shift(-1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Text(
+                      formatDate(_day, widget.locale),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: t('next_day'),
+                    onPressed: () => _shift(1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _body()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_failed) return LoadFailure(message: t('list_load_failed'), retryLabel: t('retry'), onRetry: _load);
+    if (_appointments.isEmpty) {
+      return EmptyState(icon: Icons.event_busy_outlined, title: t('no_appointments'));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 96),
+      itemCount: _appointments.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final a = _appointments[index];
+        return ListTile(
+          leading: Text(formatTime(a.scheduledAt, widget.locale), style: Theme.of(context).textTheme.titleSmall),
+          title: Text(_names[a.personId] ?? t('unknown_person')),
+          subtitle: Text([
+            t('appointment_${a.status.name}'),
+            if (a.note != null && a.note!.isNotEmpty) a.note!,
+          ].join(' · ')),
+          trailing: a.status == AppointmentStatus.scheduled
+              ? PopupMenuButton<AppointmentStatus>(
+                  tooltip: t('update_status'),
+                  onSelected: (status) => _setStatus(a, status),
+                  itemBuilder: (_) => [
+                    for (final s in [
+                      AppointmentStatus.completed,
+                      AppointmentStatus.missed,
+                      AppointmentStatus.cancelled,
+                    ])
+                      PopupMenuItem(value: s, child: Text(t('mark_${s.name}'))),
+                  ],
+                )
+              : null,
+        );
+      },
+    );
+  }
+}
+
+class _AppointmentForm extends StatefulWidget {
+  const _AppointmentForm({required this.services, required this.locale, required this.person, this.day});
+
+  final AppServices services;
+  final AppLocale locale;
+  final Person person;
+  final DateTime? day;
+
+  @override
+  State<_AppointmentForm> createState() => _AppointmentFormState();
+}
+
+class _AppointmentFormState extends State<_AppointmentForm> {
+  late DateTime _day = dayOf(widget.day ?? DateTime.now());
+  TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
+  final _note = TextEditingController();
+  bool _saving = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  DateTime get _at => DateTime(_day.year, _day.month, _day.day, _time.hour, _time.minute);
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await widget.services.institution.saveAppointment(Appointment(
+        id: newLocalId('appointment'),
+        personId: widget.person.id,
+        scheduledAt: _at,
+        status: AppointmentStatus.scheduled,
+        note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+      ));
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('save_failed'))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: Space.md,
+        right: Space.md,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + Space.md,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t('new_appointment'), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: Space.xs),
+            Text(widget.person.name),
+            const SizedBox(height: Space.md),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final today = dayOf(DateTime.now());
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _day.isBefore(today) ? today : _day,
+                        firstDate: today,
+                        lastDate: DateTime(today.year + 1, today.month, today.day),
+                      );
+                      if (picked != null) setState(() => _day = dayOf(picked));
+                    },
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(formatDate(_day, widget.locale)),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showTimePicker(context: context, initialTime: _time);
+                      if (picked != null) setState(() => _time = picked);
+                    },
+                    icon: const Icon(Icons.schedule_outlined),
+                    label: Text(formatTime(_at, widget.locale)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.md),
+            TextField(
+              controller: _note,
+              decoration: InputDecoration(labelText: t('note'), border: const OutlineInputBorder()),
+            ),
+            const SizedBox(height: Space.md),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+              onPressed: _saving ? null : _save,
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,335 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
+import '../../domain/models/business_profile.dart';
+import '../../domain/models/institution_records.dart';
+import '../../domain/models/transaction.dart';
+import '../../domain/workspace/workspace_profile.dart';
+import '../../l10n/app_text.dart';
+import '../common/ui_kit.dart';
+import '../expense/expense_entry_screen.dart';
+import '../settings/settings_screen.dart';
+import 'appointment_list_screen.dart';
+import 'attendance_screen.dart';
+import 'group_list_screen.dart';
+import 'people_list_screen.dart';
+import 'person_detail_screen.dart';
+
+/// Dashboard for schools, coaching and training centres, healthcare
+/// institutions, associations and nonprofits. What it shows comes from the
+/// workspace's [WorkspaceProfile], so each type sees its own work.
+class InstitutionDashboardPage extends StatefulWidget {
+  const InstitutionDashboardPage({
+    super.key,
+    required this.services,
+    required this.profile,
+    required this.workspace,
+    this.locale = AppLocale.bangla,
+    this.onLocaleChanged,
+    this.clock,
+  });
+
+  final AppServices services;
+  final BusinessProfile profile;
+  final WorkspaceProfile workspace;
+  final AppLocale locale;
+  final ValueChanged<AppLocale>? onLocaleChanged;
+
+  /// Injectable "now" for tests.
+  final DateTime Function()? clock;
+
+  @override
+  State<InstitutionDashboardPage> createState() => _InstitutionDashboardPageState();
+}
+
+class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
+  late AppLocale _locale = widget.locale;
+  bool _loading = true;
+  bool _failed = false;
+  InstitutionSummary? _summary;
+  int _expensesMonth = 0;
+  List<Collection> _recent = const [];
+  Map<String, String> _names = const {};
+
+  String t(String key) => AppText.get(_locale, key);
+  PersonKind get _kind => widget.workspace.personKind!;
+  DateTime _now() => (widget.clock ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.localeChanges.addListener(_onLocale);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.services.localeChanges.removeListener(_onLocale);
+    super.dispose();
+  }
+
+  void _onLocale() {
+    if (mounted) setState(() => _locale = widget.services.currentLocale);
+  }
+
+  Future<void> _load() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
+    try {
+      final now = _now();
+      final monthStart = DateTime(now.year, now.month);
+      final repo = widget.services.institution;
+      final summary = await repo.getSummary(day: now, from: monthStart);
+      final finance = await widget.services.repository.getFinancialSummary(from: monthStart);
+      final collections = await repo.getCollections(from: monthStart);
+      final people = await repo.getPeople(includeArchived: true);
+      if (!mounted) return;
+      setState(() {
+        _summary = summary;
+        _expensesMonth = (finance['expenses'] as int?) ?? 0;
+        _recent = collections.take(5).toList();
+        _names = {for (final p in people) p.id: p.name};
+        _loading = false;
+      });
+    } catch (_) {
+      widget.services.diagnostics.record(
+        level: 'error',
+        category: 'database',
+        operation: 'institution_dashboard_load',
+        message: 'Institution dashboard data unavailable',
+      );
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    await _load();
+  }
+
+  Future<void> _collect() async {
+    final person = await Navigator.of(context).push<Person>(
+      MaterialPageRoute<Person>(
+        builder: (_) => PeopleListScreen(
+          services: widget.services,
+          workspace: widget.workspace,
+          locale: _locale,
+          pickMode: true,
+        ),
+      ),
+    );
+    if (person == null || !mounted) return;
+    await _open(PersonDetailScreen(
+      services: widget.services,
+      workspace: widget.workspace,
+      personId: person.id,
+      locale: _locale,
+      startWithCollection: true,
+    ));
+  }
+
+  Future<void> _expense() async {
+    final record = await Navigator.of(context).push<TransactionRecord>(
+      MaterialPageRoute<TransactionRecord>(
+        builder: (_) => ExpenseEntryScreen(
+          service: SaleEntryService(widget.services.repository, widget.services.diagnostics),
+          locale: _locale,
+        ),
+      ),
+    );
+    if (record != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('expense_saved'))));
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.profile.name),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: t('settings'),
+            onPressed: () => _open(SettingsScreen(
+              services: widget.services,
+              locale: _locale,
+              onLocaleChanged: widget.onLocaleChanged,
+            )),
+          ),
+        ],
+      ),
+      floatingActionButton: _loading || _failed || !widget.workspace.has(WorkspaceModule.collections)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _collect,
+              icon: const Icon(Icons.payments_outlined),
+              label: Text(t('collect_${_kind.name}')),
+            ),
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _failed
+                ? LoadFailure(message: t('dashboard_load_failed'), retryLabel: t('retry'), onRetry: _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 96),
+                      children: [
+                        _header(),
+                        const SizedBox(height: Space.md),
+                        _stats(),
+                        const SizedBox(height: Space.lg),
+                        Text(t('dashboard_actions'), style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: Space.sm),
+                        _actions(),
+                        const SizedBox(height: Space.lg),
+                        _recentCollections(),
+                      ],
+                    ),
+                  ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t('family_${widget.workspace.family.name}'), style: text.labelLarge),
+        const SizedBox(height: Space.xs),
+        Text(formatDate(_now(), _locale), style: text.bodySmall),
+      ],
+    );
+  }
+
+  Widget _stats() {
+    final s = _summary!;
+    final w = widget.workspace;
+    final tiles = <Widget>[
+      StatTile(
+        icon: Icons.people_alt_outlined,
+        label: t('people_${_kind.name}'),
+        value: formatCount(s.activePeople, _locale),
+      ),
+      if (w.has(WorkspaceModule.attendance))
+        StatTile(
+          icon: Icons.fact_check_outlined,
+          label: t('attendance_today'),
+          value: s.attendanceMarked == 0
+              ? t('attendance_not_taken')
+              : '${formatCount(s.attendancePresent, _locale)}/${formatCount(s.attendanceMarked, _locale)}',
+          caption: s.attendanceMarked == 0 ? null : t('attendance_present_of_marked'),
+        ),
+      if (w.has(WorkspaceModule.appointments))
+        StatTile(
+          icon: Icons.event_available_outlined,
+          label: t('appointments_today'),
+          value: formatCount(s.appointmentsToday, _locale),
+          caption: t('appointments_pending_count')
+              .replaceFirst('{count}', formatCount(s.appointmentsPending, _locale)),
+        ),
+      if (w.has(WorkspaceModule.groups))
+        StatTile(
+          icon: Icons.groups_outlined,
+          label: t('groups_${_kind.name}'),
+          value: formatCount(s.groups, _locale),
+        ),
+      if (w.has(WorkspaceModule.collections))
+        StatTile(
+          icon: Icons.savings_outlined,
+          label: t('collected_this_month'),
+          value: formatMoney(s.collectedMinor, _locale),
+          emphasis: true,
+        ),
+      if (w.has(WorkspaceModule.collections))
+        StatTile(
+          icon: Icons.pending_actions_outlined,
+          label: t('outstanding_${_kind.name}'),
+          value: s.outstandingMinor > 0 ? formatMoney(s.outstandingMinor, _locale) : t('nothing_outstanding'),
+        ),
+      if (w.has(WorkspaceModule.expenses))
+        StatTile(
+          icon: Icons.receipt_long_outlined,
+          label: t('expenses_this_month'),
+          value: formatMoney(_expensesMonth, _locale),
+        ),
+    ];
+    return ResponsiveGrid(children: tiles);
+  }
+
+  Widget _actions() {
+    final w = widget.workspace;
+    final actions = <Widget>[
+      if (w.has(WorkspaceModule.people))
+        ActionTile(
+          icon: Icons.badge_outlined,
+          label: t('people_${_kind.name}'),
+          onTap: () => _open(PeopleListScreen(services: widget.services, workspace: w, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.attendance))
+        ActionTile(
+          icon: Icons.fact_check_outlined,
+          label: t('take_attendance'),
+          onTap: () => _open(AttendanceScreen(services: widget.services, workspace: w, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.appointments))
+        ActionTile(
+          icon: Icons.event_note_outlined,
+          label: t('appointments'),
+          onTap: () => _open(AppointmentListScreen(services: widget.services, workspace: w, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.groups))
+        ActionTile(
+          icon: Icons.groups_outlined,
+          label: t('groups_${_kind.name}'),
+          onTap: () => _open(GroupListScreen(services: widget.services, workspace: w, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.collections))
+        ActionTile(icon: Icons.payments_outlined, label: t('collect_${_kind.name}'), onTap: _collect),
+      if (w.has(WorkspaceModule.expenses))
+        ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
+    ];
+    return ResponsiveGrid(minTileWidth: 104, children: actions);
+  }
+
+  Widget _recentCollections() {
+    if (!widget.workspace.has(WorkspaceModule.collections)) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t('recent_collections'), style: text.titleMedium),
+        const SizedBox(height: Space.sm),
+        if (_recent.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.md),
+            child: Text(t('no_collections_yet'), style: text.bodyMedium),
+          )
+        else
+          for (final c in _recent)
+            Card(
+              elevation: 0,
+              child: ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(_names[c.personId] ?? t('unknown_person')),
+                subtitle: Text('${c.purpose} · ${formatDate(c.createdAt, _locale)}'),
+                trailing: Text(formatMoney(c.amountMinor, _locale), style: text.titleSmall),
+              ),
+            ),
+      ],
+    );
+  }
+}

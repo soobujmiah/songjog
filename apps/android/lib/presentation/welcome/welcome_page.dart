@@ -4,7 +4,7 @@ import '../../app/app_services.dart';
 import '../../l10n/app_text.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../settings/settings_screen.dart';
-import '../workspace/workspace_home_page.dart';
+import '../workspace/workspace_shell.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({
@@ -35,7 +35,7 @@ class WelcomePage extends StatelessWidget {
       // home is where the owner works from here on.
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => WorkspaceHomePage(
+          builder: (_) => WorkspaceShell(
             services: services,
             locale: locale,
             onLocaleChanged: onLocaleChanged,
