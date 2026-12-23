@@ -1524,6 +1524,11 @@ class InstitutionText {
     'weekday_short_7': 'রবি',
     'entity_holiday': 'ছুটি',
     'lms_account_hint': 'কোর্স, পাঠ, কুইজ ও শিক্ষার্থীর অগ্রগতি',
+    'report_collections_by_head': 'কোন খাতে কত জমা',
+    'class_monthly_fee': 'মাসিক বেতন',
+    'class_monthly_fee_hint': 'একসাথে ফি ধার্যের সময় এই টাকা নিজে থেকে বসবে',
+    'bulk_charge_this_month': 'এ মাসের বেতন',
+    'bulk_charge_month_fee': '{month} মাসের বেতন',
   };
 
   static const Map<String, String> english = {
@@ -3046,5 +3051,10 @@ class InstitutionText {
     'weekday_short_7': 'Sun',
     'entity_holiday': 'Day off',
     'lms_account_hint': 'Courses, lessons, quizzes and learner progress',
+    'report_collections_by_head': 'Money taken by head',
+    'class_monthly_fee': 'Monthly tuition',
+    'class_monthly_fee_hint': 'Filled in when you add a month\'s fee for the class',
+    'bulk_charge_this_month': 'This month\'s tuition',
+    'bulk_charge_month_fee': '{month} tuition',
   };
 }

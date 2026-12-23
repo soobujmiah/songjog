@@ -115,24 +115,30 @@ PeriodRange periodContaining(ReportPeriod period, DateTime at) {
 /// same entries, so shops, schools, clinics and pharmacies share one set of
 /// totals and one set of rules.
 class LedgerEntry {
-  const LedgerEntry.income(this.at, this.amountMinor, IncomeSource this.source)
+  const LedgerEntry.income(this.at, this.amountMinor, IncomeSource this.source, {this.label})
       : kind = LedgerKind.income,
         head = null;
 
   const LedgerEntry.expense(this.at, this.amountMinor, String this.head)
       : kind = LedgerKind.expense,
-        source = null;
+        source = null,
+        label = null;
 
   const LedgerEntry.purchase(this.at, this.amountMinor)
       : kind = LedgerKind.purchase,
         source = null,
-        head = null;
+        head = null,
+        label = null;
 
   final DateTime at;
   final int amountMinor;
   final LedgerKind kind;
   final IncomeSource? source;
   final String? head;
+
+  /// For money an institution took: the head it was taken under, such as
+  /// admission fee or tuition.
+  final String? label;
 }
 
 enum LedgerKind { income, expense, purchase }
@@ -164,7 +170,7 @@ Iterable<LedgerEntry> entriesFromTransactions(Iterable<TransactionRecord> record
 /// collections and reduce income.
 Iterable<LedgerEntry> entriesFromCollections(Iterable<Collection> collections) sync* {
   for (final collection in collections) {
-    yield LedgerEntry.income(collection.createdAt, collection.amountMinor, IncomeSource.collections);
+    yield LedgerEntry.income(collection.createdAt, collection.amountMinor, IncomeSource.collections, label: collection.purpose);
   }
 }
 
@@ -196,6 +202,7 @@ class AccountsReport {
     required this.purchasesMinor,
     required this.incomeBySource,
     required this.expensesByHead,
+    this.collectionsByHead = const {},
   });
 
   final PeriodRange range;
@@ -206,6 +213,9 @@ class AccountsReport {
 
   /// Largest first.
   final Map<String, int> expensesByHead;
+
+  /// Money taken by an institution, by head; largest first.
+  final Map<String, int> collectionsByHead;
 
   /// Income less expenses and stock purchases: positive is profit, negative
   /// is loss. Stock still on the shelf is not valued here.
@@ -220,12 +230,14 @@ AccountsReport buildAccountsReport(Iterable<LedgerEntry> entries, PeriodRange ra
   var purchases = 0;
   final bySource = <IncomeSource, int>{};
   final byHead = <String, int>{};
+  final byLabel = <String, int>{};
   for (final entry in entries) {
     if (!range.contains(entry.at)) continue;
     switch (entry.kind) {
       case LedgerKind.income:
         income += entry.amountMinor;
         bySource[entry.source!] = (bySource[entry.source!] ?? 0) + entry.amountMinor;
+        if (entry.label != null) byLabel[entry.label!] = (byLabel[entry.label!] ?? 0) + entry.amountMinor;
       case LedgerKind.expense:
         expenses += entry.amountMinor;
         byHead[entry.head!] = (byHead[entry.head!] ?? 0) + entry.amountMinor;
@@ -234,6 +246,7 @@ AccountsReport buildAccountsReport(Iterable<LedgerEntry> entries, PeriodRange ra
     }
   }
   final sortedHeads = byHead.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  final sortedLabels = byLabel.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   return AccountsReport(
     range: range,
     incomeMinor: income,
@@ -241,5 +254,6 @@ AccountsReport buildAccountsReport(Iterable<LedgerEntry> entries, PeriodRange ra
     purchasesMinor: purchases,
     incomeBySource: bySource,
     expensesByHead: {for (final e in sortedHeads) e.key: e.value},
+    collectionsByHead: {for (final e in sortedLabels) e.key: e.value},
   );
 }

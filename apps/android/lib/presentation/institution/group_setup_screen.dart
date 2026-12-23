@@ -43,6 +43,7 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
   final _seats = TextEditingController();
   final _teacher = TextEditingController();
   final _room = TextEditingController();
+  final _fee = TextEditingController();
   final List<_SubjectBoxes> _subjects = [];
   int _taken = 0;
   String? _error;
@@ -63,6 +64,7 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
     _seats.text = setup.seats == null ? '' : '${setup.seats}';
     _teacher.text = setup.teacher ?? '';
     _room.text = setup.room ?? '';
+    _fee.text = setup.monthlyFeeMinor == null ? '' : minorToTaka(setup.monthlyFeeMinor!);
     _subjects.addAll([for (final s in setup.subjects) _SubjectBoxes(s)]);
     setState(() {
       _book = book;
@@ -75,6 +77,7 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
     _seats.dispose();
     _teacher.dispose();
     _room.dispose();
+    _fee.dispose();
     for (final s in _subjects) {
       s.dispose();
     }
@@ -86,6 +89,7 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
         'class_teacher': g.teacher ?? '',
         'class_room': g.room ?? '',
         'subjects': g.subjects.map((s) => s.name).join(', '),
+        'class_monthly_fee': g.monthlyFeeMinor == null ? '' : formatMoney(g.monthlyFeeMinor!, widget.locale),
       };
 
   Future<void> _save() async {
@@ -98,6 +102,18 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
     if (seatsText.isNotEmpty && (seats == null || seats <= 0)) {
       setState(() => _error = t('seats_invalid'));
       return;
+    }
+    int? fee;
+    if (_fee.text.trim().isNotEmpty) {
+      try {
+        fee = takaToMinor(_fee.text.trim());
+      } on FormatException {
+        fee = null;
+      }
+      if (fee == null || fee <= 0) {
+        setState(() => _error = t('amount_invalid'));
+        return;
+      }
     }
     final subjects = <ExamSubject>[];
     for (final row in _subjects) {
@@ -117,6 +133,7 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
       teacher: _teacher.text.trim().isEmpty ? null : _teacher.text.trim(),
       room: _room.text.trim().isEmpty ? null : _room.text.trim(),
       subjects: subjects,
+      monthlyFeeMinor: fee,
     );
     final book = _book!.withGroup(widget.group.id, setup);
     final messenger = ScaffoldMessenger.of(context);
@@ -174,6 +191,17 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
                   TextField(controller: _teacher, decoration: InputDecoration(labelText: t('class_teacher'))),
                   const SizedBox(height: Space.sm),
                   TextField(controller: _room, decoration: InputDecoration(labelText: t('class_room'))),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    key: const Key('group_monthly_fee'),
+                    controller: _fee,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: t('class_monthly_fee'),
+                      helperText: t('class_monthly_fee_hint'),
+                      prefixText: widget.locale == AppLocale.bangla ? '৳ ' : 'BDT ',
+                    ),
+                  ),
                   SectionHeading(
                     t('subjects'),
                     action: TextButton.icon(

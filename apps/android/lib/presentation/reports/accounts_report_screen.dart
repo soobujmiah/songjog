@@ -174,6 +174,18 @@ class _AccountsReportScreenState extends State<AccountsReportScreen> {
                           ),
                       const SizedBox(height: Space.lg),
                     ],
+                    if (report.collectionsByHead.length > 1) ...[
+                      Text(t('report_collections_by_head'), style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: Space.sm),
+                      for (final entry in report.collectionsByHead.entries)
+                        _ShareRow(
+                          label: entry.key,
+                          amountMinor: entry.value,
+                          totalMinor: report.incomeBySource[IncomeSource.collections] ?? report.incomeMinor,
+                          locale: widget.locale,
+                        ),
+                      const SizedBox(height: Space.lg),
+                    ],
                     if (report.expensesByHead.isNotEmpty) ...[
                       Text(t('report_expense_breakdown'), style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: Space.sm),

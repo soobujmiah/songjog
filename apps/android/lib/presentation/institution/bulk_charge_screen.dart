@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
+import '../../domain/models/class_setup.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -41,6 +42,17 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
   DateTime? _dueAt;
   bool _saving = false;
   final Set<String> _skip = {};
+  ClassSetupBook _setup = const ClassSetupBook();
+
+  /// Fills in this month's tuition from the class's own monthly fee.
+  void _monthFee() {
+    final now = (widget.clock ?? DateTime.now)();
+    final fee = _target.startsWith('g:') ? _setup.group(_target.substring(2)).monthlyFeeMinor : null;
+    setState(() {
+      _purpose.text = t('bulk_charge_month_fee').replaceFirst('{month}', t('month_${now.month}'));
+      if (fee != null) _amount.text = minorToTaka(fee);
+    });
+  }
 
   String t(String key) => AppText.get(widget.locale, key);
   PersonKind get _kind => widget.workspace.personKind ?? PersonKind.student;
@@ -57,7 +69,9 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
     final groups = await widget.services.institution.getGroups();
     final people = await widget.services.institution.getPeople();
     final heads = await widget.services.feeHeads(_kind, widget.locale);
+    final setup = await widget.services.classSetup();
     if (!mounted) return;
+    _setup = setup;
     setState(() {
       _groups = groups;
       _people = people;
@@ -172,6 +186,16 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
                 _target = v ?? 'all';
                 _skip.clear();
               }),
+            ),
+            const SizedBox(height: Space.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                key: const Key('bulk_charge_month'),
+                onPressed: _monthFee,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(t('bulk_charge_this_month')),
+              ),
             ),
             const SizedBox(height: Space.md),
             Text(t('entry_head'), style: Theme.of(context).textTheme.labelLarge),

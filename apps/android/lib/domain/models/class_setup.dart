@@ -5,9 +5,12 @@ import 'academic_records.dart';
 /// A class, section or batch's own setup: seats, class teacher and the
 /// subjects taught, with full and pass marks used for its exams.
 class GroupSetup {
-  const GroupSetup({this.seats, this.teacher, this.room, this.subjects = const []});
+  const GroupSetup({this.seats, this.teacher, this.room, this.subjects = const [], this.monthlyFeeMinor});
 
   final int? seats;
+
+  /// The class's monthly tuition, offered when adding a month's fee.
+  final int? monthlyFeeMinor;
   final String? teacher;
   final String? room;
   final List<ExamSubject> subjects;
@@ -16,6 +19,7 @@ class GroupSetup {
         'seats': seats,
         'teacher': teacher,
         'room': room,
+        'monthly_fee': monthlyFeeMinor,
         'subjects': [for (final s in subjects) {'name': s.name, 'full': s.fullMarks, 'pass': s.passMarks}],
       };
 
@@ -27,6 +31,7 @@ class GroupSetup {
       seats: raw['seats'] is int && (raw['seats'] as int) > 0 ? raw['seats'] as int : null,
       teacher: text(raw['teacher']),
       room: text(raw['room']),
+      monthlyFeeMinor: raw['monthly_fee'] is int && (raw['monthly_fee'] as int) > 0 ? raw['monthly_fee'] as int : null,
       subjects: [
         if (list is List)
           for (final s in list)
