@@ -86,6 +86,11 @@ Work toward the owner's single-product directive (Sobkichu consolidation, type-b
 | The organization's own page kept on the phone (offers, products or courses, photos), shared as a picture | TESTED | Flutter CI run 51311190954. Goes online only when the server runs. |
 | Staff accounts on the counter phone: owner PIN, staff PINs (salted hashes), roles, ticked permissions; staff never edit saved records | TESTED | Flutter CI run 51311190954. Local to the phone; online staff sign-in waits for the server. |
 | Nonprofit and association tools: donations with receipts, projects, beneficiaries, meetings and minutes, committee, elections, events, member card, dues reminder | TESTED | Flutter CI run 51314682499; screen tour run 51316891743. SQLite v14. |
+| Uniform dashboard tiles; dues collection with money receipt; expense, purchase and salary papers | TESTED | Flutter CI run 51331754552. |
+| Education: Institute type; classes with seats, class teacher, room and subjects; exams start from class subjects; whole-class result sheet; admit cards; student ID card; move a class up; course seat limit on admission | IN_CI | Commits `c067fbd` to `b60ac5e`; widget tests in `academic_screens_test.dart`. |
+| Learning on the phone: courses, reading/video/file/quiz lessons, learner progress, quizzes, completion certificate | IN_CI | `9baef32`; online publishing still needs the server. |
+| Hospital beds (bed map, admit, discharge with bed rent to dues) and ambulance trips | IN_CI | `f01bb51`; widget tests in `clinic_screens_test.dart`. |
+| Several organizations on one phone, leave the open one; signature image on printed pages; every institution arranges its dashboard parts | IN_CI | `c067fbd`, `94422bc`. Dashboard picks now live in each organization's own database. |
 | Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
 
 Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.
