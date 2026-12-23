@@ -29,13 +29,14 @@ interface PageRow {
   logo_url: string | null;
   cover_url: string | null;
   theme_color: string | null;
+  shop_role_id: string | null;
   published: boolean;
   updated_at: Date;
 }
 
 const PAGE_COLUMNS = `organization_id, tagline, about, address, phone, whatsapp, email,
-  opening_hours, facebook_url, map_url, logo_url, cover_url, theme_color, published,
-  updated_at`;
+  opening_hours, facebook_url, map_url, logo_url, cover_url, theme_color, shop_role_id,
+  published, updated_at`;
 
 function toPage(row: PageRow): PageRecord {
   return {
@@ -52,6 +53,7 @@ function toPage(row: PageRow): PageRecord {
     logoUrl: row.logo_url,
     coverUrl: row.cover_url,
     themeColor: row.theme_color,
+    shopRoleId: row.shop_role_id,
     published: row.published,
     updatedAt: row.updated_at,
   };
@@ -82,8 +84,8 @@ export class OrganizationPageRepository implements OrganizationPageStore {
     const result = await this.pool.query<PageRow>(
       `INSERT INTO organization_page AS p (organization_id, tagline, about, address, phone,
          whatsapp, email, opening_hours, facebook_url, map_url, logo_url, cover_url,
-         theme_color, published, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+         theme_color, published, updated_by, shop_role_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        ON CONFLICT (organization_id) DO UPDATE SET
          tagline = EXCLUDED.tagline,
          about = EXCLUDED.about,
@@ -98,6 +100,7 @@ export class OrganizationPageRepository implements OrganizationPageStore {
          cover_url = EXCLUDED.cover_url,
          theme_color = EXCLUDED.theme_color,
          published = EXCLUDED.published,
+         shop_role_id = EXCLUDED.shop_role_id,
          updated_by = EXCLUDED.updated_by,
          updated_at = now()
        RETURNING ${PAGE_COLUMNS}`,
@@ -117,9 +120,18 @@ export class OrganizationPageRepository implements OrganizationPageStore {
         fields.themeColor,
         fields.published,
         updatedBy,
+        fields.shopRoleId,
       ],
     );
     return toPage(result.rows[0]);
+  }
+
+  async isOwnSellerRole(roleId: string, userId: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `SELECT 1 FROM role WHERE id = $1 AND user_id = $2 AND type = 'merchant'`,
+      [roleId, userId],
+    );
+    return (result.rowCount ?? 0) > 0;
   }
 
   async searchPublished(query: string, limit: number): Promise<PageListing[]> {

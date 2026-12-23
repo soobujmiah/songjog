@@ -18,7 +18,7 @@ import { poishaToTaka, takaToPoisha } from '../common/money';
 import { LOCATION_PORT, LocationPort } from '../common/ports/location.port';
 import { MERCHANT_PORT, MerchantPort } from '../common/ports/merchant.port';
 
-import { CatalogRepository } from './catalog.repository';
+import { CatalogRepository, OwnerListingRow } from './catalog.repository';
 
 /** Roadmap Phase 1 DoD: "GPS radius discovery (1-10 km)". */
 const MIN_RADIUS_KM = 1;
@@ -57,6 +57,29 @@ export interface NearbyListing {
   readonly readyToShip: boolean;
   readonly type: 'product' | 'service_slot';
   readonly distanceMeters: number;
+}
+
+const MAX_OWNER_LISTINGS = 100;
+
+export interface CategoryView {
+  readonly categoryId: string;
+  readonly slug: string;
+  readonly nameKey: string;
+  readonly requiresDgdaLicence: boolean;
+}
+
+export interface OwnerListing {
+  readonly listingId: string;
+  readonly type: 'product' | 'service_slot';
+  readonly categoryId: string;
+  readonly titleBn: string;
+  readonly titleEn: string | null;
+  readonly descriptionBn: string | null;
+  readonly descriptionEn: string | null;
+  readonly priceBdtPoisha: number;
+  readonly readyToShip: boolean;
+  readonly stockQty: number | null;
+  readonly isActive: boolean;
 }
 
 @Injectable()
@@ -168,4 +191,45 @@ export class CatalogService {
       distanceMeters: row.distance_m,
     }));
   }
+
+  async categories(): Promise<CategoryView[]> {
+    const rows = await this.listings.listCategories();
+    return rows.map((row) => ({
+      categoryId: row.id,
+      slug: row.slug,
+      nameKey: row.name_key,
+      requiresDgdaLicence: row.requires_dgda_licence,
+    }));
+  }
+
+  /** The caller's own listings, inactive ones included. */
+  async mine(activeRoleId: string | null): Promise<OwnerListing[]> {
+    if (!activeRoleId) {
+      throw new BadRequestException('error.catalog.no_active_role');
+    }
+    const rows = await this.listings.listByOwner(activeRoleId, false, MAX_OWNER_LISTINGS);
+    return rows.map(toOwnerListing);
+  }
+
+  /** A seller's active listings, for their public page. */
+  async byOwner(ownerRoleId: string): Promise<OwnerListing[]> {
+    const rows = await this.listings.listByOwner(ownerRoleId, true, MAX_OWNER_LISTINGS);
+    return rows.map(toOwnerListing);
+  }
+}
+
+function toOwnerListing(row: OwnerListingRow): OwnerListing {
+  return {
+    listingId: row.id,
+    type: row.type,
+    categoryId: row.category_id,
+    titleBn: row.title_bn,
+    titleEn: row.title_en,
+    descriptionBn: row.description_bn,
+    descriptionEn: row.description_en,
+    priceBdtPoisha: takaToPoisha(row.price_bdt),
+    readyToShip: row.ready_to_ship,
+    stockQty: row.stock_qty,
+    isActive: row.is_active,
+  };
 }

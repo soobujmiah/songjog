@@ -31,14 +31,13 @@ describe('OrganizationPageService', () => {
   let orgs: OrganizationService;
   let pages: OrganizationPageService;
   let orgId: string;
+  let pageStore: InMemoryOrganizationPageStore;
 
   beforeEach(async () => {
     const store = new InMemoryOrganizationStore();
     orgs = new OrganizationService(store, new AllowAll());
-    pages = new OrganizationPageService(
-      store,
-      new InMemoryOrganizationPageStore(() => store.allOrganizations()),
-    );
+    pageStore = new InMemoryOrganizationPageStore(() => store.allOrganizations());
+    pages = new OrganizationPageService(store, pageStore);
     const created = await orgs.create(OWNER, 'রহিম ফার্মেসি', 'pharmacy');
     orgId = created.organization.id;
     const joined = await orgs.join(STAFF, created.organization.joinCode!, 'staff');
@@ -126,5 +125,24 @@ describe('OrganizationPageService', () => {
 
   it('escapes LIKE wildcards so a query matches literally', () => {
     expect(escapeLike('50%_off\\')).toBe('50\\%\\_off\\\\');
+  });
+
+  it("links only the editor's own seller role to the page", async () => {
+    pageStore.sellerRoles.set('role-owner-shop', OWNER);
+    pageStore.sellerRoles.set('role-staff-shop', STAFF);
+
+    await expect(
+      pages.update(OWNER, orgId, { shopRoleId: 'role-staff-shop' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const linked = await pages.update(OWNER, orgId, { shopRoleId: 'role-owner-shop' });
+    expect(linked.shopRoleId).toBe('role-owner-shop');
+
+    // Editing other fields keeps the link without checking it again.
+    const edited = await pages.update(OWNER, orgId, { tagline: 'নতুন' });
+    expect(edited.shopRoleId).toBe('role-owner-shop');
+
+    const unlinked = await pages.update(OWNER, orgId, { shopRoleId: '' });
+    expect(unlinked.shopRoleId).toBeNull();
   });
 });

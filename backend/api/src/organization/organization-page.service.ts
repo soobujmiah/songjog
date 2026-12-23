@@ -46,6 +46,7 @@ export interface PageInput {
   readonly logoUrl?: string | null;
   readonly coverUrl?: string | null;
   readonly themeColor?: string | null;
+  readonly shopRoleId?: string | null;
   readonly published?: boolean;
 }
 
@@ -114,8 +115,17 @@ export class OrganizationPageService {
       logoUrl: pick('logoUrl', current.logoUrl),
       coverUrl: pick('coverUrl', current.coverUrl),
       themeColor: pick('themeColor', current.themeColor),
+      shopRoleId: pick('shopRoleId', current.shopRoleId),
       published: input.published ?? current.published,
     };
+    // Only someone's own seller role can be linked, so a page never shows
+    // another seller's listings as its own.
+    if (fields.shopRoleId !== null && fields.shopRoleId !== current.shopRoleId) {
+      const own = await this.pages.isOwnSellerRole(fields.shopRoleId, callerUserId);
+      if (!own) {
+        throw new BadRequestException('error.org_page.not_your_seller_role');
+      }
+    }
     const links = [fields.facebookUrl, fields.mapUrl, fields.logoUrl, fields.coverUrl];
     for (const url of links) {
       if (url !== null && !url.startsWith('https://')) {

@@ -13,6 +13,8 @@ export interface PageFields {
   readonly logoUrl: string | null;
   readonly coverUrl: string | null;
   readonly themeColor: string | null;
+  /** The owner's own seller role whose active listings the page shows. */
+  readonly shopRoleId: string | null;
   readonly published: boolean;
 }
 
@@ -38,6 +40,8 @@ export interface OrganizationPageStore {
     fields: PageFields,
     updatedBy: string,
   ): Promise<PageRecord>;
+  /** True when [roleId] is a seller (merchant) role of [userId]. */
+  isOwnSellerRole(roleId: string, userId: string): Promise<boolean>;
   /** Published pages whose organization name contains [query], A to Z. */
   searchPublished(query: string, limit: number): Promise<PageListing[]>;
 }
@@ -55,5 +59,6 @@ export const EMPTY_PAGE: PageFields = {
   logoUrl: null,
   coverUrl: null,
   themeColor: null,
+  shopRoleId: null,
   published: false,
 };

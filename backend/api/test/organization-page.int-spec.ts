@@ -120,4 +120,33 @@ describeIfDb('Organization pages against real PostgreSQL', () => {
       ),
     ).rejects.toThrow();
   });
+
+  it("stores the owner's own seller role and refuses someone else's", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+    const created = await orgs.create(
+      owner,
+      `দোকান-${randomInt(0, 1_000_000)}`,
+      'retail',
+    );
+    orgIds.push(created.organization.id);
+    const id = created.organization.id;
+    async function sellerRole(userId: string): Promise<string> {
+      const result = await pool.query<{ id: string }>(
+        `INSERT INTO role (user_id, type) VALUES ($1, 'merchant') RETURNING id`,
+        [userId],
+      );
+      return result.rows[0].id;
+    }
+    const ownRole = await sellerRole(owner);
+    const strangerRole = await sellerRole(stranger);
+
+    await expect(pages.update(owner, id, { shopRoleId: strangerRole })).rejects.toThrow(
+      'error.org_page.not_your_seller_role',
+    );
+    const linked = await pages.update(owner, id, { shopRoleId: ownRole });
+    expect(linked.shopRoleId).toBe(ownRole);
+    const reread = await pages.page(id, owner);
+    expect(reread.shopRoleId).toBe(ownRole);
+  });
 });

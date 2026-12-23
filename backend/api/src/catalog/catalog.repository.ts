@@ -65,6 +65,27 @@ export interface NearbyListingRow {
   distance_m: number;
 }
 
+export interface CategoryListRow {
+  id: string;
+  slug: string;
+  name_key: string;
+  requires_dgda_licence: boolean;
+}
+
+export interface OwnerListingRow {
+  id: string;
+  type: 'product' | 'service_slot';
+  category_id: string;
+  title_bn: string;
+  title_en: string | null;
+  description_bn: string | null;
+  description_en: string | null;
+  price_bdt: string;
+  ready_to_ship: boolean;
+  stock_qty: number | null;
+  is_active: boolean;
+}
+
 @Injectable()
 export class CatalogRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -197,6 +218,36 @@ export class CatalogRepository {
       [ids as string[]],
     );
 
+    return result.rows;
+  }
+
+  /** Categories a seller may pick; prohibited ones (DCOG 2021) are left out. */
+  async listCategories(): Promise<CategoryListRow[]> {
+    const result = await this.pool.query<CategoryListRow>(
+      `SELECT id, slug, name_key, requires_dgda_licence
+         FROM category
+        WHERE NOT is_restricted
+        ORDER BY slug`,
+    );
+    return result.rows;
+  }
+
+  /** One seller's listings, newest first; visitors see only active ones. */
+  async listByOwner(
+    ownerRoleId: string,
+    activeOnly: boolean,
+    limit: number,
+  ): Promise<OwnerListingRow[]> {
+    const result = await this.pool.query<OwnerListingRow>(
+      `SELECT id, type, category_id, title_bn, title_en, description_bn,
+              description_en, price_bdt, ready_to_ship, stock_qty, is_active
+         FROM listing
+        WHERE owner_role_id = $1
+          AND (is_active OR NOT $2)
+        ORDER BY created_at DESC
+        LIMIT $3`,
+      [ownerRoleId, activeOnly, limit],
+    );
     return result.rows;
   }
 }

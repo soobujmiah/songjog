@@ -12,6 +12,8 @@ import {
   MaxLength,
 } from 'class-validator';
 
+const UUID_OR_EMPTY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i;
+
 export class UpdateOrganizationPageDto {
   @IsOptional()
   @IsString()
@@ -72,6 +74,12 @@ export class UpdateOrganizationPageDto {
   @IsString()
   @Matches(/^(#[0-9A-Fa-f]{6})?$/)
   themeColor?: string;
+
+  /** The caller's own seller role id; an empty string unlinks it. */
+  @IsOptional()
+  @IsString()
+  @Matches(UUID_OR_EMPTY)
+  shopRoleId?: string;
 
   @IsOptional()
   @IsBoolean()

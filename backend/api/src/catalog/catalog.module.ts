@@ -20,13 +20,13 @@ import { LocationModule } from '../location/location.module';
 import { CATALOG_PORT } from '../common/ports/catalog.port';
 
 import { CatalogAdapter } from './catalog.adapter';
-import { CatalogController } from './catalog.controller';
+import { CatalogController, CategoryController } from './catalog.controller';
 import { CatalogRepository } from './catalog.repository';
 import { CatalogService } from './catalog.service';
 
 @Module({
   imports: [IdentityModule, LocationModule],
-  controllers: [CatalogController],
+  controllers: [CatalogController, CategoryController],
   providers: [
     CatalogRepository,
     CatalogAdapter,

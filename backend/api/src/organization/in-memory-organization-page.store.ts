@@ -10,6 +10,9 @@ import {
 export class InMemoryOrganizationPageStore implements OrganizationPageStore {
   private pages = new Map<string, PageRecord>();
 
+  /** Seller role id to the user who owns it. */
+  readonly sellerRoles = new Map<string, string>();
+
   constructor(
     private readonly organizations: () => ReadonlyArray<{
       id: string;
@@ -26,6 +29,10 @@ export class InMemoryOrganizationPageStore implements OrganizationPageStore {
     const record: PageRecord = { ...fields, organizationId, updatedAt: new Date() };
     this.pages.set(organizationId, record);
     return record;
+  }
+
+  async isOwnSellerRole(roleId: string, userId: string): Promise<boolean> {
+    return this.sellerRoles.get(roleId) === userId;
   }
 
   async searchPublished(query: string, limit: number): Promise<PageListing[]> {
