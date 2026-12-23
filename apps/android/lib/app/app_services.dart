@@ -38,6 +38,7 @@ import '../domain/models/ward.dart';
 import '../domain/models/fee_heads.dart';
 import '../domain/models/holidays.dart';
 import '../domain/models/person_extra.dart';
+import '../domain/models/personal_book.dart';
 import '../domain/workspace/workspace_profile.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
@@ -162,6 +163,10 @@ class AppServices {
   /// Courses taught on this phone and each learner's progress.
   Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
+
+  /// The personal money book (accounts, income and spending, budgets, debts).
+  Future<PersonalBook> personalBook() async => PersonalBook.decode(await keyValues.read(PersonalBook.storageKey));
+  Future<void> savePersonalBook(PersonalBook book) => keyValues.write(PersonalBook.storageKey, book.encode());
 
   /// Days with no classes or the organization closed.
   Future<HolidayBook> holidays() async => HolidayBook.decode(await keyValues.read(HolidayBook.storageKey));

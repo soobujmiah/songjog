@@ -27,6 +27,9 @@ enum BusinessType {
   /// Technical, polytechnic, nursing, IT and similar institutes: courses by
   /// semester or session, not a coaching batch.
   institute,
+
+  /// One person's own money: income, spending, budgets, debts and goals.
+  personal,
 }
 
 class BusinessProfile {

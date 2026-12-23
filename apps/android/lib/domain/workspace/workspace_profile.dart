@@ -222,6 +222,7 @@ class WorkspaceProfileRegistry {
       case BusinessType.manufacturing:
       case BusinessType.agriculture:
       case BusinessType.other:
+      case BusinessType.personal:
         return commerce;
       case BusinessType.service:
       case BusinessType.professionalService:
