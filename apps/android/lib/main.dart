@@ -45,6 +45,7 @@ Future<void> main() async {
         services.setThemeMode(initialTheme);
         await TermOverrides.apply(services.keyValues);
         await services.appLock.load();
+        await services.session.load();
         _installGlobalErrorHandlers(services);
         return services;
       },

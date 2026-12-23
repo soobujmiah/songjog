@@ -43,6 +43,13 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: widget.services.session.current,
+      builder: (context, staff, _) => KeyedSubtree(key: ValueKey(staff?.staffId ?? 'owner'), child: _body(context)),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     return FutureBuilder<(BusinessProfile?, List<WorkspaceModule>?)>(
       future: _data,
       builder: (context, snapshot) {
@@ -71,7 +78,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             onSaved: _reload,
           );
         }
-        final workspace = WorkspaceProfileRegistry.forProfile(profile, customModules: modules);
+        final workspace = widget.services.session.limit(WorkspaceProfileRegistry.forProfile(profile, customModules: modules));
         if (workspace.isInstitution) {
           return InstitutionDashboardPage(
             services: widget.services,

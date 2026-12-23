@@ -43,6 +43,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
   }
 
   Future<void> _edit([Product? product]) async {
+    if (product != null && !widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final result = await showModalBottomSheet<Product?>(
       context: context,
       isScrollControlled: true,
@@ -91,6 +95,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
   }
 
   Future<void> _delete(Product product) async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     await widget.services.repository.deleteProduct(product.id);
     await widget.services.changes.action('product', product.id, ChangeAction.removed, label: product.name);
     await _load();

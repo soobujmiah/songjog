@@ -85,6 +85,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
   }
 
   Future<void> _rename(PersonGroup g) async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final name = await _askName(t('edit_details'), g.name);
     if (name == null || name.isEmpty || name == g.name) return;
     await widget.services.institution.saveGroup(PersonGroup(id: g.id, name: name, note: g.note));

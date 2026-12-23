@@ -72,6 +72,10 @@ class _ExamListScreenState extends State<ExamListScreen> {
   }
 
   Future<void> _edit(Exam exam) async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final groups = await widget.services.institution.getGroups();
     if (!mounted) return;
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(

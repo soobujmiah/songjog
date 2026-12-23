@@ -245,6 +245,10 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   }
 
   Future<void> _edit() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final person = _person;
     if (person == null) return;
     final saved = await Navigator.of(context).push<Person>(MaterialPageRoute<Person>(
@@ -259,6 +263,10 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   }
 
   Future<void> _toggleArchive() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final person = _person;
     if (person == null) return;
     if (person.active) {
@@ -292,7 +300,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         title: Text(_person?.name ?? t('people_${_kind.name}')),
         actions: [
           if (_person != null) ...[
-            IconButton(
+            if (widget.services.session.canEdit) IconButton(
               key: const Key('person_edit'),
               tooltip: t('edit_details'),
               icon: const Icon(Icons.edit_outlined),

@@ -31,6 +31,7 @@ import '../data/loyalty/loyalty_repository.dart';
 import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
 import '../domain/models/own_page.dart';
+import '../application/security/staff_session.dart';
 import '../data/settings/key_value_settings.dart';
 import '../domain/models/document_style.dart';
 import '../data/cash/cash_close_repository.dart';
@@ -131,6 +132,9 @@ class AppServices {
 
   /// The institution's own look for printed pages.
   late final DocumentStyleStore documentStyles = DocumentStyleStore(keyValues.read, keyValues.write);
+
+  /// Who is using the phone: the owner or a staff member.
+  late final StaffSession session = StaffSession(read: keyValues.read, write: keyValues.write);
 
   /// The organization's own page, kept on the phone.
   late final OwnPageStore ownPage = OwnPageStore(read: keyValues.read, write: keyValues.write);

@@ -16,6 +16,7 @@ import '../../domain/models/transaction.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
+import '../staff/staff_access_screen.dart';
 import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
 import '../lms/teaching_screen.dart';
@@ -192,15 +193,16 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
       appBar: AppBar(
         title: Text(widget.profile.name),
         actions: [
-          IconButton(
+          if (widget.services.session.isOwner) IconButton(
             icon: const Icon(Icons.account_circle_outlined),
             tooltip: t('account'),
             onPressed: () => _open(AccountScreen(services: widget.services, locale: _locale)),
           ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: t('settings'),
-            onPressed: () => _open(SettingsScreen(
+          ...sessionActions(
+            context: context,
+            services: widget.services,
+            locale: _locale,
+            openSettings: () => _open(SettingsScreen(
               services: widget.services,
               locale: _locale,
               onLocaleChanged: widget.onLocaleChanged,
@@ -227,7 +229,7 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
                       children: [
                         _header(),
                         const SizedBox(height: Space.md),
-                        _stats(),
+                        if (widget.services.session.canSeeTotals) _stats(),
                         const SizedBox(height: Space.lg),
                         Text(t('dashboard_actions'), style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: Space.sm),
@@ -412,15 +414,14 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           label: t('staff'),
           onTap: () => _open(StaffListScreen(services: widget.services, locale: _locale)),
         ),
-      if (w.has(WorkspaceModule.expenses) ||
-          w.has(WorkspaceModule.collections) ||
-          w.has(WorkspaceModule.sales))
+      if (widget.services.session.canSeeReports &&
+          (w.has(WorkspaceModule.expenses) || w.has(WorkspaceModule.collections) || w.has(WorkspaceModule.sales)))
         ActionTile(
           icon: Icons.insights_outlined,
           label: t('accounts_report'),
           onTap: () => _open(AccountsReportScreen(services: widget.services, locale: _locale)),
         ),
-      if (widget.onModulesChanged != null)
+      if (widget.onModulesChanged != null && widget.services.session.isOwner)
         ActionTile(icon: Icons.dashboard_customize_outlined, label: t('modules_customize'), onTap: _customize),
     ];
     return ResponsiveGrid(minTileWidth: 104, children: actions);

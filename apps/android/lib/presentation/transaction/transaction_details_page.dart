@@ -237,7 +237,7 @@ class _ReturnsSectionState extends State<_ReturnsSection> {
                   if (r.note != null) r.note!,
                 ].join(' · ')),
               ),
-            OutlinedButton.icon(
+            if (widget.services.session.canRefund) OutlinedButton.icon(
               key: const Key('open_sale_return'),
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);

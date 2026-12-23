@@ -58,6 +58,10 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
   }
 
   Future<void> _edit([Notice? existing]) async {
+    if (existing != null && !widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final groups = await widget.services.institution.getGroups();
     if (!mounted) return;
     final saved = await Navigator.of(context).push<bool>(

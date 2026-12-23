@@ -87,6 +87,10 @@ class _ProgramListScreenState extends State<ProgramListScreen> {
   }
 
   Future<void> _menu(String value, Program p) async {
+    if (value != 'history' && !widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     switch (value) {
       case 'edit':
         final saved = await Navigator.of(context).push<Program>(MaterialPageRoute<Program>(

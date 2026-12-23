@@ -84,6 +84,10 @@ class _RoutineScreenState extends State<RoutineScreen> {
       });
 
   Future<void> _addSlot([RoutineSlot? editing]) async {
+    if (editing != null && !widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final groupId = _groupId;
     if (groupId == null) return;
     final slot = await showModalBottomSheet<RoutineSlot>(

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../../application/security/staff_session.dart';
+import '../../domain/workspace/workspace_profile.dart';
 import '../common/ui_kit.dart';
+import '../staff/staff_access_screen.dart';
 
 import '../pos/inventory_screen.dart';
 import '../reports/accounts_report_screen.dart';
@@ -126,6 +129,8 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
     }
   }
 
+  StaffSession get _session => widget.services.session;
+
   Future<void> _openPos() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => PosScreen(services: widget.services, locale: _locale)),
@@ -215,7 +220,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       appBar: AppBar(
         title: Text(_profile?.name ?? t('app_name')),
         actions: [
-          IconButton(
+          if (widget.services.session.isOwner) IconButton(
             icon: const Icon(Icons.account_circle_outlined),
             tooltip: t('account'),
             onPressed: () => Navigator.of(context).push(
@@ -224,10 +229,11 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: t('settings'),
-            onPressed: () => Navigator.of(context).push(
+          ...sessionActions(
+            context: context,
+            services: widget.services,
+            locale: _locale,
+            openSettings: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => SettingsScreen(
                   services: widget.services,
@@ -239,7 +245,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: !_session.allows(WorkspaceModule.sales) ? null : FloatingActionButton.extended(
         onPressed: _loading || _loadFailed ? null : _newSale,
         icon: const Icon(Icons.add_shopping_cart_outlined),
         label: Text(t('new_sale')),
@@ -263,7 +269,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   )
             : CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(child: _buildDashboard()),
+                  if (_session.canSeeTotals) SliverToBoxAdapter(child: _buildDashboard()),
                   SliverToBoxAdapter(child: _buildActionBar()),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -345,17 +351,19 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   : 2;
           const spacing = 8.0;
           final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          final s = _session;
           final actions = [
-            _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
-            _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
-            _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
-            _actionButton(Icons.people_outline, t('customers'), _openCustomers),
-            _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
-            _actionButton(Icons.point_of_sale, t('pos'), _openPos),
-            _actionButton(Icons.warehouse_outlined, t('inventory'), _openInventory),
-            _actionButton(Icons.engineering_outlined, t('staff'), _openStaff),
-            _actionButton(Icons.insights_outlined, t('accounts_report'), _openReport),
-            _actionButton(Icons.lock_clock_outlined, t('cash_close_title'), _openCashClose),
+            if (s.allows(WorkspaceModule.sales)) _actionButton(Icons.sell_outlined, t('new_sale'), _newSale),
+            if (s.allows(WorkspaceModule.expenses)) _actionButton(Icons.emoji_objects, t('new_expense'), _newExpense),
+            if (s.allows(WorkspaceModule.purchases))
+              _actionButton(Icons.shopping_bag_outlined, t('new_purchase'), _newPurchase),
+            if (s.allows(WorkspaceModule.customers)) _actionButton(Icons.people_outline, t('customers'), _openCustomers),
+            if (s.allows(WorkspaceModule.products)) _actionButton(Icons.inventory_2_outlined, t('products'), _openProducts),
+            if (s.allows(WorkspaceModule.sales)) _actionButton(Icons.point_of_sale, t('pos'), _openPos),
+            if (s.allows(WorkspaceModule.products)) _actionButton(Icons.warehouse_outlined, t('inventory'), _openInventory),
+            if (s.isOwner) _actionButton(Icons.engineering_outlined, t('staff'), _openStaff),
+            if (s.canSeeReports) _actionButton(Icons.insights_outlined, t('accounts_report'), _openReport),
+            if (s.allows(WorkspaceModule.sales)) _actionButton(Icons.lock_clock_outlined, t('cash_close_title'), _openCashClose),
           ];
           return Wrap(
             spacing: spacing,

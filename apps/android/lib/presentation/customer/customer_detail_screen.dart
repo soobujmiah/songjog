@@ -49,6 +49,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   Map<String, String> _snapshot(Customer c) => snapshot({'customer_name': c.name, 'customer_phone': c.phone});
 
   Future<void> _edit() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     final updated = await showDialog<Customer>(
       context: context,
       builder: (_) => _CustomerEditDialog(customer: _customer, locale: widget.locale),
@@ -61,6 +65,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   }
 
   Future<void> _delete() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppText.get(widget.locale, 'staff_cannot_edit'))));
+      return;
+    }
     // A customer with sales or dues keeps their record, so the money history stays whole.
     if (_transactions.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('customer_delete_blocked'))));
@@ -92,7 +100,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       appBar: AppBar(
         title: Text(_customer.name),
         actions: [
-          IconButton(
+          if (widget.services.session.canEdit) IconButton(
             key: const Key('customer_edit'),
             icon: const Icon(Icons.edit_outlined),
             tooltip: t('edit_details'),
