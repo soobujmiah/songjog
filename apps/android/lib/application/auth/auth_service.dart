@@ -18,10 +18,15 @@ class StoredSession {
     required this.userId,
     this.phone = '',
     this.email = '',
+    this.activeRoleId,
   });
 
   final String token;
   final String userId;
+
+  /// The server role this session acts as (for example a merchant role);
+  /// null until the person picks one.
+  final String? activeRoleId;
 
   /// The number the person signed in with, as they typed it (for display).
   final String phone;
@@ -51,6 +56,7 @@ class PreferencesSessionStorage implements SessionStorage {
   static const _userKey = 'songjog_session_user';
   static const _phoneKey = 'songjog_session_phone';
   static const _emailKey = 'songjog_session_email';
+  static const _roleKey = 'songjog_session_role';
 
   @override
   Future<StoredSession?> read() async {
@@ -63,6 +69,7 @@ class PreferencesSessionStorage implements SessionStorage {
       userId: user,
       phone: prefs.getString(_phoneKey) ?? '',
       email: prefs.getString(_emailKey) ?? '',
+      activeRoleId: prefs.getString(_roleKey),
     );
   }
 
@@ -73,6 +80,12 @@ class PreferencesSessionStorage implements SessionStorage {
     await prefs.setString(_userKey, session.userId);
     await prefs.setString(_phoneKey, session.phone);
     await prefs.setString(_emailKey, session.email);
+    final role = session.activeRoleId;
+    if (role == null) {
+      await prefs.remove(_roleKey);
+    } else {
+      await prefs.setString(_roleKey, role);
+    }
   }
 
   @override
@@ -82,6 +95,7 @@ class PreferencesSessionStorage implements SessionStorage {
     await prefs.remove(_userKey);
     await prefs.remove(_phoneKey);
     await prefs.remove(_emailKey);
+    await prefs.remove(_roleKey);
   }
 }
 
@@ -227,6 +241,28 @@ class AuthService {
             kycVerified: item['kycVerified'] == true,
           ),
     ];
+  }
+
+  /// Acts as [roleId] from now on. The server checks that the role belongs
+  /// to this account and issues a new session token for it. Returns false
+  /// when the role is not this account's.
+  Future<bool> switchRole(String roleId) async {
+    final current = _session.value;
+    if (current == null) throw const ApiException(ApiFailureKind.unauthorized);
+    final body = await authorized((token) => api.post('/auth/roles/switch', body: {'roleId': roleId}, token: token));
+    final map = body is Map ? body : const {};
+    final token = map['token'];
+    if (map['status'] != 'switched' || token is! String) return false;
+    final next = StoredSession(
+      token: token,
+      userId: current.userId,
+      phone: current.phone,
+      email: current.email,
+      activeRoleId: roleId,
+    );
+    await storage.write(next);
+    _session.value = next;
+    return true;
   }
 
   /// Runs [call] with the session token. A 401 means the session is no longer
