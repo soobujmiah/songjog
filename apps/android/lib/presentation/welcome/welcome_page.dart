@@ -88,7 +88,8 @@ class WelcomePage extends StatelessWidget {
         ],
       ),
     );
-    box.dispose();
+    // The dialog's closing animation still shows the box, so it is left
+    // for the garbage collector rather than disposed here.
     return name;
   }
 

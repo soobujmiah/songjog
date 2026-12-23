@@ -224,8 +224,6 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
     );
     final diagnosisText = diagnosis.text.trim();
     final adviceText = advice.text.trim();
-    diagnosis.dispose();
-    advice.dispose();
     if (ok != true) return;
     final book = await widget.services.ward();
     final current = book.admissions.where((x) => x.id == a.id && x.open).firstOrNull;

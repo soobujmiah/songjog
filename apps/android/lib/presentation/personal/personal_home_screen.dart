@@ -512,7 +512,6 @@ class _PersonalHomeScreenState extends State<PersonalHomeScreen> {
         ],
       ),
     );
-    box.dispose();
     if (v == null) return null;
     if (v.isEmpty) return 0;
     try {
