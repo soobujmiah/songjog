@@ -7,6 +7,11 @@ on:
       - 'feature/*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Test server address for the debug APK, e.g. https://songjog-api.onrender.com (empty keeps the app offline-only)'
+        required: false
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -107,7 +112,15 @@ jobs:
           SONGJOG_KEYSTORE_PASSWORD: ${{ secrets.SONGJOG_KEYSTORE_PASSWORD }}
           SONGJOG_KEY_ALIAS: ${{ secrets.SONGJOG_KEY_ALIAS }}
           SONGJOG_KEY_PASSWORD: ${{ secrets.SONGJOG_KEY_PASSWORD }}
-        run: flutter build apk --debug --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
+          # Not secrets: the server address and the Google Web client id are
+          # visible to anyone who has the app.
+          SONGJOG_API_BASE_URL: ${{ inputs.api_base_url || vars.SONGJOG_API_BASE_URL || '' }}
+          SONGJOG_GOOGLE_SERVER_CLIENT_ID: 932054414287-gvhd0clsdemru1or3525883onkj4v22q.apps.googleusercontent.com
+        run: |
+          flutter build apk --debug \
+            --dart-define=SONGJOG_COMMIT="$GITHUB_SHA" \
+            --dart-define=SONGJOG_API_BASE_URL="$SONGJOG_API_BASE_URL" \
+            --dart-define=SONGJOG_GOOGLE_SERVER_CLIENT_ID="$SONGJOG_GOOGLE_SERVER_CLIENT_ID"
 
       - name: Verify artifact and record version
         run: |
