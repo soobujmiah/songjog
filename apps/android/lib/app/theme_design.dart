@@ -94,14 +94,14 @@ class ThemeDesign {
           bg = null;
         }
       }
-      double num(Object? v, double fallback, double lo, double hi) => v is num ? v.toDouble().clamp(lo, hi) : fallback;
+      double within(Object? v, double fallback, double lo, double hi) => v is num ? v.toDouble().clamp(lo, hi) : fallback;
       return ThemeDesign(
         seed: m['seed'] is int ? m['seed'] as int : defaultSeed,
         corners: ThemeCorners.values.where((c) => c.name == m['corners']).firstOrNull ?? ThemeCorners.soft,
         cardBorders: m['borders'] != false,
-        textScale: num(m['text'], 1.0, 0.9, 1.3),
+        textScale: within(m['text'], 1.0, 0.9, 1.3),
         background: bg,
-        backgroundStrength: num(m['bg_strength'], 0.25, 0.1, 0.6),
+        backgroundStrength: within(m['bg_strength'], 0.25, 0.1, 0.6),
       );
     } on FormatException {
       return const ThemeDesign();
