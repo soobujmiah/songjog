@@ -37,6 +37,7 @@ import '../domain/models/local_course.dart';
 import '../domain/models/ward.dart';
 import '../domain/models/fee_heads.dart';
 import '../domain/models/holidays.dart';
+import '../domain/models/person_extra.dart';
 import '../domain/workspace/workspace_profile.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
@@ -174,6 +175,11 @@ class AppServices {
   /// Saves the organization's heads; null goes back to the standard list.
   Future<void> saveFeeHeads(List<String>? heads) =>
       keyValues.write(FeeHeads.storageKey, heads == null ? '' : FeeHeads.encode(heads));
+
+  /// More details for a person, such as parents, birth date and blood group.
+  Future<Map<String, String>> personExtra(String personId) async => PersonExtra.decode(await keyValues.read(PersonExtra.key(personId)));
+  Future<void> savePersonExtra(String personId, Map<String, String> values) =>
+      keyValues.write(PersonExtra.key(personId), PersonExtra.encode(values));
 
   /// A person's photo for ID cards, kept small on the phone.
   Future<Uint8List?> personPhoto(String personId) async {

@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/class_setup.dart';
 import '../../domain/models/fee_heads.dart';
+import '../../domain/models/person_extra.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -15,6 +16,7 @@ import '../common/document_kit.dart';
 import '../documents/member_card.dart';
 import '../documents/receipt_documents.dart';
 import '../settings/document_style_screen.dart';
+import '../documents/person_documents.dart';
 import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 import '../common/ui_kit.dart';
@@ -104,8 +106,10 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         }
       }
       final photo = await widget.services.personPhoto(widget.personId);
+      final extra = await widget.services.personExtra(widget.personId);
       if (!mounted) return;
       setState(() {
+        _extra = extra;
         _person = person;
         _ledger = ledger;
         _groupName = groupName;
@@ -220,6 +224,56 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   }
 
   Uint8List? _photo;
+  Map<String, String> _extra = const {};
+
+  List<String> get _extraFields => personExtraFields[_kind]!;
+
+  Future<void> _editExtra() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_cannot_edit'))));
+      return;
+    }
+    final saved = await Navigator.of(context).push<Map<String, String>>(MaterialPageRoute<Map<String, String>>(
+      builder: (_) => _ExtraForm(locale: widget.locale, fields: _extraFields, initial: _extra, title: _person?.name ?? ''),
+    ));
+    if (saved == null) return;
+    await widget.services.savePersonExtra(widget.personId, saved);
+    await widget.services.changes.edited('person', widget.personId,
+        label: _person?.name, before: {for (final f in _extraFields) f: _extra[f] ?? ''}, after: {for (final f in _extraFields) f: saved[f] ?? ''});
+    await _load();
+  }
+
+  Future<void> _profilePage() async {
+    final person = _person!;
+    final kind = _kind.name;
+    final rows = <(String, String)>[
+      (t('person_name'), person.name),
+      if (person.identifier != null) (t('identifier_$kind'), person.identifier!),
+      if (_groupName != null) (t('group_$kind'), _groupName!),
+      if (_program != null) (t('program'), _program!.name),
+      if (person.guardianName != null) (t('guardian_$kind'), person.guardianName!),
+      if (person.phone != null) (t('phone'), person.phone!),
+      for (final f in _extraFields)
+        if (_extra[f] != null) (t(f), _extra[f]!),
+      (t('id_card_since_$kind'), formatDate(person.createdAt, widget.locale)),
+    ];
+    final photo = _photo;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('profile_page_$kind'),
+        filename: 'profile',
+        build: (doc) => PersonProfilePage(
+          doc: doc,
+          title: doc.t('profile_page_$kind'),
+          rows: rows,
+          photo: photo,
+          signatures: [doc.t('profile_sign_$kind'), doc.t('head_signature')],
+        ),
+      ),
+    ));
+  }
 
   Future<void> _pickPhoto() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -264,6 +318,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           extra: [
             if (group != null) (doc.t('group_$kind'), group),
             if (person.guardianName != null && _kind != PersonKind.member) (doc.t('guardian_$kind'), person.guardianName!),
+            if (_extra['extra_blood_group'] != null) (doc.t('extra_blood_group'), _extra['extra_blood_group']!),
           ],
         ),
       ),
@@ -470,6 +525,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       if (_groupName != null) (t('group_${_kind.name}'), _groupName!),
       if (person.phone != null) (t('phone'), person.phone!),
       if (person.guardianName != null) (t('guardian_${_kind.name}'), person.guardianName!),
+      for (final f in _extraFields)
+        if (_extra[f] != null) (t(f), _extra[f]!),
       if (person.note != null) (t('note'), person.note!),
       (t('added_on'), formatDate(person.createdAt, widget.locale)),
     ];
@@ -527,6 +584,22 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                       ],
                     ),
                   ),
+                const SizedBox(height: Space.sm),
+                Wrap(spacing: Space.sm, runSpacing: Space.xs, children: [
+                  if (widget.services.session.canEdit)
+                    OutlinedButton.icon(
+                      key: const Key('person_more_info'),
+                      onPressed: _editExtra,
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: Text(t('person_more_info')),
+                    ),
+                  OutlinedButton.icon(
+                    key: const Key('person_profile_page'),
+                    onPressed: _profilePage,
+                    icon: const Icon(Icons.description_outlined),
+                    label: Text(t('profile_page_${_kind.name}')),
+                  ),
+                ]),
               ],
             ),
           ),
@@ -812,3 +885,64 @@ class _EntrySheetState extends State<_EntrySheet> {
     );
   }
 }
+
+/// More details for a person, one box each.
+class _ExtraForm extends StatefulWidget {
+  const _ExtraForm({required this.locale, required this.fields, required this.initial, required this.title});
+
+  final AppLocale locale;
+  final List<String> fields;
+  final Map<String, String> initial;
+  final String title;
+
+  @override
+  State<_ExtraForm> createState() => _ExtraFormState();
+}
+
+class _ExtraFormState extends State<_ExtraForm> {
+  late final Map<String, TextEditingController> _boxes = {
+    for (final f in widget.fields) f: TextEditingController(text: widget.initial[f] ?? ''),
+  };
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    for (final c in _boxes.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(Space.md),
+          children: [
+            for (final f in widget.fields) ...[
+              TextField(
+                key: Key('extra_$f'),
+                controller: _boxes[f],
+                maxLines: f == 'extra_address' ? 3 : 1,
+                keyboardType: f == 'extra_guardian_phone' || f == 'extra_emergency_contact' ? TextInputType.phone : TextInputType.text,
+                decoration: InputDecoration(labelText: t(f), hintText: AppText.values[widget.locale]!.containsKey('${f}_hint') ? t('${f}_hint') : null, border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: Space.sm),
+            ],
+            const SizedBox(height: Space.sm),
+            FilledButton(
+              key: const Key('extra_save'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+              onPressed: () => Navigator.of(context).pop({for (final e in _boxes.entries) e.key: e.value.text.trim()}),
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
