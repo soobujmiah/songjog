@@ -240,12 +240,13 @@ class _ReturnsSectionState extends State<_ReturnsSection> {
             OutlinedButton.icon(
               key: const Key('open_sale_return'),
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 final saved = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
                   builder: (_) => SaleReturnScreen(services: widget.services, sale: widget.sale, locale: widget.locale),
                 ));
                 if (saved == true && mounted) {
                   setState(() => _returns = _load());
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('return_saved'))));
+                  messenger.showSnackBar(SnackBar(content: Text(t('return_saved'))));
                 }
               },
               icon: const Icon(Icons.assignment_return_outlined),
