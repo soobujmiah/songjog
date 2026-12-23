@@ -221,7 +221,7 @@ class _ReturnsSectionState extends State<_ReturnsSection> {
   Widget build(BuildContext context) {
     return FutureBuilder<List<TransactionRecord>>(
       future: _returns,
-      builder: (context, snapshot) {
+      builder: (_, snapshot) {
         final returns = snapshot.data ?? const <TransactionRecord>[];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
