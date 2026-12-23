@@ -7,6 +7,7 @@ import '../common/ui_kit.dart';
 import '../lms/course_catalog_screen.dart';
 import '../lms/my_learning_screen.dart';
 import '../lms/teaching_screen.dart';
+import '../organization/organization_page_screens.dart';
 import '../organization/organizations_screen.dart';
 import 'sign_in_screen.dart';
 
@@ -145,6 +146,14 @@ class _AccountScreenState extends State<AccountScreen> {
               subtitle: Text(t('my_organizations_hint')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _push(OrganizationsScreen(services: widget.services, locale: widget.locale)),
+            ),
+            ListTile(
+              key: const Key('open_page_search'),
+              leading: const Icon(Icons.storefront_outlined),
+              title: Text(t('page_search_title')),
+              subtitle: Text(t('page_search_entry_hint')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(PageSearchScreen(services: widget.services, locale: widget.locale)),
             ),
             const SizedBox(height: Space.md),
             Text(t('online_learning'), style: text.titleMedium),

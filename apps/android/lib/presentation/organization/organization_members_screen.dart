@@ -7,6 +7,7 @@ import '../../data/remote/organization_api.dart';
 import '../../l10n/app_text.dart';
 import '../auth/sign_in_screen.dart';
 import '../common/ui_kit.dart';
+import 'organization_page_screens.dart';
 
 /// For owners and admins: the join code to share, requests waiting for a
 /// decision, and current members. The server checks the manager role on
@@ -128,7 +129,25 @@ class _OrganizationMembersScreenState extends State<OrganizationMembersScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.membership.organization.name)),
+      appBar: AppBar(
+        title: Text(widget.membership.organization.name),
+        actions: [
+          IconButton(
+            key: const Key('open_page_editor'),
+            tooltip: t('page_edit_entry'),
+            icon: const Icon(Icons.storefront_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => OrganizationPageEditorScreen(
+                  services: widget.services,
+                  membership: widget.membership,
+                  locale: widget.locale,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<List<MemberInfo>>(
           future: _members,
