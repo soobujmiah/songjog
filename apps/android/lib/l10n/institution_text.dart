@@ -1403,6 +1403,18 @@ class InstitutionText {
     'id_card_student': 'শিক্ষার্থী পরিচয়পত্র',
     'id_card_patient': 'রোগীর কার্ড',
     'id_card_member': 'সদস্য কার্ড',
+    'admit_card': 'প্রবেশপত্র',
+    'admit_cards': 'প্রবেশপত্র',
+    'admit_card_note': 'পরীক্ষার হলে সঙ্গে আনতে হবে',
+    'promote_menu_student': 'সবাইকে অন্য শ্রেণিতে তুলুন',
+    'promote_menu_patient': 'সবাইকে অন্য দলে নিন',
+    'promote_menu_member': 'সবাইকে অন্য দলে নিন',
+    'promote_title': '{from} থেকে কোথায় নেবেন?',
+    'promote_need_class': 'আগে আরেকটি শ্রেণি বা দল যোগ করুন',
+    'promote_confirm_title': 'সবাইকে সরাবেন?',
+    'promote_confirm': '{from}-এর {count} জনকে {to}-তে নেওয়া হবে। প্রত্যেকের তথ্যে এই বদল লেখা থাকবে।',
+    'promote_move': 'সরান',
+    'promote_done': '{count} জনকে {to}-তে নেওয়া হয়েছে',
   };
 
   static const Map<String, String> english = {
@@ -2804,5 +2816,17 @@ class InstitutionText {
     'id_card_student': 'Student ID card',
     'id_card_patient': 'Patient card',
     'id_card_member': 'Member card',
+    'admit_card': 'Admit card',
+    'admit_cards': 'Admit cards',
+    'admit_card_note': 'Bring this to the exam hall',
+    'promote_menu_student': 'Move everyone to another class',
+    'promote_menu_patient': 'Move everyone to another group',
+    'promote_menu_member': 'Move everyone to another group',
+    'promote_title': 'Move everyone in {from} to',
+    'promote_need_class': 'Add another class or group first',
+    'promote_confirm_title': 'Move everyone?',
+    'promote_confirm': '{count} people in {from} will move to {to}. Each move is kept in their history.',
+    'promote_move': 'Move',
+    'promote_done': '{count} moved to {to}',
   };
 }

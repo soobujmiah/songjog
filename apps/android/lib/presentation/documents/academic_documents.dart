@@ -254,3 +254,88 @@ class ResultSheetPage extends StatelessWidget {
     );
   }
 }
+
+/// Exam admit cards for a class, two to a row on a long A4-wide page.
+class AdmitCardsPage extends StatelessWidget {
+  const AdmitCardsPage({super.key, required this.doc, required this.exam, required this.students, this.groupName});
+
+  final DocumentContext doc;
+  final Exam exam;
+  final List<Person> students;
+  final String? groupName;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [for (final s in students) _card(s)];
+    final rows = <Widget>[];
+    for (var i = 0; i < cards.length; i += 2) {
+      rows.add(Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: cards[i]),
+            const SizedBox(width: 14),
+            Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox()),
+          ]),
+        ),
+      ));
+    }
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+    );
+  }
+
+  Widget _card(Person s) {
+    final logo = doc.style.logoPng;
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: doc.accent, width: 1.2), borderRadius: BorderRadius.circular(6)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          color: doc.accent,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(children: [
+            if (logo != null)
+              Container(
+                width: 22,
+                height: 22,
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.all(2),
+                color: Colors.white,
+                child: Image.memory(logo, fit: BoxFit.contain),
+              ),
+            Expanded(child: Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: paperText(10, weight: FontWeight.w700, color: Colors.white))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Center(child: Text(doc.t('admit_card'), style: paperText(12, weight: FontWeight.w700, color: doc.accent))),
+            Center(child: Text(exam.name, style: paperText(9.5))),
+            const SizedBox(height: 6),
+            _line(doc.t('result_name'), s.name),
+            if (s.identifier != null) _line(doc.t('result_roll'), s.identifier!),
+            if (groupName != null) _line(doc.t('routine_class'), groupName!),
+            _line(doc.t('exam_date'), formatDate(exam.heldOn, doc.locale)),
+            _line(doc.t('subjects'), exam.subjects.map((x) => x.name).join(', ')),
+            const SizedBox(height: 14),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(doc.t('admit_card_note'), style: paperText(6.5, color: paperMuted)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                if (doc.style.signaturePng != null)
+                  SizedBox(height: 18, width: 70, child: Image.memory(doc.style.signaturePng!, fit: BoxFit.contain)),
+                Container(width: 70, height: 0.6, color: paperInk),
+                Text(doc.style.signatoryTitle ?? doc.t('head_signature'), style: paperText(6.5)),
+              ]),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _line(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Text('$label: $value', style: paperText(9, height: 1.3)),
+      );
+}

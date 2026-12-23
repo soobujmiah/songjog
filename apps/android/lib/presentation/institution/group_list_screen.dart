@@ -101,6 +101,77 @@ class _GroupListScreenState extends State<GroupListScreen> {
     await _load();
   }
 
+  /// Moves everyone in [from] to another class, as at the start of a new
+  /// school year. Each move is logged on the person.
+  Future<void> _promote(PersonGroup from) async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_cannot_edit'))));
+      return;
+    }
+    final targets = _groups.where((g) => g.id != from.id).toList();
+    if (targets.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('promote_need_class'))));
+      return;
+    }
+    final to = await showDialog<PersonGroup>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(t('promote_title').replaceFirst('{from}', from.name)),
+        children: [
+          for (final g in targets)
+            SimpleDialogOption(key: Key('promote_to_${g.id}'), onPressed: () => Navigator.pop(ctx, g), child: Text(g.name)),
+        ],
+      ),
+    );
+    if (to == null || !mounted) return;
+    final people = await widget.services.institution.getPeople(groupId: from.id);
+    final seats = _setup.group(to.id).seats;
+    final already = _counts[to.id] ?? 0;
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('promote_confirm_title')),
+        content: Text([
+          t('promote_confirm')
+              .replaceFirst('{count}', formatCount(people.length, widget.locale))
+              .replaceFirst('{from}', from.name)
+              .replaceFirst('{to}', to.name),
+          if (seats != null && already + people.length > seats)
+            t('seats_full_confirm')
+                .replaceFirst('{taken}', formatCount(already, widget.locale))
+                .replaceFirst('{seats}', formatCount(seats, widget.locale)),
+        ].join('\n\n')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(key: const Key('promote_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('promote_move'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final group = 'group_${_kind.name}';
+    for (final p in people) {
+      await widget.services.institution.savePerson(Person(
+        id: p.id,
+        name: p.name,
+        createdAt: p.createdAt,
+        phone: p.phone,
+        identifier: p.identifier,
+        guardianName: p.guardianName,
+        groupId: to.id,
+        note: p.note,
+        active: p.active,
+        programId: p.programId,
+      ));
+      await widget.services.changes.edited('person', p.id, label: p.name, before: {group: from.name}, after: {group: to.name});
+    }
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(t('promote_done').replaceFirst('{count}', formatCount(people.length, widget.locale)).replaceFirst('{to}', to.name)),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -143,6 +214,8 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                 switch (value) {
                                   case 'edit':
                                     await _rename(g);
+                                  case 'promote':
+                                    await _promote(g);
                                   case 'setup':
                                     await Navigator.of(context).push(MaterialPageRoute<void>(
                                       builder: (_) => GroupSetupScreen(services: widget.services, group: g, locale: widget.locale),
@@ -162,6 +235,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
                               },
                               itemBuilder: (_) => [
                                 PopupMenuItem(value: 'setup', child: Text(t('group_setup'))),
+                                PopupMenuItem(value: 'promote', child: Text(t('promote_menu_${_kind.name}'))),
                                 PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
                                 PopupMenuItem(value: 'history', child: Text(t('change_history'))),
                               ],

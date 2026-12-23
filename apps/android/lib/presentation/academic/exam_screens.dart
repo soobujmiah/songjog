@@ -564,6 +564,13 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
         actions: [
           if (_students.isNotEmpty)
             IconButton(
+              key: const Key('exam_admit_cards'),
+              tooltip: t('admit_cards'),
+              icon: const Icon(Icons.badge_outlined),
+              onPressed: _admitCards,
+            ),
+          if (_students.isNotEmpty)
+            IconButton(
               key: const Key('exam_result_sheet'),
               tooltip: t('result_sheet'),
               icon: const Icon(Icons.table_chart_outlined),
@@ -573,6 +580,30 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
       ),
       body: SafeArea(child: body),
     );
+  }
+
+  Future<String?> _groupName() async {
+    if (widget.exam.groupId == null) return null;
+    for (final g in await widget.services.institution.getGroups()) {
+      if (g.id == widget.exam.groupId) return g.name;
+    }
+    return null;
+  }
+
+  Future<void> _admitCards() async {
+    final groupName = await _groupName();
+    if (!mounted) return;
+    final students = [..._students]..sort((a, b) => (a.identifier ?? a.name).compareTo(b.identifier ?? b.name));
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('admit_cards'),
+        filename: 'admit_cards',
+        pageSize: (_) => const Size(595, double.infinity),
+        build: (doc) => AdmitCardsPage(doc: doc, exam: widget.exam, students: students, groupName: groupName),
+      ),
+    ));
   }
 
   Future<void> _resultSheet() async {
