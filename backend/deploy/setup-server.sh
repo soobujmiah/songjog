@@ -49,15 +49,9 @@ ENV
 fi
 site=$(grep '^SITE_ADDRESS=' .env | cut -d= -f2)
 
-# 4. Start everything and bring the database up to date.
+# 4. Start everything; the API brings the database up to date as it starts.
 echo "== building and starting (the first build takes several minutes)"
 $DOCKER compose up -d --build
-if [ "$DOCKER" = "sudo docker" ]; then
-  sed 's/docker compose/sudo docker compose/' migrate.sh | bash -s
-else
-  ./migrate.sh
-fi
-$DOCKER compose restart api >/dev/null
 
 # 5. Check from outside.
 echo "== waiting for https://$site/health"

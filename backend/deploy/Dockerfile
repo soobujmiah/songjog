@@ -16,6 +16,11 @@ COPY --from=build /app/api/node_modules ./node_modules
 COPY --from=build /app/api/dist ./dist
 COPY --from=build /app/api/package.json ./
 COPY locales /app/locales
+COPY docs/data-model/phase-1-schema.sql /app/sql/phase-1-schema.sql
+COPY docs/data-model/migrations /app/sql/migrations
+COPY deploy/migrate.cjs /app/api/migrate.cjs
 USER node
 EXPOSE 3000
-CMD ["node", "dist/main.js"]
+# Bring the database up to date, then serve. Render and similar hosts give
+# no shell step, so migrations run here.
+CMD ["sh", "-c", "node migrate.cjs && node dist/main.js"]

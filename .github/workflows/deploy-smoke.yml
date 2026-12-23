@@ -5,7 +5,7 @@ name: Deploy smoke test
 on:
   workflow_dispatch:
   push:
-    paths: ['backend/deploy/**', 'backend/api/**', 'backend/docs/data-model/**', '.github/workflows/deploy-smoke.yml']
+    paths: ['render.yaml', 'backend/deploy/**', 'backend/api/**', 'backend/docs/data-model/**', '.github/workflows/deploy-smoke.yml']
 
 jobs:
   smoke:
@@ -26,14 +26,26 @@ jobs:
           ENV
       - name: Build and start
         run: docker compose up -d --build
-      - name: Apply schema and migrations (twice, to prove re-runs skip)
-        run: ./migrate.sh && ./migrate.sh | tee second.log && ! grep -q '^apply' second.log
-      - name: Health through Caddy
+      - name: Health through Caddy (the API migrates as it starts)
         run: |
-          docker compose restart api
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost/health; then exit 0; fi
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost/health; then break; fi
             sleep 3
           done
-          docker compose logs --tail 80
-          exit 1
+          curl -fsS http://localhost/health
+      - name: Every migration recorded once; a restart applies nothing
+        run: |
+          expected=$(( $(ls ../docs/data-model/migrations/*.sql | wc -l) + 1 ))
+          got=$(docker compose exec -T db psql -U songjog -d songjog -tAc "SELECT count(*) FROM schema_migration")
+          echo "recorded $got of $expected"
+          test "$got" = "$expected"
+          docker compose restart api
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost/health; then break; fi
+            sleep 3
+          done
+          docker compose logs api --since 2m | tee restart.log
+          ! grep -q '^.*apply ' restart.log
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100

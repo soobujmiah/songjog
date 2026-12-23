@@ -1,13 +1,22 @@
 # Test server
 
-The owner's choice (Dec 23, 2026): run the test server on Google Cloud's free
-e2-micro machine; move to paid hosting once the product succeeds.
+The owner's choice (Dec 23, 2026): test on free services, move to paid
+hosting once the product succeeds. Google Cloud's free machine needs billing
+turned on, which needs a card charge, so for now the server runs on Render's
+free plan (`render.yaml` at the repository root) with the database on Neon's
+free plan. Neither needs a card. Render's free server sleeps after 15 idle
+minutes and takes about a minute to wake.
+
+The same Docker image also runs on any machine with the steps below.
+
+The API applies the schema and migrations itself when it starts
+(`migrate.cjs`, recorded in `schema_migration`).
 
 What runs: PostGIS database, Redis cache, the API, and Caddy, which gets an
 HTTPS certificate from Let's Encrypt for `<ip>.sslip.io` automatically, so no
 domain purchase is needed for testing.
 
-## First time
+## Own machine (for example Google Cloud), first time
 
 1. On the Google Cloud machine (Debian 12, ports 80 and 443 open):
    `git clone -b feature/unified-platform https://github.com/soobujmiah/songjog.git`
