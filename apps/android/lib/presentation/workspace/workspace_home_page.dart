@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../pos/inventory_screen.dart';
 import '../reports/accounts_report_screen.dart';
+import '../cash/cash_close_screen.dart';
 import '../staff/staff_screens.dart';
 import '../pos/pos_screen.dart';
 import '../../app/app_services.dart';
@@ -140,6 +141,12 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       MaterialPageRoute<void>(builder: (_) => StaffListScreen(services: widget.services, locale: _locale)),
     );
     if (mounted) await _load();
+  }
+
+  Future<void> _openCashClose() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => CashCloseScreen(services: widget.services, locale: _locale)),
+    );
   }
 
   Future<void> _openInventory() async {
@@ -380,6 +387,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
             _actionButton(Icons.warehouse_outlined, t('inventory'), _openInventory),
             _actionButton(Icons.engineering_outlined, t('staff'), _openStaff),
             _actionButton(Icons.insights_outlined, t('accounts_report'), _openReport),
+            _actionButton(Icons.lock_clock_outlined, t('cash_close_title'), _openCashClose),
           ];
           return Wrap(
             spacing: spacing,

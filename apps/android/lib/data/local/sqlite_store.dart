@@ -1,4 +1,5 @@
 
+import '../cash/cash_close_repository.dart';
 import '../staff/staff_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -14,7 +15,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 9;
+  static const databaseVersion = 10;
 
   final Database _db;
 
@@ -117,6 +118,7 @@ class SqliteStore implements LocalStore {
     await _createClinicalSchema(db);
     await _createInventorySchema(db);
     await SqliteStaffRepository.createSchema(db);
+    await SqliteCashCloseRepository.createSchema(db);
   }
 
   /// Shop stock (schema v7): append-only product stock movements.
@@ -369,6 +371,9 @@ class SqliteStore implements LocalStore {
     }
     if (oldVersion < 9) {
       await SqliteStaffRepository.createSchema(db);
+    }
+    if (oldVersion < 10) {
+      await SqliteCashCloseRepository.createSchema(db);
     }
   }
 
