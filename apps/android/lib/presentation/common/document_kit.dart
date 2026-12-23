@@ -236,6 +236,12 @@ class DocumentSignatures extends StatelessWidget {
     Widget line(String label, {bool last = false}) => Expanded(
           child: Column(
             children: [
+              SizedBox(
+                height: 34,
+                child: last && s.signaturePng != null
+                    ? Image.memory(s.signaturePng!, fit: BoxFit.contain, alignment: Alignment.bottomCenter)
+                    : null,
+              ),
               Container(height: 0.8, color: paperInk),
               const SizedBox(height: 3),
               if (last && s.signatoryName != null)

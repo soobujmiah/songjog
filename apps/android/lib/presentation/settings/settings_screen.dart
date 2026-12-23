@@ -13,6 +13,7 @@ import '../../domain/models/business_profile.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../auth/account_screen.dart';
 import '../common/change_history_screen.dart';
+import '../../app/workspace_directory.dart';
 import '../own_page/own_page_screen.dart';
 import '../staff/staff_access_screen.dart';
 import 'organization_settings.dart';
@@ -130,6 +131,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const Divider(height: 1),
+          ListTile(
+            key: const Key('settings_switch_workspace'),
+            leading: const Icon(Icons.swap_horiz),
+            title: Text(t('workspace_switch')),
+            subtitle: Text(t('workspace_switch_hint')),
+            onTap: _leaveWorkspace,
+          ),
+          const Divider(height: 1),
           ValueListenableBuilder<bool>(
             valueListenable: lock.enabled,
             builder: (context, enabled, _) => Column(
@@ -158,6 +167,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// Leaves this organization for the list of organizations on the phone.
+  /// Its records stay; opening it again brings them back.
+  Future<void> _leaveWorkspace() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('workspace_switch')),
+        content: Text(t('workspace_leave_confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(key: const Key('workspace_leave_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('workspace_switch'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final dir = await WorkspaceDirectory.load();
+    final profile = await widget.services.repository.getProfile();
+    final active = dir.active;
+    if (active != null && profile != null) dir.describe(active.id, name: profile.name, type: profile.businessType.name);
+    dir.activeId = null;
+    await dir.save();
+    AppRestart.request();
   }
 
   Widget _organizationSection() {

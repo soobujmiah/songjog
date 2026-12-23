@@ -225,6 +225,7 @@ class WorkspaceProfileRegistry {
       case BusinessType.college:
       case BusinessType.coaching:
       case BusinessType.trainingCenter:
+      case BusinessType.institute:
         return education;
       case BusinessType.healthcareInstitution:
         return healthcare;

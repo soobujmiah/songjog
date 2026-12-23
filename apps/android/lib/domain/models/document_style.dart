@@ -28,6 +28,7 @@ class DocumentStyle {
     this.signatoryName,
     this.signatoryTitle,
     this.logoPng,
+    this.signaturePng,
   });
 
   static const defaultAccent = 0xFF0B5D57;
@@ -49,6 +50,9 @@ class DocumentStyle {
   /// The logo as a small PNG, or null.
   final Uint8List? logoPng;
 
+  /// The signatory's signature as a small PNG, printed above their line.
+  final Uint8List? signaturePng;
+
   DocumentStyle copyWith({
     DocumentTemplate? template,
     int? accent,
@@ -58,6 +62,7 @@ class DocumentStyle {
     String? Function()? signatoryName,
     String? Function()? signatoryTitle,
     Uint8List? Function()? logoPng,
+    Uint8List? Function()? signaturePng,
   }) =>
       DocumentStyle(
         template: template ?? this.template,
@@ -68,6 +73,7 @@ class DocumentStyle {
         signatoryName: signatoryName == null ? this.signatoryName : signatoryName(),
         signatoryTitle: signatoryTitle == null ? this.signatoryTitle : signatoryTitle(),
         logoPng: logoPng == null ? this.logoPng : logoPng(),
+        signaturePng: signaturePng == null ? this.signaturePng : signaturePng(),
       );
 
   Map<String, Object?> toJson() => {
@@ -79,6 +85,7 @@ class DocumentStyle {
         'signatory_name': signatoryName,
         'signatory_title': signatoryTitle,
         'logo_png': logoPng == null ? null : base64Encode(logoPng!),
+        'signature_png': signaturePng == null ? null : base64Encode(signaturePng!),
       };
 
   /// Reads a stored style. Unknown or damaged values fall back to defaults
@@ -87,15 +94,16 @@ class DocumentStyle {
     T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
         values.where((v) => v.name == name).firstOrNull ?? fallback;
     String? text(Object? value) => value is String && value.trim().isNotEmpty ? value.trim() : null;
-    Uint8List? logo;
-    final raw = json['logo_png'];
-    if (raw is String && raw.isNotEmpty) {
+    Uint8List? image(Object? raw) {
+      if (raw is! String || raw.isEmpty) return null;
       try {
-        logo = base64Decode(raw);
+        return base64Decode(raw);
       } on FormatException {
-        logo = null;
+        return null;
       }
     }
+
+    final logo = image(json['logo_png']);
     final accent = json['accent'];
     return DocumentStyle(
       template: pick(DocumentTemplate.values, json['template'], DocumentTemplate.classic),
@@ -106,6 +114,7 @@ class DocumentStyle {
       signatoryName: text(json['signatory_name']),
       signatoryTitle: text(json['signatory_title']),
       logoPng: logo,
+      signaturePng: image(json['signature_png']),
     );
   }
 }

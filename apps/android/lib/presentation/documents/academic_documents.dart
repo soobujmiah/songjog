@@ -156,3 +156,101 @@ class MarksheetPage extends StatelessWidget {
     );
   }
 }
+
+/// A wide page for a class's result sheet; it grows as long as the list.
+const resultSheetSize = Size(842, double.infinity);
+
+/// The whole class's result sheet (tabulation sheet): every student's marks
+/// in every subject, total, GPA, grade and merit position.
+class ResultSheetPage extends StatelessWidget {
+  const ResultSheetPage({
+    super.key,
+    required this.doc,
+    required this.exam,
+    required this.students,
+    required this.results,
+    this.groupName,
+  });
+
+  final DocumentContext doc;
+  final Exam exam;
+  final List<Person> students;
+  final List<StudentResult> results;
+  final String? groupName;
+
+  @override
+  Widget build(BuildContext context) {
+    final byId = {for (final r in results) r.personId: r};
+    final ordered = [...students]..sort((a, b) {
+        final x = int.tryParse(a.identifier ?? '');
+        final y = int.tryParse(b.identifier ?? '');
+        if (x != null && y != null) return x.compareTo(y);
+        return (a.identifier ?? a.name).compareTo(b.identifier ?? b.name);
+      });
+    final passed = results.where((r) => r.passed).length;
+    final modern = doc.style.template == DocumentTemplate.modern;
+    String mark(SubjectResult s) => s.obtained == null ? '—' : '${formatMark(s.obtained, doc.locale)} (${s.grade.letter})';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(28, 22, 28, 0),
+          child: DocumentLetterhead(doc),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 10, 28, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DocumentTitle(doc, doc.t('result_sheet')),
+              const SizedBox(height: 10),
+              DocumentFacts([
+                (doc.t('exam_name'), exam.name),
+                (doc.t('exam_date'), formatDate(exam.heldOn, doc.locale)),
+                if (groupName != null) (doc.t('routine_class'), groupName!),
+                (doc.t('exam_examinees'), formatCount(students.length, doc.locale)),
+                (doc.t('exam_passed'), formatCount(passed, doc.locale)),
+                (doc.t('result_pass_rate'),
+                    '${formatCount(students.isEmpty ? 0 : (passed * 100 / students.length).round(), doc.locale)}%'),
+              ], columns: 3),
+              const SizedBox(height: 10),
+              DocumentTable(
+                doc: doc,
+                scale: exam.subjects.length > 6 ? 0.78 : 0.88,
+                headers: [
+                  doc.t('result_roll'),
+                  doc.t('result_name'),
+                  for (final s in exam.subjects) s.name,
+                  doc.t('result_total'),
+                  doc.t('gpa'),
+                  doc.t('result_grade'),
+                  doc.t('result_position'),
+                ],
+                flex: [2, 6, for (final _ in exam.subjects) 3, 3, 2, 2, 2],
+                numeric: {for (var i = 2; i < exam.subjects.length + 6; i++) i},
+                rows: [
+                  for (final p in ordered)
+                    if (byId[p.id] case final r?)
+                      [
+                        p.identifier ?? '',
+                        p.name,
+                        for (final s in r.subjects) mark(s),
+                        formatMark(r.total, doc.locale),
+                        formatGpa(r.gpa, doc.locale),
+                        r.overallGrade.letter,
+                        r.position == null ? (r.passed ? '' : doc.t('result_fail')) : formatCount(r.position!, doc.locale),
+                      ],
+                ],
+              ),
+              const SizedBox(height: 28),
+              DocumentSignatures(doc, [doc.t('result_prepared_by'), doc.t('result_checked_by'), doc.t('head_signature')]),
+              DocumentFooter(doc),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

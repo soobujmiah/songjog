@@ -31,6 +31,7 @@ import '../data/loyalty/loyalty_repository.dart';
 import '../data/organization/org_repository.dart';
 import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
+import '../domain/models/class_setup.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
 import '../data/settings/key_value_settings.dart';
@@ -139,8 +140,17 @@ class AppServices {
   /// The institution's own look for printed pages.
   late final DocumentStyleStore documentStyles = DocumentStyleStore(keyValues.read, keyValues.write);
 
+  /// Closes the organization's database before another one opens.
+  Future<void> close() async {
+    final s = store;
+    if (s is SqliteStore) await s.database.close();
+  }
+
   /// Who is using the phone: the owner or a staff member.
   late final StaffSession session = StaffSession(read: keyValues.read, write: keyValues.write);
+
+  Future<ClassSetupBook> classSetup() async => ClassSetupBook.decode(await keyValues.read(ClassSetupBook.storageKey));
+  Future<void> saveClassSetup(ClassSetupBook book) => keyValues.write(ClassSetupBook.storageKey, book.encode());
 
   /// The organization's own page, kept on the phone.
   late final OwnPageStore ownPage = OwnPageStore(read: keyValues.read, write: keyValues.write);

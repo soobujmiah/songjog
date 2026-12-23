@@ -114,6 +114,18 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
         signatoryTitle: () => _text(_signatoryTitle),
       );
 
+  Future<void> _pickSignature() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bytes = await LogoFiles.pick();
+    if (bytes == null) return;
+    try {
+      final signature = await shrinkLogo(bytes, maxSide: 480);
+      if (mounted) setState(() => _style = _style!.copyWith(signaturePng: () => signature));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t('document_logo_failed'))));
+    }
+  }
+
   Future<void> _pickLogo() async {
     final messenger = ScaffoldMessenger.of(context);
     final bytes = await LogoFiles.pick();
@@ -277,6 +289,43 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                   _field(_footer, t('document_footer'), hint: t('document_footer_hint'), key: const Key('document_footer')),
                   _field(_signatoryName, t('document_signatory_name'), key: const Key('document_signatory_name')),
                   _field(_signatoryTitle, t('document_signatory_title'), key: const Key('document_signatory_title')),
+                  _section(t('document_signature')),
+                  Text(t('document_signature_hint'), style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: Space.sm),
+                  Row(
+                    children: [
+                      Container(
+                        width: 140,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Theme.of(context).dividerColor),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: style.signaturePng == null
+                            ? const Icon(Icons.draw_outlined, color: Colors.grey)
+                            : Padding(padding: const EdgeInsets.all(4), child: Image.memory(style.signaturePng!, fit: BoxFit.contain)),
+                      ),
+                      const SizedBox(width: Space.md),
+                      Expanded(
+                        child: Wrap(
+                          spacing: Space.sm,
+                          children: [
+                            OutlinedButton(
+                              key: const Key('document_signature_pick'),
+                              onPressed: _pickSignature,
+                              child: Text(t('document_signature_pick')),
+                            ),
+                            if (style.signaturePng != null)
+                              TextButton(
+                                onPressed: () => setState(() => _style = _style!.copyWith(signaturePng: () => null)),
+                                child: Text(t('document_logo_remove')),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                   _section(t('receipt_paper')),
                   SegmentedButton<ReceiptPaper>(
                     segments: [

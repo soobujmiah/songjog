@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models/change_entry.dart';
 
 import '../../app/app_services.dart';
+import '../../domain/models/class_setup.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -311,9 +312,34 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
     });
   }
 
+  /// Warns when the chosen class has no seat left; the owner may still go on.
+  Future<bool> _seatOk() async {
+    final groupId = _groupId;
+    if (groupId == null || widget.existing?.groupId == groupId) return true;
+    final seats = (await widget.services.classSetup()).group(groupId).seats;
+    if (seats == null) return true;
+    final taken = (await widget.services.institution.getPeople(groupId: groupId)).length;
+    if (!seatsFull(seats, taken) || !mounted) return true;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('seats_full')),
+        content: Text(t('seats_full_confirm')
+            .replaceFirst('{taken}', formatCount(taken, widget.locale))
+            .replaceFirst('{seats}', formatCount(seats, widget.locale))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(key: const Key('seats_add_anyway'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('seats_add_anyway'))),
+        ],
+      ),
+    );
+    return go == true;
+  }
+
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty || _saving) return;
+    if (!await _seatOk()) return;
     setState(() => _saving = true);
     final old = widget.existing;
     final person = Person(

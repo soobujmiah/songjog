@@ -1,15 +1,20 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
 
 import 'app/app_services.dart';
 import 'app/app_theme.dart';
+import 'app/workspace_directory.dart';
+import 'data/local/sqlite_store.dart';
 import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
 import 'l10n/term_overrides.dart';
 import 'presentation/security/lock_screen.dart';
 import 'presentation/welcome/welcome_page.dart';
+import 'presentation/workspace/workspace_picker_screen.dart';
 import 'presentation/workspace/workspace_shell.dart';
 
 const _localeKey = 'songjog_locale';
@@ -41,7 +46,19 @@ Future<void> main() async {
     SongjogBootstrap(
       locale: initialLocale,
       createServices: () async {
-        final services = await AppServices.create(locale: initialLocale);
+        final directory = await WorkspaceDirectory.load();
+        final entry = directory.active;
+        if (entry == null) throw const NoActiveWorkspace();
+        final services = await AppServices.create(
+          locale: initialLocale,
+          openStore: () async => SqliteStore.open(databasePath: p.join(await getDatabasesPath(), entry.dbFile)),
+        );
+        // Keep the list of organizations named as the owner names them.
+        final profile = await services.repository.getProfile();
+        if (profile != null) {
+          directory.describe(entry.id, name: profile.name, type: profile.businessType.name);
+          await directory.save();
+        }
         services.setThemeMode(initialTheme);
         await TermOverrides.apply(services.keyValues);
         await services.appLock.load();
@@ -106,6 +123,28 @@ class _SongjogBootstrapState extends State<SongjogBootstrap> {
   void initState() {
     super.initState();
     _services = widget.createServices();
+    AppRestart.requests.addListener(_restart);
+  }
+
+  @override
+  void dispose() {
+    AppRestart.requests.removeListener(_restart);
+    super.dispose();
+  }
+
+  /// Closes the open organization and starts again from the directory.
+  Future<void> _restart() async {
+    final old = _services;
+    setState(() {
+      _services = () async {
+        try {
+          await (await old).close();
+        } catch (_) {
+          // An organization that failed to open has nothing to close.
+        }
+        return widget.createServices();
+      }();
+    });
   }
 
   @override
@@ -116,6 +155,14 @@ class _SongjogBootstrapState extends State<SongjogBootstrap> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const MaterialApp(
             home: Scaffold(body: Center(child: CircularProgressIndicator())),
+          );
+        }
+        if (snapshot.error is NoActiveWorkspace) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            home: WorkspacePickerScreen(locale: widget.locale),
           );
         }
         if (snapshot.hasError || !snapshot.hasData) {

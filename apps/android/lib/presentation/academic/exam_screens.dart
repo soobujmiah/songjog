@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/academic_records.dart';
+import '../../domain/models/class_setup.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
 import '../../domain/models/change_entry.dart';
@@ -210,8 +211,36 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
   late DateTime _heldOn = widget.existing?.heldOn ?? DateTime.now();
   String? _error;
   bool _saving = false;
+  ClassSetupBook _setup = const ClassSetupBook();
 
   String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.classSetup().then((book) {
+      if (!mounted) return;
+      setState(() => _setup = book);
+      if (widget.existing == null) _fillFromClass(onlyIfBlank: true);
+    });
+  }
+
+  /// Starts the subject list from the class's own subjects.
+  void _fillFromClass({bool onlyIfBlank = false}) {
+    final id = _groupId;
+    if (id == null) return;
+    final subjects = _setup.group(id).subjects;
+    if (subjects.isEmpty) return;
+    if (onlyIfBlank && _rows.any((r) => r.name.text.trim().isNotEmpty)) return;
+    setState(() {
+      for (final r in _rows) {
+        r.dispose();
+      }
+      _rows
+        ..clear()
+        ..addAll([for (final s in subjects) _SubjectRow(name: s.name, full: s.fullMarks, pass: s.passMarks)]);
+    });
+  }
 
   @override
   void dispose() {
@@ -321,7 +350,10 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
                   DropdownMenuItem<String?>(value: null, child: Text(t('exam_all_students'))),
                   for (final g in widget.groups) DropdownMenuItem<String?>(value: g.id, child: Text(g.name)),
                 ],
-                onChanged: (value) => setState(() => _groupId = value),
+                onChanged: (value) {
+                  setState(() => _groupId = value);
+                  _fillFromClass(onlyIfBlank: true);
+                },
               ),
               const SizedBox(height: Space.md),
             ],
@@ -331,7 +363,16 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
               label: Text('${t('exam_date')}: ${formatDate(_heldOn, widget.locale)}'),
             ),
             const SizedBox(height: Space.lg),
-            Text(t('exam_subjects'), style: Theme.of(context).textTheme.titleMedium),
+            Row(children: [
+              Expanded(child: Text(t('exam_subjects'), style: Theme.of(context).textTheme.titleMedium)),
+              if (_groupId != null && _setup.group(_groupId!).subjects.isNotEmpty)
+                TextButton.icon(
+                  key: const Key('exam_subjects_from_class'),
+                  onPressed: _fillFromClass,
+                  icon: const Icon(Icons.download_outlined),
+                  label: Text(t('exam_subjects_from_class')),
+                ),
+            ]),
             const SizedBox(height: Space.sm),
             for (var i = 0; i < _rows.length; i++)
               Padding(
@@ -517,7 +558,43 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
         ],
       );
     }
-    return Scaffold(appBar: AppBar(title: Text(widget.exam.name)), body: SafeArea(child: body));
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.exam.name),
+        actions: [
+          if (_students.isNotEmpty)
+            IconButton(
+              key: const Key('exam_result_sheet'),
+              tooltip: t('result_sheet'),
+              icon: const Icon(Icons.table_chart_outlined),
+              onPressed: _resultSheet,
+            ),
+        ],
+      ),
+      body: SafeArea(child: body),
+    );
+  }
+
+  Future<void> _resultSheet() async {
+    String? groupName;
+    if (widget.exam.groupId != null) {
+      for (final g in await widget.services.institution.getGroups()) {
+        if (g.id == widget.exam.groupId) groupName = g.name;
+      }
+    }
+    if (!mounted) return;
+    final students = _students;
+    final results = _results;
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('result_sheet'),
+        filename: 'result_sheet',
+        pageSize: (_) => resultSheetSize,
+        build: (doc) => ResultSheetPage(doc: doc, exam: widget.exam, students: students, results: results, groupName: groupName),
+      ),
+    ));
   }
 
   String _summary(StudentResult result) {

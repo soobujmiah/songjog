@@ -50,6 +50,7 @@ class WorkspaceFieldRegistry {
       case BusinessType.college:
       case BusinessType.coaching:
       case BusinessType.trainingCenter:
+      case BusinessType.institute:
       case BusinessType.nonprofit:
       case BusinessType.association:
       case BusinessType.healthcareInstitution:

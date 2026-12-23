@@ -33,30 +33,14 @@ class _TeachingScreenState extends State<TeachingScreen> {
   void _reload() => setState(() { _courses = _lms.teaching(); });
 
   Future<void> _create() async {
-    final title = TextEditingController();
-    final summary = TextEditingController();
-    final created = await showDialog<bool>(
+    final result = await showDialog<(String, String)>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t('new_online_course')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: title, autofocus: true, decoration: InputDecoration(labelText: t('course_title'))),
-            TextField(controller: summary, maxLines: 3, decoration: InputDecoration(labelText: t('course_summary'))),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('save'))),
-        ],
-      ),
+      builder: (_) => _NewCourseDialog(locale: widget.locale),
     );
-    final titleText = title.text.trim();
-    final summaryText = summary.text.trim();
-    title.dispose();
-    summary.dispose();
-    if (created != true || titleText.isEmpty) return;
+    if (result == null) return;
+    final (titleText, summaryText) = result;
+    final created = titleText.isNotEmpty;
+    if (!created) return;
     try {
       final course = await _lms.createCourse(title: titleText, summary: summaryText);
       if (!mounted) return;
@@ -394,4 +378,48 @@ class _LessonFormState extends State<_LessonForm> {
       ),
     );
   }
+}
+
+/// Asks for a new course's title and summary. Owns its text boxes, so they
+/// live until the dialog has fully closed.
+class _NewCourseDialog extends StatefulWidget {
+  const _NewCourseDialog({required this.locale});
+
+  final AppLocale locale;
+
+  @override
+  State<_NewCourseDialog> createState() => _NewCourseDialogState();
+}
+
+class _NewCourseDialogState extends State<_NewCourseDialog> {
+  final _title = TextEditingController();
+  final _summary = TextEditingController();
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _summary.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(t('new_online_course')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: _title, autofocus: true, decoration: InputDecoration(labelText: t('course_title'))),
+            TextField(controller: _summary, maxLines: 3, decoration: InputDecoration(labelText: t('course_summary'))),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, (_title.text.trim(), _summary.text.trim())),
+            child: Text(t('save')),
+          ),
+        ],
+      );
 }

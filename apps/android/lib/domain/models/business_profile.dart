@@ -23,6 +23,10 @@ enum BusinessType {
   nonprofit,
   association,
   healthcareInstitution,
+
+  /// Technical, polytechnic, nursing, IT and similar institutes: courses by
+  /// semester or session, not a coaching batch.
+  institute,
 }
 
 class BusinessProfile {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
+import '../../domain/models/class_setup.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -208,6 +209,30 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       ),
     );
     if (program == null || !mounted) return;
+    final seats = (await widget.services.classSetup()).programSeats[program.id];
+    if (seats != null) {
+      final taken = (await widget.services.institution.getPeople())
+          .where((p) => p.programId == program.id && p.id != widget.personId)
+          .length;
+      if (seatsFull(seats, taken)) {
+        if (!mounted) return;
+        final go = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(t('seats_full')),
+            content: Text(t('seats_full_confirm')
+                .replaceFirst('{taken}', formatCount(taken, widget.locale))
+                .replaceFirst('{seats}', formatCount(seats, widget.locale))),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('seats_add_anyway'))),
+            ],
+          ),
+        );
+        if (go != true) return;
+      }
+    }
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

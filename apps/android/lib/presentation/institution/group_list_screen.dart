@@ -7,6 +7,8 @@ import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
+import '../../domain/models/class_setup.dart';
+import 'group_setup_screen.dart';
 import 'people_list_screen.dart';
 
 /// Classes, sections and batches (education) or committees (organizations).
@@ -29,6 +31,7 @@ class GroupListScreen extends StatefulWidget {
 class _GroupListScreenState extends State<GroupListScreen> {
   List<PersonGroup> _groups = const [];
   Map<String, int> _counts = const {};
+  ClassSetupBook _setup = const ClassSetupBook();
   bool _loading = true;
   bool _failed = false;
 
@@ -54,10 +57,12 @@ class _GroupListScreenState extends State<GroupListScreen> {
       for (final p in people) {
         if (p.groupId != null) counts[p.groupId!] = (counts[p.groupId!] ?? 0) + 1;
       }
+      final setup = await widget.services.classSetup();
       if (!mounted) return;
       setState(() {
         _groups = groups;
         _counts = counts;
+        _setup = setup;
         _loading = false;
       });
     } catch (_) {
@@ -121,13 +126,30 @@ class _GroupListScreenState extends State<GroupListScreen> {
                           return ListTile(
                             leading: const Icon(Icons.groups_outlined),
                             title: Text(g.name),
-                            subtitle: Text(t('people_count_${_kind.name}')
-                                .replaceFirst('{count}', formatCount(_counts[g.id] ?? 0, widget.locale))),
+                            subtitle: Text([
+                              _setup.group(g.id).seats == null
+                                  ? t('people_count_${_kind.name}')
+                                      .replaceFirst('{count}', formatCount(_counts[g.id] ?? 0, widget.locale))
+                                  : t('seats_used')
+                                      .replaceFirst('{taken}', formatCount(_counts[g.id] ?? 0, widget.locale))
+                                      .replaceFirst('{seats}', formatCount(_setup.group(g.id).seats!, widget.locale)),
+                              if (_setup.group(g.id).subjects.isNotEmpty)
+                                t('subjects_count').replaceFirst('{count}', formatCount(_setup.group(g.id).subjects.length, widget.locale)),
+                              if (_setup.group(g.id).teacher != null) _setup.group(g.id).teacher!,
+                            ].join(' · ')),
                             trailing: PopupMenuButton<String>(
                               key: Key('group_menu_${g.id}'),
-                              onSelected: (value) => value == 'edit'
-                                  ? _rename(g)
-                                  : Navigator.of(context).push(MaterialPageRoute<void>(
+                              onSelected: (value) async {
+                                switch (value) {
+                                  case 'edit':
+                                    await _rename(g);
+                                  case 'setup':
+                                    await Navigator.of(context).push(MaterialPageRoute<void>(
+                                      builder: (_) => GroupSetupScreen(services: widget.services, group: g, locale: widget.locale),
+                                    ));
+                                    await _load();
+                                  default:
+                                    await Navigator.of(context).push(MaterialPageRoute<void>(
                                       builder: (_) => ChangeHistoryScreen(
                                         services: widget.services,
                                         locale: widget.locale,
@@ -135,8 +157,11 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                         entityId: g.id,
                                         title: g.name,
                                       ),
-                                    )),
+                                    ));
+                                }
+                              },
                               itemBuilder: (_) => [
+                                PopupMenuItem(value: 'setup', child: Text(t('group_setup'))),
                                 PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
                                 PopupMenuItem(value: 'history', child: Text(t('change_history'))),
                               ],

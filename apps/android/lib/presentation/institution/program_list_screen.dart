@@ -236,6 +236,7 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
   final _courseFee = TextEditingController();
   final _installments = TextEditingController(text: '12');
   final _note = TextEditingController();
+  final _seats = TextEditingController();
   bool _saving = false;
 
   String t(String key) => AppText.get(widget.locale, key);
@@ -252,14 +253,20 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
       _installments.text = '${p.installments}';
       _note.text = p.note ?? '';
     }
-    for (final c in [_name, _months, _admission, _courseFee, _installments]) {
+    for (final c in [_name, _months, _admission, _courseFee, _installments, _seats]) {
       c.addListener(() => setState(() {}));
+    }
+    if (p != null) {
+      widget.services.classSetup().then((book) {
+        final seats = book.programSeats[p.id];
+        if (mounted && seats != null && _seats.text.isEmpty) _seats.text = '$seats';
+      });
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _months, _admission, _courseFee, _installments, _note]) {
+    for (final c in [_name, _months, _admission, _courseFee, _installments, _note, _seats]) {
       c.dispose();
     }
     super.dispose();
@@ -288,6 +295,7 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
     if (name.isEmpty || months == null || installments == null || admission == null || fee == null) {
       return null;
     }
+    if (_seats.text.trim().isNotEmpty && _whole(_seats, max: 100000) == null) return null;
     if (installments > months) return null;
     return Program(
       id: widget.existing?.id ?? newLocalId('program'),
@@ -307,6 +315,11 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
     setState(() => _saving = true);
     try {
       await widget.services.institution.saveProgram(program);
+      final book = await widget.services.classSetup();
+      final seats = _seats.text.trim().isEmpty ? null : _whole(_seats, max: 100000);
+      if (book.programSeats[program.id] != seats) {
+        await widget.services.saveClassSetup(book.withProgramSeats(program.id, seats));
+      }
       final old = widget.existing;
       if (old == null) {
         await widget.services.changes.added('program', program.id, label: program.name, fields: programSnapshot(program));
@@ -388,6 +401,18 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
               decoration: InputDecoration(
                 labelText: t('program_installments'),
                 errorText: installmentsInvalid ? t('installments_invalid') : null,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: Space.md),
+            TextField(
+              key: const Key('program_form_seats'),
+              controller: _seats,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: t('seats_total'),
+                helperText: t('seats_hint'),
+                errorText: _seats.text.trim().isNotEmpty && _whole(_seats, max: 100000) == null ? t('number_invalid') : null,
                 border: const OutlineInputBorder(),
               ),
             ),
