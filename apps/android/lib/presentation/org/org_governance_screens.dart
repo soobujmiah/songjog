@@ -208,6 +208,16 @@ class _MeetingDetailScreenState extends State<MeetingDetailScreen> {
         title: Text(_meeting.text('title')),
         actions: [
           IconButton(
+            key: const Key('meeting_calendar'),
+            tooltip: t('google_calendar_add'),
+            icon: const Icon(Icons.edit_calendar_outlined),
+            onPressed: () => openInGoogleCalendar(context, widget.locale,
+                title: _meeting.text('title'),
+                on: _meeting.date('on') ?? _meeting.at,
+                details: [if (_meeting.maybe('time') != null) _meeting.text('time'), if (_meeting.maybe('agenda') != null) _meeting.text('agenda')].join('\n'),
+                place: _meeting.maybe('place')),
+          ),
+          IconButton(
             key: const Key('meeting_notice'),
             tooltip: t('meeting_notice'),
             icon: const Icon(Icons.campaign_outlined),

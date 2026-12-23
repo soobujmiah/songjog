@@ -403,6 +403,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       appBar: AppBar(
         title: Text(_event.text('title')),
         actions: [
+          IconButton(
+            key: const Key('event_calendar'),
+            tooltip: t('google_calendar_add'),
+            icon: const Icon(Icons.edit_calendar_outlined),
+            onPressed: () => openInGoogleCalendar(context, widget.locale,
+                title: _event.text('title'),
+                on: _event.date('on') ?? _event.at,
+                details: [if (_event.maybe('time') != null) _event.text('time'), if (_event.maybe('about') != null) _event.text('about')].join('\n'),
+                place: _event.maybe('place')),
+          ),
           if (widget.services.session.canEdit)
             IconButton(
               key: const Key('event_edit'),

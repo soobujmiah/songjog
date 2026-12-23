@@ -7,6 +7,8 @@ import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import '../documents/receipt_documents.dart';
 import '../common/document_kit.dart';
+import '../lms/lesson_media.dart';
+import '../../application/google/google_calendar.dart';
 
 /// Labels for the money methods, in the workspace's language.
 Map<String, String> methodOptions(AppLocale locale) => {
@@ -112,4 +114,12 @@ class OrgEmpty extends StatelessWidget {
         padding: const EdgeInsets.all(Space.lg),
         child: EmptyState(icon: icon, title: title, message: hint),
       );
+}
+
+/// Opens Google Calendar's new-event page for a day-long item.
+Future<void> openInGoogleCalendar(BuildContext context, AppLocale locale,
+    {required String title, required DateTime on, String? details, String? place}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final opened = await LessonMedia.openLink(googleCalendarLink(title: title, start: on, allDay: true, details: details, location: place));
+  if (!opened) messenger.showSnackBar(SnackBar(content: Text(AppText.get(locale, 'page_link_failed'))));
 }

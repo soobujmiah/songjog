@@ -7,7 +7,9 @@ import '../../data/institution/institution_repository.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
+import '../../application/google/google_calendar.dart';
 import '../common/ui_kit.dart';
+import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 
 /// Opens the new-appointment form for [person]. Returns true when saved.
@@ -182,6 +184,19 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
     );
   }
 
+  Future<void> _toCalendar(Appointment a) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final profile = await widget.services.repository.getProfile();
+    final name = _names[a.personId] ?? t('unknown_person');
+    final opened = await LessonMedia.openLink(googleCalendarLink(
+      title: '${t('appointment_calendar_title')}: $name',
+      start: a.scheduledAt,
+      details: [if (profile != null) profile.name, if (a.note != null) a.note!].join('\n'),
+      location: profile?.address,
+    ));
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(t('page_link_failed'))));
+  }
+
   Widget _body() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_failed) return LoadFailure(message: t('list_load_failed'), retryLabel: t('retry'), onRetry: _load);
@@ -204,11 +219,14 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
           trailing: a.status == AppointmentStatus.scheduled
               ? PopupMenuButton<String>(
                   tooltip: t('update_status'),
-                  onSelected: (value) => value == 'reschedule'
-                      ? _reschedule(a)
-                      : _setStatus(a, AppointmentStatus.values.byName(value)),
+                  onSelected: (value) => switch (value) {
+                    'reschedule' => _reschedule(a),
+                    'calendar' => _toCalendar(a),
+                    _ => _setStatus(a, AppointmentStatus.values.byName(value)),
+                  },
                   itemBuilder: (_) => [
                     PopupMenuItem(value: 'reschedule', child: Text(t('appointment_reschedule'))),
+                    PopupMenuItem(value: 'calendar', child: Text(t('google_calendar_add'))),
                     for (final s in [
                       AppointmentStatus.completed,
                       AppointmentStatus.missed,

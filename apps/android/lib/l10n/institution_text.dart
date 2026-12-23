@@ -1200,6 +1200,8 @@ class InstitutionText {
     'org_raised_this_month': 'এই মাসে দান ও ফি',
     'org_event_fees_this_month': 'এই মাসে অনুষ্ঠানের ফি',
     'committee_posts_count': '{count}টি পদ',
+    'google_calendar_add': 'গুগল ক্যালেন্ডারে যোগ করুন',
+    'appointment_calendar_title': 'সাক্ষাৎ',
   };
 
   static const Map<String, String> english = {
@@ -2398,5 +2400,7 @@ class InstitutionText {
     'org_raised_this_month': 'Donations and fees this month',
     'org_event_fees_this_month': 'Event fees this month',
     'committee_posts_count': '{count} posts',
+    'google_calendar_add': 'Add to Google Calendar',
+    'appointment_calendar_title': 'Appointment',
   };
 }
