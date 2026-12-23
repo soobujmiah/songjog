@@ -56,8 +56,10 @@ String formatTime(DateTime value, AppLocale locale) {
   return locale == AppLocale.bangla ? toBanglaDigits(text) : text;
 }
 
-/// A labelled figure on a dashboard. Tone is shown with an icon and text,
-/// never by colour alone.
+/// A labelled figure on a dashboard. Every tile has the same height and the
+/// same three lines (label, figure, note), so a grid of them lines up. A
+/// figure too wide for the tile is scaled down, never wrapped. Tone is shown
+/// with an icon and text, never by colour alone.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -67,7 +69,11 @@ class StatTile extends StatelessWidget {
     this.caption,
     this.emphasis = false,
     this.valueColor,
+    this.onTap,
   });
+
+  /// Height of one tile at normal text size.
+  static const baseHeight = 116.0;
 
   final IconData icon;
   final String label;
@@ -78,57 +84,81 @@ class StatTile extends StatelessWidget {
   /// Colour for the figure, such as money in or out; the label still says it.
   final Color? valueColor;
 
+  /// Opens the list behind the figure.
+  final VoidCallback? onTap;
+
+  static double heightFor(BuildContext context) =>
+      baseHeight * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Semantics(
-      container: true,
-      label: '$label: $value${caption == null ? '' : ', $caption'}',
-      excludeSemantics: true,
-      child: Card(
-        elevation: 0,
-        color: emphasis ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final ink = emphasis ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, Space.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(icon, size: 20, color: emphasis ? scheme.onPrimaryContainer : scheme.onSurfaceVariant),
-                  const SizedBox(width: Space.sm),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: text.labelLarge?.copyWith(
-                        color: emphasis ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.sm),
-              Text(
-                value,
-                style: text.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: valueColor ?? (emphasis ? scheme.onPrimaryContainer : scheme.onSurface),
+              Icon(icon, size: 18, color: ink),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(color: ink),
                 ),
               ),
-              if (caption != null) ...[
-                const SizedBox(height: Space.xs),
-                Text(caption!, style: text.bodySmall),
-              ],
+              if (onTap != null) Icon(Icons.chevron_right, size: 18, color: ink),
             ],
           ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: text.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: valueColor ?? (emphasis ? scheme.onPrimaryContainer : scheme.onSurface),
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            caption ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodySmall?.copyWith(color: ink),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: '$label: $value${caption == null ? '' : ', $caption'}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: heightFor(context),
+        child: Card(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          color: emphasis ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+          child: onTap == null ? body : InkWell(onTap: onTap, child: body),
         ),
       ),
     );
   }
 }
 
-/// Two-column (wider screens: three or four) grid that never squeezes text.
+/// Two-column (wider screens: three or four) grid of equal tiles.
 class ResponsiveGrid extends StatelessWidget {
   const ResponsiveGrid({super.key, required this.children, this.minTileWidth = 160});
 
@@ -153,8 +183,11 @@ class ResponsiveGrid extends StatelessWidget {
   }
 }
 
+/// A shortcut on a dashboard: icon over a two-line label, all the same size.
 class ActionTile extends StatelessWidget {
   const ActionTile({super.key, required this.icon, required this.label, required this.onTap});
+
+  static const baseHeight = 96.0;
 
   final IconData icon;
   final String label;
@@ -163,29 +196,42 @@ class ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.8);
     return Semantics(
       button: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Material(
-        color: scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
+      child: SizedBox(
+        height: baseHeight * scale,
+        child: Material(
+          color: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.md),
+              padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.sm),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: scheme.primary),
-                  const SizedBox(height: Space.sm),
-                  Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelLarge),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
+                  ),
+                  const SizedBox(height: Space.xs + 2),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(height: 1.25),
+                  ),
                 ],
               ),
             ),
@@ -194,6 +240,23 @@ class ActionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A section heading on a dashboard, the same everywhere.
+class SectionHeading extends StatelessWidget {
+  const SectionHeading(this.title, {super.key, this.action});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
+        child: Row(children: [
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          ?action,
+        ]),
+      );
 }
 
 class EmptyState extends StatelessWidget {

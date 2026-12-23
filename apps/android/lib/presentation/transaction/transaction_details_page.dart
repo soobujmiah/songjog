@@ -50,14 +50,30 @@ class TransactionDetailsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(transaction.type == TransactionType.returnTransaction ? t('return_done') : t('sale_title')),
+        title: Text(t(switch (transaction.type) {
+          TransactionType.returnTransaction => 'return_done',
+          TransactionType.expense => 'expense_title',
+          TransactionType.purchase => 'purchase_title',
+          TransactionType.paymentReceived => 'dues_payment_purpose',
+          _ => 'sale_details_title',
+        })),
         actions: [
-          if (transaction.type == TransactionType.sale || transaction.type == TransactionType.serviceSale)
+          if (const {
+            TransactionType.sale,
+            TransactionType.serviceSale,
+            TransactionType.paymentReceived,
+            TransactionType.expense,
+            TransactionType.purchase,
+          }.contains(transaction.type))
             IconButton(
-              icon: const Icon(Icons.share_outlined),
-              tooltip: t('share_receipt'),
+              key: const Key('transaction_paper'),
+              icon: const Icon(Icons.receipt_long_outlined),
+              tooltip: t(switch (transaction.type) {
+                TransactionType.expense || TransactionType.purchase => 'voucher_open',
+                _ => 'share_receipt',
+              }),
               onPressed: () => services != null
-                  ? openSaleReceipt(context, services: services!, locale: locale, record: transaction)
+                  ? openTransactionPaper(context, services: services!, locale: locale, record: transaction)
                   : showModalBottomSheet<void>(
                       context: context,
                       builder: (_) => ShareReceiptSheet(transaction: transaction, locale: locale),

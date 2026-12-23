@@ -47,6 +47,10 @@ Map<String, dynamic> summarizeTransactions(
           grossProfit -= profit;
         }
       }
+    } else if (transaction.type == TransactionType.paymentReceived) {
+      // A customer paying off an earlier sale settles part of what is owed;
+      // the sale itself was already counted.
+      receivables -= transaction.paidMinor;
     } else if (transaction.type == TransactionType.expense) {
       expenses += transaction.totalMinor;
     } else if (transaction.type == TransactionType.purchase) {

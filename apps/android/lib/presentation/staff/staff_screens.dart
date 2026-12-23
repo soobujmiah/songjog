@@ -10,6 +10,7 @@ import '../../domain/models/staff.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
+import '../documents/receipt_documents.dart';
 
 String _digits(AppLocale locale, String text) => locale == AppLocale.bangla ? toBanglaDigits(text) : text;
 
@@ -351,7 +352,7 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
       ),
     );
     if (result == null) return;
-    await widget.services.staffService.pay(
+    final record = await widget.services.staffService.pay(
       member: member,
       month: _month,
       kind: kind,
@@ -359,7 +360,26 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
       method: result.method,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_payment_saved'))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(t('staff_payment_saved')),
+      action: SnackBarAction(
+        label: t('pay_slip'),
+        onPressed: () => openGeneralReceipt(
+          context,
+          services: widget.services,
+          locale: widget.locale,
+          id: record.id,
+          at: record.createdAt,
+          title: t('pay_slip'),
+          party: member.name,
+          purpose: '${t('staff_pay_${kind.name}')} · ${_monthLabel(widget.locale, _month)}',
+          method: record.paymentMethod == null ? t('cash') : t(record.paymentMethod!.name),
+          amountMinor: result.amount,
+          outgoing: true,
+          details: [if (member.position != null) (t('staff_position'), member.position!)],
+        ),
+      ),
+    ));
     _reload();
   }
 

@@ -16,6 +16,7 @@ import '../../domain/models/transaction.dart';
 import '../../domain/models/org_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
+import '../../app/app_theme.dart';
 import '../common/ui_kit.dart';
 import '../staff/staff_access_screen.dart';
 import '../auth/account_screen.dart';
@@ -242,9 +243,7 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
                         _header(),
                         const SizedBox(height: Space.md),
                         if (widget.services.session.canSeeTotals) _stats(),
-                        const SizedBox(height: Space.lg),
-                        Text(t('dashboard_actions'), style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: Space.sm),
+                        SectionHeading(t('dashboard_actions')),
                         _actions(),
                         const SizedBox(height: Space.lg),
                         _recentCollections(),
@@ -276,15 +275,16 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           icon: Icons.people_alt_outlined,
           label: t('people_${_kind.name}'),
           value: formatCount(s.activePeople, _locale),
+          onTap: () => _open(PeopleListScreen(services: widget.services, workspace: widget.workspace, locale: _locale)),
         ),
       if (w.has(WorkspaceModule.attendance))
         StatTile(
           icon: Icons.fact_check_outlined,
           label: t('attendance_today'),
           value: s.attendanceMarked == 0
-              ? t('attendance_not_taken')
+              ? '—'
               : '${formatCount(s.attendancePresent, _locale)}/${formatCount(s.attendanceMarked, _locale)}',
-          caption: s.attendanceMarked == 0 ? null : t('attendance_present_of_marked'),
+          caption: s.attendanceMarked == 0 ? t('attendance_not_taken') : t('attendance_present_of_marked'),
         ),
       if (w.has(WorkspaceModule.appointments))
         StatTile(
@@ -311,7 +311,9 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         StatTile(
           icon: Icons.pending_actions_outlined,
           label: t('outstanding_${_kind.name}'),
-          value: s.outstandingMinor > 0 ? formatMoney(s.outstandingMinor, _locale) : t('nothing_outstanding'),
+          value: formatMoney(s.outstandingMinor, _locale),
+          caption: s.outstandingMinor > 0 ? null : t('nothing_outstanding'),
+          valueColor: s.outstandingMinor > 0 ? StatusColors.of(context).attention : null,
         ),
       if (w.has(WorkspaceModule.donations) || w.has(WorkspaceModule.events))
         StatTile(

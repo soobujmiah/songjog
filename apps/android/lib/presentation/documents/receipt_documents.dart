@@ -345,12 +345,16 @@ class GeneralReceiptPage extends StatelessWidget {
     required this.method,
     required this.amountMinor,
     this.details = const [],
+    this.outgoing = false,
   });
 
   final DocumentContext doc;
   final String id;
   final DateTime at;
   final String title;
+
+  /// For money paid out (a voucher or pay slip), the person paid.
+  final bool outgoing;
   final String receivedFrom;
   final String purpose;
   final String method;
@@ -378,7 +382,7 @@ class GeneralReceiptPage extends StatelessWidget {
                 DocumentFacts([
                   (doc.t('receipt_no'), receiptNumberText(id, doc.locale)),
                   (doc.t('date'), '${formatDate(at, doc.locale)} ${formatTime(at, doc.locale)}'),
-                  (doc.t('receipt_received_from'), receivedFrom),
+                  (doc.t(outgoing ? 'receipt_paid_to' : 'receipt_received_from'), receivedFrom),
                   ...details,
                 ]),
                 const SizedBox(height: 12),
@@ -394,7 +398,12 @@ class GeneralReceiptPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text('${doc.t('receipt_in_words')}: ${_inWords(doc, amountMinor)}', style: paperText(11, weight: FontWeight.w600)),
                 const Spacer(),
-                DocumentSignatures(doc, [doc.t('receipt_payer_signature'), doc.t('receipt_received_by')]),
+                DocumentSignatures(
+                  doc,
+                  outgoing
+                      ? [doc.t('receipt_receiver_signature'), doc.t('receipt_paid_by')]
+                      : [doc.t('receipt_payer_signature'), doc.t('receipt_received_by')],
+                ),
                 DocumentFooter(doc),
               ],
             ),
@@ -402,5 +411,92 @@ class GeneralReceiptPage extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Opens a general receipt, voucher or pay slip.
+Future<void> openGeneralReceipt(
+  BuildContext context, {
+  required AppServices services,
+  required AppLocale locale,
+  required String id,
+  required DateTime at,
+  required String title,
+  required String party,
+  required String purpose,
+  required String method,
+  required int amountMinor,
+  bool outgoing = false,
+  List<(String, String)> details = const [],
+}) =>
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: services,
+        locale: locale,
+        title: title,
+        filename: 'receipt_${safeFilename(shortReceiptNumber(id))}',
+        pageSize: (_) => halfA4,
+        build: (doc) => GeneralReceiptPage(
+          doc: doc,
+          id: id,
+          at: at,
+          title: title,
+          receivedFrom: party,
+          purpose: purpose,
+          method: method,
+          amountMinor: amountMinor,
+          outgoing: outgoing,
+          details: details,
+        ),
+      ),
+    ));
+
+/// The right paper for any money entry: a sale receipt for sales, a money
+/// receipt for dues paid, a voucher for expenses and purchases, a pay slip
+/// for staff pay.
+Future<void> openTransactionPaper(
+  BuildContext context, {
+  required AppServices services,
+  required AppLocale locale,
+  required TransactionRecord record,
+  String? party,
+}) async {
+  String t(String key) => AppText.get(locale, key);
+  final method = record.paymentMethod == null ? t('cash') : t(record.paymentMethod!.name);
+  switch (record.type) {
+    case TransactionType.sale || TransactionType.serviceSale:
+      return openSaleReceipt(context, services: services, locale: locale, record: record);
+    case TransactionType.paymentReceived:
+      return openGeneralReceipt(context,
+          services: services,
+          locale: locale,
+          id: record.id,
+          at: record.createdAt,
+          title: t('money_receipt'),
+          party: party ?? record.lines.first.description,
+          purpose: t('dues_payment_purpose'),
+          method: method,
+          amountMinor: record.paidMinor);
+    case TransactionType.expense || TransactionType.purchase:
+      final salary = record.category == 'salary' && (record.reference ?? '').startsWith('staff:');
+      final head = record.category == null || record.category!.isEmpty
+          ? ''
+          : record.category!.startsWith('custom:')
+              ? record.category!.substring(7)
+              : t('expense_head_${record.category}');
+      return openGeneralReceipt(context,
+          services: services,
+          locale: locale,
+          id: record.id,
+          at: record.createdAt,
+          title: t(salary ? 'pay_slip' : record.type == TransactionType.purchase ? 'purchase_voucher' : 'expense_voucher'),
+          party: party ?? (salary ? record.lines.first.description : (record.note?.trim().isNotEmpty ?? false) ? record.note!.trim() : head),
+          purpose: record.lines.map((l) => l.description).join(', '),
+          method: method,
+          amountMinor: record.paidMinor > 0 ? record.paidMinor : record.totalMinor,
+          outgoing: true,
+          details: [if (head.isNotEmpty && !salary) (t('voucher_head'), head)]);
+    default:
+      return;
   }
 }

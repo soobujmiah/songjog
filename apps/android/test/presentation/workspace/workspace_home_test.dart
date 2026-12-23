@@ -164,7 +164,7 @@ void main() {
 
     expect(find.text('Mouse'), findsOneWidget);
     expect(
-      find.text(t('more_lines').replaceFirst('{count}', '১')),
+      find.textContaining(t('more_lines').replaceFirst('{count}', '১')),
       findsOneWidget,
     );
     // Total ৳১৪০০, due ৳১১০০ in Bangla mode (Bangla numerals).
@@ -289,7 +289,7 @@ void main() {
     ));
     await pumpHome(tester);
     expect(find.text('৳১২৩'), findsWidgets);
-    expect(find.text(t('no_financial_data')), findsWidgets);
+    expect(find.text(t('dashboard_dues_hint')), findsOneWidget);
   });
 
   testWidgets('dashboard shows retry without exposing storage error', (tester) async {
