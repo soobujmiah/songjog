@@ -13,13 +13,13 @@ pharmacy, lab), and nonprofit/association tools.
 
 | Area | Songjog v1 | Gap |
 |---|---|---|
-| Students, classes and batches | Have: classes with seats, class teacher, room, subjects | Sections inside a class, promotion to next class in bulk |
+| Students, classes and batches | Have: classes with seats, class teacher, room, subjects; move a whole class up | Sections inside a class, subject teachers |
 | Admission | Have: fee-based course admission with seat check | Online enquiry form and admission test (*needs server*) |
 | Attendance | Have: daily attendance | Subject-wise attendance, guardian absence SMS |
 | Timetable | Have: weekly routine | Automatic timetable generator |
 | Exams and results | Have: exams from class subjects, marks, GPA, merit, marksheet, whole-class result sheet PDF | Weighted terms (half-yearly + final), grading scale editor |
-| Fees | Have: academic fee schedule, collection, receipt, dues | Bulk dues reminder SMS, online payment (*needs server*) |
-| Certificates and cards | Have: testimonial, character, study, completion certificates; student ID card; signature image | Admit card for exams |
+| Fees | Have: academic fee schedule, collection, receipt, dues list with one-tap reminders through the phone's messages | SMS gateway sending, online payment (*needs server*) |
+| Certificates and cards | Have: testimonial, character, study, completion certificates; student ID card; exam admit cards; signature image | Photo on ID card |
 | Notices | Have: notice board by class | Push notification to guardians (*needs server*) |
 | Staff and payroll | Have: staff, attendance, salary, pay slip | Leave management |
 | Library, hostel, transport | Gap | Planned add-ons |
@@ -50,9 +50,9 @@ pharmacy, lab), and nonprofit/association tools.
 
 | Area | Songjog v1 | Gap |
 |---|---|---|
-| Patients and appointments | Have; Google Calendar add | Doctor-wise queue/token display |
+| Patients and appointments | Have; Google Calendar add; patient card | Doctor-wise queue/token display |
 | Prescriptions and pharmacy | Have: prescription, dispense from medicine store, stock | Medicine expiry alerts |
-| Beds (IPD) | Have: bed map by ward, admit, discharge with bed rent to dues | Transfer between beds, discharge summary page |
+| Beds (IPD) | Have: bed map by ward, admit, move to another bed, discharge with bed rent to dues | Discharge summary page |
 | Ambulance | Have: trips with fee to dues | Driver and vehicle roster |
 | Lab and diagnostics | Gap | Test orders and report printing |
 | Billing | Have: charges, collections, receipts | Insurance/corporate billing |
