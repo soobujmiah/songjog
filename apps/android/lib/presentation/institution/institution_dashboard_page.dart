@@ -22,6 +22,8 @@ import '../staff/staff_access_screen.dart';
 import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
 import '../lms/local_courses_screen.dart';
+import '../clinic/ward_screens.dart';
+import '../../domain/models/ward.dart';
 import '../pos/inventory_screen.dart';
 import '../pos/pos_screen.dart';
 import '../product/product_list_screen.dart';
@@ -78,6 +80,7 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
   int _donationsMonth = 0;
   int _orgSpendMonth = 0;
   int _committeeNow = 0;
+  WardBook _ward = const WardBook();
   List<Collection> _recent = const [];
   Map<String, String> _names = const {};
 
@@ -119,12 +122,14 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
       final people = await repo.getPeople(includeArchived: true);
       final orgRecords = await widget.services.org.all();
       final thisMonth = orgRecords.where((r) => !r.at.isBefore(monthStart));
+      final ward = widget.workspace.has(WorkspaceModule.beds) ? await widget.services.ward() : const WardBook();
       if (!mounted) return;
       setState(() {
         _summary = summary;
         _donationsMonth = thisMonth.fold<int>(0, (s, r) => s + r.incomeMinor);
         _orgSpendMonth = thisMonth.fold<int>(0, (s, r) => s + r.spendingMinor);
         _committeeNow = currentCommittee(orgRecords, now).length;
+        _ward = ward;
         _expensesMonth = (finance['expenses'] as int?) ?? 0;
         _recent = collections.take(5).toList();
         _names = {for (final p in people) p.id: p.name};
@@ -294,6 +299,19 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           caption: t('appointments_pending_count')
               .replaceFirst('{count}', formatCount(s.appointmentsPending, _locale)),
         ),
+      if (w.has(WorkspaceModule.beds))
+        StatTile(
+          key: const Key('dashboard_beds'),
+          icon: Icons.bed_outlined,
+          label: t('ward_occupied'),
+          value: _ward.activeBeds == 0
+              ? '—'
+              : '${formatCount(_ward.occupied, _locale)}/${formatCount(_ward.activeBeds, _locale)}',
+          caption: _ward.activeBeds == 0
+              ? t('ward_not_set')
+              : t('ward_free_count').replaceFirst('{count}', formatCount(_ward.activeBeds - _ward.occupied, _locale)),
+          onTap: () => _open(BedBoardScreen(services: widget.services, workspace: widget.workspace, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.groups))
         StatTile(
           icon: Icons.groups_outlined,
@@ -435,6 +453,8 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
         (WorkspaceModule.meetings, () => MeetingsScreen(services: widget.services, locale: _locale)),
         (WorkspaceModule.elections, () => ElectionsScreen(services: widget.services, locale: _locale)),
         (WorkspaceModule.events, () => EventsScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.beds, () => BedBoardScreen(services: widget.services, workspace: widget.workspace, locale: _locale)),
+        (WorkspaceModule.ambulance, () => AmbulanceScreen(services: widget.services, workspace: widget.workspace, locale: _locale)),
       ])
         if (w.has(module))
           ActionTile(

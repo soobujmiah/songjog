@@ -33,6 +33,7 @@ import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
 import '../domain/models/class_setup.dart';
 import '../domain/models/local_course.dart';
+import '../domain/models/ward.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
 import '../data/settings/key_value_settings.dart';
@@ -156,6 +157,10 @@ class AppServices {
   /// Courses taught on this phone and each learner's progress.
   Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
+
+  /// Hospital beds, stays and ambulance trips.
+  Future<WardBook> ward() async => WardBook.decode(await keyValues.read(WardBook.storageKey));
+  Future<void> saveWard(WardBook book) => keyValues.write(WardBook.storageKey, book.encode());
 
   /// The organization's own page, kept on the phone.
   late final OwnPageStore ownPage = OwnPageStore(read: keyValues.read, write: keyValues.write);

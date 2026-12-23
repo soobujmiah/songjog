@@ -67,6 +67,12 @@ enum WorkspaceModule {
 
   /// Events with registration and fees.
   events,
+
+  /// Hospital beds and cabins: bed map, admit and discharge with bed rent.
+  beds,
+
+  /// Ambulance trips with fees.
+  ambulance,
 }
 
 /// The kind of person an institution keeps records for.
@@ -154,6 +160,8 @@ class WorkspaceProfileRegistry {
       WorkspaceModule.appointments,
       WorkspaceModule.prescriptions,
       WorkspaceModule.medicineStore,
+      WorkspaceModule.beds,
+      WorkspaceModule.ambulance,
       WorkspaceModule.collections,
       WorkspaceModule.notices,
       WorkspaceModule.expenses,
@@ -253,6 +261,8 @@ class WorkspaceProfileRegistry {
     WorkspaceModule.certificates,
     WorkspaceModule.prescriptions,
     WorkspaceModule.medicineStore,
+    WorkspaceModule.beds,
+    WorkspaceModule.ambulance,
     WorkspaceModule.onlineCourses,
     WorkspaceModule.donations,
     WorkspaceModule.projects,

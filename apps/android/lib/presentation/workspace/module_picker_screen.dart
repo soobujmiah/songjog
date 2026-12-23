@@ -33,6 +33,8 @@ IconData moduleIcon(WorkspaceModule module) => switch (module) {
       WorkspaceModule.committee => Icons.how_to_reg_outlined,
       WorkspaceModule.elections => Icons.how_to_vote_outlined,
       WorkspaceModule.events => Icons.event_available_outlined,
+      WorkspaceModule.beds => Icons.bed_outlined,
+      WorkspaceModule.ambulance => Icons.airport_shuttle_outlined,
     };
 
 /// Lets an "other" organization build its own dashboard by switching

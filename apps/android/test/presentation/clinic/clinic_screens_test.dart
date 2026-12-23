@@ -16,6 +16,8 @@ import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
 import 'package:songjog/presentation/clinic/medicine_store_screen.dart';
 import 'package:songjog/presentation/clinic/prescription_screens.dart';
+import 'package:songjog/presentation/clinic/ward_screens.dart';
+import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
   @override
@@ -125,5 +127,64 @@ void main() {
     expect(ledger.charges.single.amountMinor, 1200);
     expect(ledger.charges.single.purpose, t('rx_bill_purpose'));
     expect(find.text(t('rx_dispensed')), findsOneWidget);
+  });
+
+  testWidgets('a bed is added, a patient admitted, and discharge charges the rent', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    var now = DateTime(2026, 12, 20, 10);
+    await tester.pumpWidget(MaterialApp(
+      home: BedBoardScreen(services: services, workspace: WorkspaceProfile.healthcare, locale: locale, clock: () => now),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(t('ward_empty')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ward_add_bed')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ward_bed_label')), 'শয্যা ১');
+    await tester.enterText(find.byKey(const Key('ward_bed_ward')), 'মহিলা ওয়ার্ড');
+    await tester.enterText(find.byKey(const Key('ward_bed_rent')), '৫০০');
+    await tester.tap(find.byKey(const Key('ward_bed_save')));
+    await tester.pumpAndSettle();
+    final bed = (await services.ward()).beds.single;
+    expect(bed.dailyMinor, 50000);
+
+    await tester.tap(find.byKey(Key('bed_${bed.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('patient_patient')));
+    await tester.pumpAndSettle();
+    expect((await services.ward()).occupied, 1);
+
+    now = DateTime(2026, 12, 22, 18);
+    await tester.tap(find.byKey(Key('bed_${bed.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ward_discharge')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ward_discharge_yes')));
+    await tester.pumpAndSettle();
+    expect((await services.ward()).occupied, 0);
+    final ledger = await institution.getLedger('patient');
+    expect(ledger.charges.single.amountMinor, 3 * 50000);
+  });
+
+  testWidgets('an ambulance trip adds its fee to the patient', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: AmbulanceScreen(services: services, workspace: WorkspaceProfile.healthcare, locale: locale)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ambulance_add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('patient_patient')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ambulance_from')), 'মিরপুর');
+    await tester.enterText(find.byKey(const Key('ambulance_to')), 'হাসপাতাল');
+    await tester.enterText(find.byKey(const Key('ambulance_fee')), '১২০০');
+    await tester.tap(find.byKey(const Key('ambulance_save')));
+    await tester.pumpAndSettle();
+    expect((await services.ward()).trips.single.feeMinor, 120000);
+    expect((await institution.getLedger('patient')).balanceMinor, 120000);
+    expect(find.text('মিরপুর → হাসপাতাল'), findsOneWidget);
   });
 }
