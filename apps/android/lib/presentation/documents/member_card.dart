@@ -16,7 +16,11 @@ class MemberCardPage extends StatelessWidget {
     this.title,
     this.numberLabel,
     this.extra = const [],
+    this.sinceLabel,
   });
+
+  /// What the join date is called, such as admitted on.
+  final String? sinceLabel;
 
   final DocumentContext doc;
   final Person person;
@@ -80,7 +84,7 @@ class MemberCardPage extends StatelessWidget {
                     if (person.identifier != null) _line(numberLabel ?? doc.t('member_card_number'), person.identifier!),
                     for (final (label, value) in extra) _line(label, value),
                     if (person.phone != null) _line(doc.t('donation_phone'), person.phone!),
-                    _line(doc.t('member_card_since'), formatDate(person.createdAt, doc.locale)),
+                    _line(sinceLabel ?? doc.t('member_card_since'), formatDate(person.createdAt, doc.locale)),
                     if (validUntil != null) _line(doc.t('member_card_valid'), formatDate(validUntil!, doc.locale)),
                   ]),
                 ),

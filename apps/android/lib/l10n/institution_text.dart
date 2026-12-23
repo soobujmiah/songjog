@@ -226,7 +226,7 @@ class InstitutionText {
     'attendance_late': 'দেরিতে',
     'attendance_leave': 'ছুটি',
     'appointments': 'অ্যাপয়েন্টমেন্ট',
-    'appointments_today': 'আজকের অ্যাপয়েন্টমেন্ট',
+    'appointments_today': 'আজকের সিরিয়াল',
     'appointments_pending_count': 'বাকি {count}টি',
     'new_appointment': 'নতুন অ্যাপয়েন্টমেন্ট',
     'no_appointments': 'এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই',
@@ -1416,6 +1416,11 @@ class InstitutionText {
     'promote_move': 'সরান',
     'promote_done': '{count} জনকে {to}-তে নেওয়া হয়েছে',
     'staff_owner_only': 'এটি শুধু মালিক করতে পারেন',
+    'result_failed_short': 'অনুত্তীর্ণ',
+    'ambulance_route': '{from} থেকে {to}',
+    'id_card_since_student': 'ভর্তি',
+    'id_card_since_patient': 'নিবন্ধন',
+    'id_card_since_member': 'সদস্য হয়েছেন',
   };
 
   static const Map<String, String> english = {
@@ -2830,5 +2835,10 @@ class InstitutionText {
     'promote_move': 'Move',
     'promote_done': '{count} moved to {to}',
     'staff_owner_only': 'Only the owner can do this',
+    'result_failed_short': 'Failed',
+    'ambulance_route': '{from} to {to}',
+    'id_card_since_student': 'Admitted',
+    'id_card_since_patient': 'Registered',
+    'id_card_since_member': 'Member since',
   };
 }

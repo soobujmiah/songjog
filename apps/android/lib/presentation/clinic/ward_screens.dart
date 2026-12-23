@@ -319,7 +319,7 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
                           final a = book.occupant(bed.id);
                           final taken = a != null;
                           return SizedBox(
-                            width: 104,
+                            width: 112,
                             height: 104,
                             child: Material(
                               color: taken ? colors.errorContainer : colors.primaryContainer.withValues(alpha: 0.5),
@@ -333,8 +333,8 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
                                   padding: const EdgeInsets.all(Space.sm),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Row(children: [
-                                      Icon(bed.kind == BedKind.icu ? Icons.monitor_heart_outlined : Icons.bed_outlined, size: 18),
-                                      const SizedBox(width: 4),
+                                      Icon(bed.kind == BedKind.icu ? Icons.monitor_heart_outlined : Icons.bed_outlined, size: 16),
+                                      const SizedBox(width: 3),
                                       Expanded(child: Text(bed.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall)),
                                     ]),
                                     const Spacer(),
@@ -568,7 +568,7 @@ class _AmbulanceScreenState extends State<AmbulanceScreen> {
                     Card(
                       child: ListTile(
                         leading: const CircleAvatar(child: Icon(Icons.airport_shuttle_outlined)),
-                        title: Text('${trip.from} → ${trip.to}'),
+                        title: Text(t('ambulance_route').replaceFirst('{from}', trip.from).replaceFirst('{to}', trip.to)),
                         subtitle: Text([
                           _names[trip.personId] ?? '',
                           '${formatDate(trip.at, widget.locale)} ${formatTime(trip.at, widget.locale)}',

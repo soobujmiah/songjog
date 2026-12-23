@@ -185,40 +185,49 @@ class _GroupSetupScreenState extends State<GroupSetupScreen> {
                   ),
                   if (_subjects.isEmpty) Text(t('subjects_hint'), style: text.bodySmall),
                   for (var i = 0; i < _subjects.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.sm),
-                      child: Row(children: [
-                        Expanded(
-                          flex: 3,
-                          child: TextField(
-                            key: Key('group_subject_$i'),
-                            controller: _subjects[i].name,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(labelText: t('routine_subject'), isDense: true),
+                    Card(
+                      margin: const EdgeInsets.only(bottom: Space.sm),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(Space.sm, Space.sm, 0, Space.sm),
+                        child: Column(children: [
+                          Row(children: [
+                            Expanded(
+                              child: TextField(
+                                key: Key('group_subject_$i'),
+                                controller: _subjects[i].name,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(labelText: t('routine_subject'), isDense: true),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: t('exam_remove_subject'),
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () => setState(() => _subjects.removeAt(i).dispose()),
+                            ),
+                          ]),
+                          const SizedBox(height: Space.xs),
+                          Padding(
+                            padding: const EdgeInsets.only(right: 48),
+                            child: Row(children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _subjects[i].full,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(labelText: t('exam_full_marks'), isDense: true),
+                                ),
+                              ),
+                              const SizedBox(width: Space.sm),
+                              Expanded(
+                                child: TextField(
+                                  controller: _subjects[i].pass,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(labelText: t('exam_pass_marks'), isDense: true),
+                                ),
+                              ),
+                            ]),
                           ),
-                        ),
-                        const SizedBox(width: Space.xs),
-                        Expanded(
-                          child: TextField(
-                            controller: _subjects[i].full,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(labelText: t('exam_full_marks'), isDense: true),
-                          ),
-                        ),
-                        const SizedBox(width: Space.xs),
-                        Expanded(
-                          child: TextField(
-                            controller: _subjects[i].pass,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(labelText: t('exam_pass_marks'), isDense: true),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: t('exam_remove_subject'),
-                          icon: const Icon(Icons.remove_circle_outline),
-                          onPressed: () => setState(() => _subjects.removeAt(i).dispose()),
-                        ),
-                      ]),
+                        ]),
+                      ),
                     ),
                   if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   const SizedBox(height: Space.lg),

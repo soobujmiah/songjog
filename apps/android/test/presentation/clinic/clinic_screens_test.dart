@@ -185,6 +185,6 @@ void main() {
     await tester.pumpAndSettle();
     expect((await services.ward()).trips.single.feeMinor, 120000);
     expect((await institution.getLedger('patient')).balanceMinor, 120000);
-    expect(find.text('মিরপুর → হাসপাতাল'), findsOneWidget);
+    expect(find.text('মিরপুর থেকে হাসপাতাল'), findsOneWidget);
   });
 }

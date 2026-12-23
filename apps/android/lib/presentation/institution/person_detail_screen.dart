@@ -219,6 +219,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           person: person,
           title: doc.t('id_card_$kind'),
           numberLabel: doc.t('identifier_$kind'),
+          sinceLabel: doc.t('id_card_since_$kind'),
           extra: [
             if (group != null) (doc.t('group_$kind'), group),
             if (person.guardianName != null && _kind != PersonKind.member) (doc.t('guardian_$kind'), person.guardianName!),

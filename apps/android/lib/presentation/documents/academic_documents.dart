@@ -218,7 +218,7 @@ class ResultSheetPage extends StatelessWidget {
               const SizedBox(height: 10),
               DocumentTable(
                 doc: doc,
-                scale: exam.subjects.length > 6 ? 0.78 : 0.88,
+                scale: exam.subjects.length > 6 ? 0.72 : 0.82,
                 headers: [
                   doc.t('result_roll'),
                   doc.t('result_name'),
@@ -228,7 +228,7 @@ class ResultSheetPage extends StatelessWidget {
                   doc.t('result_grade'),
                   doc.t('result_position'),
                 ],
-                flex: [2, 6, for (final _ in exam.subjects) 3, 3, 2, 2, 2],
+                flex: [2, 6, for (final _ in exam.subjects) 3, 3, 3, 2, 3],
                 numeric: {for (var i = 2; i < exam.subjects.length + 6; i++) i},
                 rows: [
                   for (final p in ordered)
@@ -240,7 +240,7 @@ class ResultSheetPage extends StatelessWidget {
                         formatMark(r.total, doc.locale),
                         formatGpa(r.gpa, doc.locale),
                         r.overallGrade.letter,
-                        r.position == null ? (r.passed ? '' : doc.t('result_fail')) : formatCount(r.position!, doc.locale),
+                        r.position == null ? (r.passed ? '' : doc.t('result_failed_short')) : formatCount(r.position!, doc.locale),
                       ],
                 ],
               ),
