@@ -412,7 +412,7 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
               decoration: InputDecoration(
                 labelText: t('seats_total'),
                 helperText: t('seats_hint'),
-                errorText: _seats.text.trim().isNotEmpty && _whole(_seats, max: 100000) == null ? t('number_invalid') : null,
+                errorText: _seats.text.trim().isNotEmpty && _whole(_seats, max: 100000) == null ? t('whole_number_invalid') : null,
                 border: const OutlineInputBorder(),
               ),
             ),

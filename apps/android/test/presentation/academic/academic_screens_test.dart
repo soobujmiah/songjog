@@ -21,6 +21,8 @@ import 'package:songjog/presentation/academic/certificate_screens.dart';
 import 'package:songjog/presentation/academic/exam_screens.dart';
 import 'package:songjog/presentation/academic/notice_board_screen.dart';
 import 'package:songjog/presentation/academic/routine_screen.dart';
+import 'package:songjog/presentation/institution/group_setup_screen.dart';
+import 'package:songjog/presentation/lms/local_courses_screen.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
   final saved = <ExportPayload>[];
@@ -220,5 +222,92 @@ void main() {
     expect(issued.text, contains(issued.serial));
     expect(issued.text, contains('আলোর পাঠশালা'));
     expect(find.byType(CertificateViewScreen), findsOneWidget);
+  });
+
+  testWidgets('a class keeps seats and subjects, and new exams start from them', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pump(tester, GroupSetupScreen(services: services, locale: locale, group: const PersonGroup(id: 'g6', name: 'ষষ্ঠ শ্রেণি')));
+    await tester.enterText(find.byKey(const Key('group_seats')), '২');
+    await tester.tap(find.byKey(const Key('group_add_subject')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('group_subject_0')), 'বিজ্ঞান');
+    await tester.tap(find.byKey(const Key('group_setup_save')));
+    await tester.pumpAndSettle();
+    final setup = (await services.classSetup()).group('g6');
+    expect(setup.seats, 2);
+    expect(setup.subjects.single.name, 'বিজ্ঞান');
+    expect(find.text(t('seats_full')), findsOneWidget);
+
+    await pump(tester, ExamFormScreen(services: services, locale: locale, groups: const [PersonGroup(id: 'g6', name: 'ষষ্ঠ শ্রেণি')]));
+    expect(find.widgetWithText(TextField, 'বিজ্ঞান'), findsOneWidget);
+  });
+
+  testWidgets('the whole class result sheet opens from the results', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final exam = Exam(
+      id: 'e9',
+      name: 'বার্ষিক',
+      heldOn: DateTime(2026, 11, 1),
+      groupId: 'g6',
+      subjects: const [ExamSubject(name: 'বাংলা', fullMarks: 100, passMarks: 33)],
+    );
+    await academic.saveExam(exam);
+    await academic.saveMarks('e9', 'rima', {'বাংলা': 85});
+    await academic.saveMarks('e9', 'sakib', {'বাংলা': 20});
+    await pump(tester, ExamResultScreen(services: services, locale: locale, exam: exam));
+    await tester.tap(find.byKey(const Key('exam_result_sheet')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultSheetPage), findsOneWidget);
+    expect(find.text('রিমা'), findsWidgets);
+    expect(find.text('সাকিব'), findsWidgets);
+  });
+
+  testWidgets('a course with a quiz is made, taken and finished on the phone', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pump(tester, LocalCoursesScreen(services: services, locale: locale));
+    expect(find.text(t('lms_empty')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lms_add_course')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lms_course_title')), 'গণিত ক্লাব');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lms_course_save')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LocalCourseScreen), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('lms_add_lesson')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('lms_kind_quiz')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lms_lesson_title')), 'যোগ');
+    await tester.tap(find.byKey(const Key('lms_add_question')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lms_question_0')), '২+২ = ?');
+    await tester.enterText(find.byKey(const Key('lms_option_0_0')), '৩');
+    await tester.enterText(find.byKey(const Key('lms_option_0_1')), '৪');
+    await tester.tap(find.byKey(const Key('lms_answer_0_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lms_lesson_save')));
+    await tester.pumpAndSettle();
+    final course = (await services.courses()).courses.single;
+    expect(course.lessons.single.questions.single.answer, 1);
+
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text(t('lms_tab_learners'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lms_learner_rima')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('lms_take_quiz_${course.lessons.single.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lms_q0_o1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lms_quiz_submit')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('lms_quiz_passed')), findsOneWidget);
+    expect((await services.courses()).of(course.id, 'rima').completed(course), isTrue);
   });
 }

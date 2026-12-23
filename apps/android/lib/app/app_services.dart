@@ -32,6 +32,7 @@ import '../data/organization/org_repository.dart';
 import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
 import '../domain/models/class_setup.dart';
+import '../domain/models/local_course.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
 import '../data/settings/key_value_settings.dart';
@@ -151,6 +152,10 @@ class AppServices {
 
   Future<ClassSetupBook> classSetup() async => ClassSetupBook.decode(await keyValues.read(ClassSetupBook.storageKey));
   Future<void> saveClassSetup(ClassSetupBook book) => keyValues.write(ClassSetupBook.storageKey, book.encode());
+
+  /// Courses taught on this phone and each learner's progress.
+  Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
+  Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
 
   /// The organization's own page, kept on the phone.
   late final OwnPageStore ownPage = OwnPageStore(read: keyValues.read, write: keyValues.write);

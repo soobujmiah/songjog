@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:songjog/domain/models/academic_records.dart';
 import 'package:songjog/domain/models/class_setup.dart';
 import 'package:songjog/domain/models/document_style.dart';
-import 'package:songjog/domain/workspace/business_type.dart';
+import 'package:songjog/domain/models/business_profile.dart';
 import 'package:songjog/application/onboarding/workspace_categories.dart';
 
 void main() {

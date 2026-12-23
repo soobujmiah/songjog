@@ -21,7 +21,7 @@ import '../common/ui_kit.dart';
 import '../staff/staff_access_screen.dart';
 import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
-import '../lms/teaching_screen.dart';
+import '../lms/local_courses_screen.dart';
 import '../pos/inventory_screen.dart';
 import '../pos/pos_screen.dart';
 import '../product/product_list_screen.dart';
@@ -446,8 +446,9 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
       if (w.has(WorkspaceModule.onlineCourses))
         ActionTile(
           icon: Icons.cast_for_education_outlined,
-          label: t('online_courses'),
-          onTap: () => _open(TeachingScreen(services: widget.services, locale: _locale)),
+          key: const Key('open_lms'),
+          label: t('lms_title'),
+          onTap: () => _open(LocalCoursesScreen(services: widget.services, locale: _locale)),
         ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),
