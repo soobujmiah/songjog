@@ -52,6 +52,13 @@ import 'package:songjog/presentation/pos/pos_screen.dart';
 import 'package:songjog/presentation/security/lock_screen.dart';
 import 'package:songjog/presentation/settings/document_style_screen.dart';
 import 'package:songjog/presentation/settings/settings_screen.dart';
+import 'package:songjog/domain/models/class_setup.dart';
+import 'package:songjog/domain/models/local_course.dart';
+import 'package:songjog/domain/models/ward.dart';
+import 'package:songjog/presentation/clinic/ward_screens.dart';
+import 'package:songjog/presentation/institution/group_setup_screen.dart';
+import 'package:songjog/presentation/lms/local_courses_screen.dart';
+import 'package:songjog/presentation/workspace/workspace_picker_screen.dart';
 
 class _Export implements ExportFileAdapter {
   @override
@@ -562,4 +569,114 @@ void main() {
       ),
     ));
   });
+
+  testWidgets('v1 school additions', skip: _skip, (tester) async {
+    await seedSchool();
+    await services.saveClassSetup(const ClassSetupBook().withGroup(
+      'g6',
+      const GroupSetup(seats: 40, teacher: 'ফারহানা ইয়াসমিন', room: '২০১', subjects: [
+        ExamSubject(name: 'বাংলা', fullMarks: 100, passMarks: 33),
+        ExamSubject(name: 'ইংরেজি', fullMarks: 100, passMarks: 33),
+        ExamSubject(name: 'গণিত', fullMarks: 100, passMarks: 33),
+      ]),
+    ));
+    await shot(tester, '30_group_setup', GroupSetupScreen(services: services, group: const PersonGroup(id: 'g6', name: 'ষষ্ঠ শ্রেণি')));
+    final exam = Exam(
+      id: 'e1',
+      name: 'বার্ষিক পরীক্ষা ২০২৬',
+      heldOn: DateTime(2026, 12, 1),
+      groupId: 'g6',
+      subjects: const [
+        ExamSubject(name: 'বাংলা', fullMarks: 100, passMarks: 33),
+        ExamSubject(name: 'ইংরেজি', fullMarks: 100, passMarks: 33),
+        ExamSubject(name: 'গণিত', fullMarks: 100, passMarks: 33),
+      ],
+    );
+    final students = await institution.getPeople(groupId: 'g6');
+    final results = computeResults(exam, students.map((p) => p.id), {
+      'rima': {'বাংলা': 85.0, 'ইংরেজি': 78.0, 'গণিত': 92.0},
+      'sakib': {'বাংলা': 64.0, 'ইংরেজি': 28.0, 'গণিত': 71.0},
+    });
+    final doc = DocumentContext(profile: await store.loadBusinessProfile(), style: const DocumentStyle(), locale: AppLocale.bangla);
+    await shot(tester, '31_result_sheet', DocumentPreviewScreen(
+      services: services,
+      title: 'ফলাফল তালিকা',
+      filename: 'rs',
+      pageSize: resultSheetSize,
+      page: ResultSheetPage(doc: doc, exam: exam, students: students, results: results, groupName: 'ষষ্ঠ শ্রেণি'),
+    ));
+    await shot(tester, '32_admit_cards', DocumentPreviewScreen(
+      services: services,
+      title: 'প্রবেশপত্র',
+      filename: 'ac',
+      pageSize: const Size(595, double.infinity),
+      page: AdmitCardsPage(doc: doc, exam: exam, students: students, groupName: 'ষষ্ঠ শ্রেণি'),
+    ));
+    final rima = students.firstWhere((p) => p.id == 'rima');
+    await shot(tester, '33_student_id_card', DocumentPreviewScreen(
+      services: services,
+      title: 'শিক্ষার্থী পরিচয়পত্র',
+      filename: 'id',
+      pageSize: memberCardSize,
+      page: MemberCardPage(
+        doc: doc,
+        person: rima,
+        title: 'শিক্ষার্থী পরিচয়পত্র',
+        numberLabel: 'রোল নম্বর',
+        extra: const [('শ্রেণি বা ব্যাচ', 'ষষ্ঠ শ্রেণি'), ('অভিভাবকের নাম', 'আব্দুল করিম')],
+      ),
+    ));
+    const quiz = CourseLesson(
+      id: 'l3',
+      title: 'ভগ্নাংশ যাচাই',
+      kind: LessonKind.quiz,
+      questions: [
+        QuizQuestion(question: '১/২ + ১/৪ = ?', options: ['৩/৪', '২/৬', '১/৮'], answer: 0),
+        QuizQuestion(question: '৩/৫-এর দ্বিগুণ কত?', options: ['৬/১০', '৬/৫', '৩/১০'], answer: 1),
+      ],
+    );
+    final course = LocalCourse(
+      id: 'c1',
+      title: 'ভগ্নাংশ সহজে শিখি',
+      createdAt: now,
+      summary: 'ষষ্ঠ শ্রেণির ভগ্নাংশ অধ্যায় ভিডিও, নোট ও কুইজে।',
+      teacher: 'ফারহানা ইয়াসমিন',
+      groupId: 'g6',
+      lessons: const [
+        CourseLesson(id: 'l1', title: 'ভগ্নাংশ কী', kind: LessonKind.video, url: 'https://youtu.be/abcdefghijk', minutes: 12),
+        CourseLesson(id: 'l2', title: 'যোগ ও বিয়োগ', kind: LessonKind.text, body: 'হর সমান করে লব যোগ করতে হয়।', minutes: 8),
+        quiz,
+      ],
+    );
+    await services.saveCourses(const CourseBook().withCourse(course).markDone('c1', 'rima', 'l1', true).markDone('c1', 'rima', 'l2', true));
+    await shot(tester, '34_lms_home', LocalCoursesScreen(services: services));
+    await shot(tester, '35_lms_course', LocalCourseScreen(services: services, courseId: 'c1'));
+    await shot(tester, '36_lms_quiz', QuizScreen(services: services, course: course, lesson: quiz, person: rima));
+  });
+
+  testWidgets('v1 hospital additions', skip: _skip, (tester) async {
+    await setup(BusinessType.healthcareInstitution, 'সেবা হাসপাতাল');
+    await institution.savePerson(Person(id: 'p1', name: 'জামাল উদ্দিন', createdAt: now));
+    await institution.savePerson(Person(id: 'p2', name: 'সালমা খাতুন', createdAt: now));
+    var ward = const WardBook();
+    for (final (id, label, wardName, rent, kind) in const [
+      ('b1', 'শয্যা ১', 'পুরুষ ওয়ার্ড', 50000, BedKind.general),
+      ('b2', 'শয্যা ২', 'পুরুষ ওয়ার্ড', 50000, BedKind.general),
+      ('b3', 'শয্যা ৩', 'পুরুষ ওয়ার্ড', 50000, BedKind.general),
+      ('c1', 'কেবিন ১', 'কেবিন', 250000, BedKind.cabin),
+      ('c2', 'কেবিন ২', 'কেবিন', 250000, BedKind.cabin),
+      ('i1', 'আইসিইউ ১', 'আইসিইউ', 1000000, BedKind.icu),
+    ]) {
+      ward = ward.withBed(Bed(id: id, label: label, ward: wardName, dailyMinor: rent, kind: kind));
+    }
+    ward = ward
+        .withAdmission(Admission(id: 'a1', bedId: 'b2', personId: 'p1', admittedAt: now.subtract(const Duration(days: 2)), dailyMinor: 50000))
+        .withAdmission(Admission(id: 'a2', bedId: 'c1', personId: 'p2', admittedAt: now.subtract(const Duration(hours: 5)), dailyMinor: 250000))
+        .withTrip(AmbulanceTrip(id: 't1', personId: 'p1', at: now.subtract(const Duration(days: 2)), from: 'মিরপুর ১২', to: 'সেবা হাসপাতাল', feeMinor: 120000, vehicle: 'ঢাকা মেট্রো ছ ১১-২২৩৩'));
+    await services.saveWard(ward);
+    await shot(tester, '37_bed_board', BedBoardScreen(services: services, workspace: WorkspaceProfileRegistry.healthcare, clock: () => now));
+    await shot(tester, '38_ambulance', AmbulanceScreen(services: services, workspace: WorkspaceProfileRegistry.healthcare));
+    await shot(tester, '39_workspace_picker', const WorkspacePickerScreen());
+  });
 }
+
