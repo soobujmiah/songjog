@@ -66,3 +66,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FlutterFragmentActivity for the app lock needs an AppCompat theme.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}

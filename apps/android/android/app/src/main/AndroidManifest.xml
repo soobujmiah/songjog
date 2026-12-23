@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Optional online account, LMS and marketplace features (HTTPS only). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- App lock uses the phone's own screen lock (fingerprint, face, PIN). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
         android:label="Songjog"
         android:name="${applicationName}"

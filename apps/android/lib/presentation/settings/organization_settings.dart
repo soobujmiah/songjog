@@ -1,0 +1,250 @@
+import 'package:flutter/material.dart';
+
+import '../../app/app_services.dart';
+import '../../domain/models/business_profile.dart';
+import '../../domain/workspace/workspace_profile.dart';
+import '../../l10n/app_text.dart';
+import '../../l10n/term_overrides.dart';
+import '../common/ui_kit.dart';
+
+/// The label key for a business type, such as business_type_general_shop.
+String businessTypeKey(BusinessType type) =>
+    'business_type_${type.name.replaceAllMapped(RegExp(r'[A-Z]'), (m) => '_${m.group(0)!.toLowerCase()}')}';
+
+/// Edit the organization's name, phone, address and kind detail. The type
+/// itself is fixed, because records and modules depend on it.
+class OrganizationInfoScreen extends StatefulWidget {
+  const OrganizationInfoScreen({super.key, required this.services, required this.profile, this.locale = AppLocale.bangla});
+
+  final AppServices services;
+  final BusinessProfile profile;
+  final AppLocale locale;
+
+  @override
+  State<OrganizationInfoScreen> createState() => _OrganizationInfoScreenState();
+}
+
+class _OrganizationInfoScreenState extends State<OrganizationInfoScreen> {
+  late final _name = TextEditingController(text: widget.profile.name);
+  late final _phone = TextEditingController(text: widget.profile.phone ?? '');
+  late final _address = TextEditingController(text: widget.profile.address ?? '');
+  late final _subtype = TextEditingController(text: widget.profile.subtype ?? '');
+  bool _saving = false;
+  String? _error;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _subtype.dispose();
+    super.dispose();
+  }
+
+  String? _clean(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = t('org_name_required'));
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final p = widget.profile;
+    try {
+      await widget.services.repository.saveProfile(BusinessProfile(
+        id: p.id,
+        name: _name.text.trim(),
+        workspaceKind: p.workspaceKind,
+        businessType: p.businessType,
+        subtype: _clean(_subtype),
+        phone: _clean(_phone),
+        address: _clean(_address),
+      ));
+      if (!mounted) return;
+      // Every screen shows the new name from here on.
+      widget.services.dataReloads.value++;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = t('save_failed');
+        });
+      }
+    }
+  }
+
+  Widget _field(TextEditingController c, String label, {Key? key, TextInputType? type}) => Padding(
+        padding: const EdgeInsets.only(bottom: Space.sm),
+        child: TextField(
+          key: key,
+          controller: c,
+          keyboardType: type,
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('org_info'))),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(Space.md),
+          children: [
+            _field(_name, t('workspace_name'), key: const Key('org_info_name')),
+            _field(_phone, t('phone'), key: const Key('org_info_phone'), type: TextInputType.phone),
+            _field(_address, t('address'), key: const Key('org_info_address')),
+            _field(_subtype, t('org_subtype'), key: const Key('org_info_subtype')),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.category_outlined),
+              title: Text(t('org_type')),
+              subtitle: Text('${t(businessTypeKey(widget.profile.businessType))} · ${t('org_type_fixed')}'),
+            ),
+            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            const SizedBox(height: Space.md),
+            FilledButton(
+              key: const Key('org_info_save'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
+              onPressed: _saving ? null : _save,
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rename the main labels in the owner's own words, for the current
+/// language only, keeping each language pure.
+class RenameTermsScreen extends StatefulWidget {
+  const RenameTermsScreen({super.key, required this.services, required this.workspace, this.locale = AppLocale.bangla});
+
+  final AppServices services;
+  final WorkspaceProfile workspace;
+  final AppLocale locale;
+
+  @override
+  State<RenameTermsScreen> createState() => _RenameTermsScreenState();
+}
+
+class _RenameTermsScreenState extends State<RenameTermsScreen> {
+  Map<AppLocale, Map<String, String>>? _names;
+  bool _changed = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    TermOverrides.read(widget.services.keyValues).then((names) {
+      if (mounted) setState(() => _names = names);
+    });
+  }
+
+  Future<void> _edit(String key) async {
+    final names = _names!;
+    final original = AppText.original(widget.locale, key);
+    final controller = TextEditingController(text: names[widget.locale]![key] ?? original);
+    String? problem;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: Text(t('rename_title')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${t('rename_original')}: $original', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Space.sm),
+              TextField(
+                key: const Key('rename_field'),
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(border: const OutlineInputBorder(), errorText: problem == null ? null : t(problem!)),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(t('rename_reset'))),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+            FilledButton(
+              key: const Key('rename_save'),
+              onPressed: () {
+                final issue = TermOverrides.purityProblem(widget.locale, controller.text);
+                if (issue != null) {
+                  setDialog(() => problem = issue);
+                  return;
+                }
+                Navigator.pop(context, controller.text.trim());
+              },
+              child: Text(t('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+    final updated = {for (final e in names.entries) e.key: Map<String, String>.of(e.value)};
+    if (result.isEmpty || result == original) {
+      updated[widget.locale]!.remove(key);
+    } else {
+      updated[widget.locale]![key] = result;
+    }
+    try {
+      await TermOverrides.save(widget.services.keyValues, updated);
+      if (mounted) {
+        setState(() {
+          _names = updated;
+          _changed = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('save_failed'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = _names;
+    final keys = TermOverrides.renamableKeys(widget.workspace);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        // Screens behind show the new names once the app redraws.
+        if (didPop && _changed) widget.services.dataReloads.value++;
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(t('rename_terms'))),
+        body: names == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(Space.md),
+                    child: Text(t('rename_terms_hint')),
+                  ),
+                  for (final key in keys)
+                    ListTile(
+                      key: Key('rename_$key'),
+                      title: Text(names[widget.locale]![key] ?? AppText.original(widget.locale, key)),
+                      subtitle: names[widget.locale]!.containsKey(key)
+                          ? Text('${t('rename_original')}: ${AppText.original(widget.locale, key)}')
+                          : null,
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: () => _edit(key),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}

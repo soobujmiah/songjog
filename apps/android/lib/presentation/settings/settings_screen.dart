@@ -7,6 +7,12 @@ import '../../data/local/sqlite_store.dart';
 import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
+import '../../application/auth/auth_service.dart';
+import '../../application/security/app_lock.dart';
+import '../../domain/models/business_profile.dart';
+import '../../domain/workspace/workspace_profile.dart';
+import '../auth/account_screen.dart';
+import 'organization_settings.dart';
 import 'backup_restore_flow.dart';
 import 'document_style_screen.dart';
 import 'support_report_page.dart';
@@ -33,6 +39,160 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   late AppLocale _locale = widget.locale;
+  BusinessProfile? _profile;
+  WorkspaceProfile? _workspace;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWorkspace();
+  }
+
+  Future<void> _loadWorkspace() async {
+    try {
+      final profile = await widget.services.repository.getProfile();
+      final modules = await widget.services.settings.customModules();
+      if (!mounted || profile == null) return;
+      setState(() {
+        _profile = profile;
+        _workspace = WorkspaceProfileRegistry.forProfile(profile, customModules: modules);
+      });
+    } catch (_) {
+      // Settings still work without the organization part.
+    }
+  }
+
+  Future<void> _toggleLock(bool on) async {
+    final lock = widget.services.appLock;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = on ? await lock.turnOn(t('app_lock_reason')) : await lock.turnOff(t('app_lock_reason'));
+    final message = switch (result) {
+      LockChange.done => t(on ? 'app_lock_on' : 'app_lock_off'),
+      LockChange.noScreenLock => t('app_lock_no_screen_lock'),
+      LockChange.notConfirmed => t('app_unlock_failed'),
+    };
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('sign_out_confirm_title')),
+        content: Text(t('sign_out_confirm_message')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('sign_out'))),
+        ],
+      ),
+    );
+    if (confirmed == true) await widget.services.auth.signOut();
+  }
+
+  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Widget _heading(String key) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Text(t(key), style: Theme.of(context).textTheme.titleSmall),
+      );
+
+  Widget _accountSection() {
+    final auth = widget.services.auth;
+    final lock = widget.services.appLock;
+    return Card(
+      child: Column(
+        children: [
+          ValueListenableBuilder<StoredSession?>(
+            valueListenable: auth.session,
+            builder: (context, session, _) => Column(
+              children: [
+                ListTile(
+                  key: const Key('settings_online_account'),
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: Text(t('online_account')),
+                  subtitle: Text(session == null ? t('online_account_offline') : '${t('signed_in_as')}: ${session.label}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _push(AccountScreen(services: widget.services, locale: _locale)),
+                ),
+                if (session != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('settings_sign_out'),
+                    leading: const Icon(Icons.logout),
+                    title: Text(t('sign_out')),
+                    onTap: _signOut,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          ValueListenableBuilder<bool>(
+            valueListenable: lock.enabled,
+            builder: (context, enabled, _) => Column(
+              children: [
+                SwitchListTile(
+                  key: const Key('app_lock_switch'),
+                  secondary: const Icon(Icons.fingerprint),
+                  title: Text(t('app_lock')),
+                  subtitle: Text(t('app_lock_hint')),
+                  value: enabled,
+                  onChanged: _toggleLock,
+                ),
+                if (enabled) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('app_lock_now'),
+                    leading: const Icon(Icons.lock_outline),
+                    title: Text(t('app_lock_now')),
+                    subtitle: Text(t('app_lock_now_hint')),
+                    onTap: lock.lockNow,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _organizationSection() {
+    final profile = _profile!;
+    final workspace = _workspace!;
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            key: const Key('open_org_info'),
+            leading: const Icon(Icons.apartment_outlined),
+            title: Text(t('org_info')),
+            subtitle: Text(profile.name),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(OrganizationInfoScreen(services: widget.services, profile: profile, locale: _locale)),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('open_rename_terms'),
+            leading: const Icon(Icons.drive_file_rename_outline),
+            title: Text(t('rename_terms')),
+            subtitle: Text(t('rename_terms_short')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(RenameTermsScreen(services: widget.services, workspace: workspace, locale: _locale)),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('open_document_style'),
+            leading: const Icon(Icons.design_services_outlined),
+            title: Text(t('document_style')),
+            subtitle: Text(t('document_style_short')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(DocumentStyleScreen(services: widget.services, locale: _locale)),
+          ),
+        ],
+      ),
+    );
+  }
 
   String t(String key) => AppText.get(_locale, key);
 
@@ -138,6 +298,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          _heading('settings_account'),
+          _accountSection(),
+          if (_profile != null && _workspace != null) ...[
+            _heading('settings_organization'),
+            _organizationSection(),
+          ],
+          _heading('settings_app'),
           Text(
             t('language'),
             style: Theme.of(context).textTheme.labelLarge,
@@ -164,21 +331,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: AppLocale.english,
                   ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(t('settings_documents'), style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              key: const Key('open_document_style'),
-              leading: const Icon(Icons.design_services_outlined),
-              title: Text(t('document_style')),
-              subtitle: Text(t('document_style_short')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => DocumentStyleScreen(services: widget.services, locale: _locale)),
               ),
             ),
           ),

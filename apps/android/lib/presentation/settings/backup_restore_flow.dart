@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../data/local/backup_restore.dart';
 import '../../data/local/sqlite_store.dart';
 import '../../l10n/app_text.dart';
+import '../../l10n/term_overrides.dart';
 import '../common/ui_kit.dart';
 
 /// Returns the chosen backup file's text, or null when the person cancels.
@@ -108,5 +109,7 @@ Future<void> runBackupRestore(BuildContext context, AppServices services, AppLoc
   }
   services.diagnostics.record(level: 'info', category: 'backup', operation: 'restore', message: 'Backup restored');
   messenger.showSnackBar(SnackBar(content: Text(t('restore_done'))));
+  // Restored names for labels take effect along with the restored records.
+  await TermOverrides.apply(services.keyValues);
   services.dataReloads.value++;
 }

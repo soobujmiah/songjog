@@ -1,6 +1,6 @@
 package com.songjog.songjog
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
 // Production entry point. Test controls live exclusively in the debug source set.
-open class MainActivity : FlutterActivity()
+open class MainActivity : FlutterFragmentActivity()

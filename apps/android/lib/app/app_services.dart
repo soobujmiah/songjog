@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../application/accounts/accounts_service.dart';
+import '../application/security/app_lock.dart';
 import '../application/auth/auth_service.dart';
 import '../application/cash/cash_close_service.dart';
 import '../application/staff/staff_service.dart';
@@ -66,6 +67,7 @@ class AppServices {
     StaffRepository? staff,
     CashCloseRepository? cashCloses,
     KeyValueSettings? keyValues,
+    AppLock? appLock,
     WorkspaceSettings? settings,
     ApiClient? api,
     AuthService? auth,
@@ -76,6 +78,7 @@ class AppServices {
         staff = staff ?? InMemoryStaffRepository(),
         cashCloses = cashCloses ?? InMemoryCashCloseRepository(),
         keyValues = keyValues ?? InMemoryKeyValueSettings(),
+        appLock = appLock ?? AppLock(auth: _NoDeviceAuth(), storage: MemoryLockFlagStorage()),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
@@ -104,6 +107,9 @@ class AppServices {
 
   /// Named settings kept with the business data (and in its backup).
   final KeyValueSettings keyValues;
+
+  /// Locks the app behind the phone's own screen lock.
+  final AppLock appLock;
 
   /// The institution's own look for printed pages.
   late final DocumentStyleStore documentStyles = DocumentStyleStore(keyValues.read, keyValues.write);
@@ -323,6 +329,7 @@ class AppServices {
       staff: dataStore is SqliteStore ? SqliteStaffRepository(dataStore.database) : null,
       cashCloses: dataStore is SqliteStore ? SqliteCashCloseRepository(dataStore.database) : null,
       keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
+      appLock: AppLock(auth: LocalDeviceAuth(), storage: PreferencesLockFlagStorage()),
       settings: PreferencesWorkspaceSettings(),
       api: api,
       auth: auth,
@@ -361,4 +368,14 @@ class AppServices {
     if (kProfileMode) return 'profile';
     return 'release';
   }
+}
+
+/// Used when no phone lock is wired in (tests and the default): never
+/// available, so the lock can't be turned on.
+class _NoDeviceAuth implements DeviceAuth {
+  @override
+  Future<bool> available() async => false;
+
+  @override
+  Future<bool> confirm(String reason) async => false;
 }

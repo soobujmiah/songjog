@@ -341,5 +341,21 @@ class AppText {
     },
   };
 
-  static String get(AppLocale locale, String key) => values[locale]![key]!;
+  static final Map<AppLocale, Map<String, String>> _overrides = {
+    AppLocale.bangla: {},
+    AppLocale.english: {},
+  };
+
+  /// The owner's own names for some labels, per language. Replaces all
+  /// earlier overrides.
+  static void setOverrides(Map<AppLocale, Map<String, String>> overrides) {
+    for (final locale in AppLocale.values) {
+      _overrides[locale] = Map.unmodifiable(overrides[locale] ?? const {});
+    }
+  }
+
+  /// The label as the app ships it, ignoring the owner's own names.
+  static String original(AppLocale locale, String key) => values[locale]![key]!;
+
+  static String get(AppLocale locale, String key) => _overrides[locale]![key] ?? values[locale]![key]!;
 }

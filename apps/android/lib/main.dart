@@ -6,6 +6,8 @@ import 'app/app_services.dart';
 import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
+import 'l10n/term_overrides.dart';
+import 'presentation/security/lock_screen.dart';
 import 'presentation/welcome/welcome_page.dart';
 import 'presentation/workspace/workspace_shell.dart';
 
@@ -40,6 +42,8 @@ Future<void> main() async {
       createServices: () async {
         final services = await AppServices.create(locale: initialLocale);
         services.setThemeMode(initialTheme);
+        await TermOverrides.apply(services.keyValues);
+        await services.appLock.load();
         _installGlobalErrorHandlers(services);
         return services;
       },
@@ -187,7 +191,7 @@ class SongjogApp extends StatefulWidget {
   State<SongjogApp> createState() => _SongjogAppState();
 }
 
-class _SongjogAppState extends State<SongjogApp> {
+class _SongjogAppState extends State<SongjogApp> with WidgetsBindingObserver {
   late Future<BusinessProfile?> _profile =
       widget.services.repository.getProfile();
   late AppLocale _locale = widget.locale;
@@ -198,12 +202,21 @@ class _SongjogAppState extends State<SongjogApp> {
     super.initState();
     widget.services.setLocale(_locale);
     widget.services.dataReloads.addListener(_reload);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.services.dataReloads.removeListener(_reload);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final lock = widget.services.appLock;
+    if (state == AppLifecycleState.paused) lock.wentToBackground();
+    if (state == AppLifecycleState.resumed) lock.cameBack();
   }
 
   /// After a restore every screen starts again from the restored records.
@@ -241,6 +254,27 @@ class _SongjogAppState extends State<SongjogApp> {
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
       themeMode: mode,
+      // While locked, the phone's screen lock stands in front of every screen.
+      builder: (context, child) => ValueListenableBuilder<bool>(
+        valueListenable: widget.services.appLock.locked,
+        // The screens stay underneath, so unlocking returns to the same place.
+        builder: (context, locked, _) => Stack(
+          children: [
+            ExcludeSemantics(excluding: locked, child: child ?? const SizedBox.shrink()),
+            if (locked)
+              Positioned.fill(
+                child: FutureBuilder<BusinessProfile?>(
+                  future: _profile,
+                  builder: (context, snapshot) => LockScreen(
+                    lock: widget.services.appLock,
+                    locale: _locale,
+                    title: snapshot.data?.name,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
       home: FutureBuilder<BusinessProfile?>(
         future: _profile,
         builder: (context, snapshot) {
