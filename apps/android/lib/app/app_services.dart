@@ -35,6 +35,8 @@ import '../domain/models/loyalty.dart';
 import '../domain/models/class_setup.dart';
 import '../domain/models/local_course.dart';
 import '../domain/models/ward.dart';
+import '../domain/models/fee_heads.dart';
+import '../domain/workspace/workspace_profile.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
 import '../data/settings/key_value_settings.dart';
@@ -158,6 +160,15 @@ class AppServices {
   /// Courses taught on this phone and each learner's progress.
   Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
+
+  /// Heads money is taken or charged under, in the organization's words.
+  Future<List<String>> feeHeads(PersonKind kind, AppLocale locale) async =>
+      FeeHeads.decode(await keyValues.read(FeeHeads.storageKey)) ??
+      [for (final k in defaultFeeHeadKeys[kind]!) AppText.get(locale, k)];
+
+  /// Saves the organization's heads; null goes back to the standard list.
+  Future<void> saveFeeHeads(List<String>? heads) =>
+      keyValues.write(FeeHeads.storageKey, heads == null ? '' : FeeHeads.encode(heads));
 
   /// A person's photo for ID cards, kept small on the phone.
   Future<Uint8List?> personPhoto(String personId) async {

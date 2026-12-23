@@ -19,6 +19,7 @@ import '../staff/staff_access_screen.dart';
 import 'organization_settings.dart';
 import 'backup_restore_flow.dart';
 import 'document_style_screen.dart';
+import 'fee_heads_screen.dart';
 import 'support_report_page.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
@@ -238,6 +239,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _push(OwnPageScreen(services: widget.services, locale: _locale)),
           ),
+          if (workspace.isInstitution) ...[
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('open_fee_heads'),
+              leading: const Icon(Icons.category_outlined),
+              title: Text(t('fee_heads_title')),
+              subtitle: Text(t('fee_heads_short')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(FeeHeadsScreen(services: widget.services, kind: workspace.personKind!, locale: _locale)),
+            ),
+          ],
           if (!workspace.isInstitution) ...[
             const Divider(height: 1),
             ListTile(

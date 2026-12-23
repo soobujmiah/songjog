@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/class_setup.dart';
+import '../../domain/models/fee_heads.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -127,11 +128,27 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
   }
 
   Future<void> _entry({required bool collection}) async {
+    final heads = await widget.services.feeHeads(_kind, widget.locale);
+    final ledger = _ledger;
+    final now = DateTime.now();
+    final dues = ledger == null
+        ? const <String, int>{}
+        : duesByHead(
+            [for (final c in ledger.charges) if (c.dueAt == null || !c.dueAt!.isAfter(now)) (c.purpose, c.amountMinor)],
+            [for (final c in ledger.collections) (c.purpose, c.amountMinor)],
+          );
+    if (!mounted) return;
     final result = await showModalBottomSheet<_EntryResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _EntrySheet(locale: widget.locale, kind: _kind, collection: collection),
+      builder: (_) => _EntrySheet(
+        locale: widget.locale,
+        kind: _kind,
+        collection: collection,
+        heads: heads,
+        dues: collection ? dues : const {},
+      ),
     );
     if (result == null || !mounted) return;
     final repo = widget.services.institution;
@@ -638,11 +655,23 @@ class _EntryResult {
 }
 
 class _EntrySheet extends StatefulWidget {
-  const _EntrySheet({required this.locale, required this.kind, required this.collection});
+  const _EntrySheet({
+    required this.locale,
+    required this.kind,
+    required this.collection,
+    this.heads = const [],
+    this.dues = const {},
+  });
 
   final AppLocale locale;
   final PersonKind kind;
   final bool collection;
+
+  /// The organization's heads, such as admission or exam fee.
+  final List<String> heads;
+
+  /// What is still owed under each head, offered first when taking money.
+  final Map<String, int> dues;
 
   @override
   State<_EntrySheet> createState() => _EntrySheetState();
@@ -659,7 +688,12 @@ class _EntrySheetState extends State<_EntrySheet> {
   @override
   void initState() {
     super.initState();
-    _purpose = TextEditingController(text: t('default_purpose_${widget.kind.name}'));
+    _purpose = TextEditingController(
+      text: widget.dues.isNotEmpty
+          ? widget.dues.keys.first
+          : (widget.heads.isNotEmpty ? widget.heads.first : t('default_purpose_${widget.kind.name}')),
+    );
+    if (widget.dues.isNotEmpty) _amount.text = minorToTaka(widget.dues.values.first);
     _amount.addListener(() => setState(() {}));
     _purpose.addListener(() => setState(() {}));
   }
@@ -709,10 +743,40 @@ class _EntrySheetState extends State<_EntrySheet> {
                 border: const OutlineInputBorder(),
               ),
             ),
+            if (widget.dues.isNotEmpty) ...[
+              const SizedBox(height: Space.md),
+              Text(t('entry_from_dues'), style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: Space.xs),
+              Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
+                for (final e in widget.dues.entries.take(6))
+                  ActionChip(
+                    key: Key('entry_due_${e.key}'),
+                    avatar: const Icon(Icons.pending_actions_outlined, size: 18),
+                    label: Text('${e.key} · ${formatMoney(e.value, widget.locale)}'),
+                    onPressed: () => setState(() {
+                      _purpose.text = e.key;
+                      _amount.text = minorToTaka(e.value);
+                    }),
+                  ),
+              ]),
+            ],
+            const SizedBox(height: Space.md),
+            Text(t('entry_head'), style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: Space.xs),
+            Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
+              for (final h in widget.heads)
+                ChoiceChip(
+                  key: Key('entry_head_$h'),
+                  label: Text(h),
+                  selected: _purpose.text.trim() == h,
+                  onSelected: (_) => setState(() => _purpose.text = h),
+                ),
+            ]),
             const SizedBox(height: Space.md),
             TextField(
+              key: const Key('entry_purpose'),
               controller: _purpose,
-              decoration: InputDecoration(labelText: t('purpose'), border: const OutlineInputBorder()),
+              decoration: InputDecoration(labelText: t('purpose'), helperText: t('entry_purpose_hint'), border: const OutlineInputBorder()),
             ),
             if (widget.collection) ...[
               const SizedBox(height: Space.md),

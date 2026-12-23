@@ -171,6 +171,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '500');
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilledButton, t('save')));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, t('save')));
     await tester.pumpAndSettle();
 
