@@ -1,3 +1,4 @@
+import '../models/org_records.dart';
 import '../models/institution_records.dart';
 import '../models/transaction.dart';
 
@@ -17,6 +18,10 @@ class ExpenseHeads {
   static const feesTax = 'fees_tax';
   static const daily = 'daily';
   static const other = 'other';
+
+  /// Organization heads, recorded from projects and beneficiary help.
+  static const projectSpending = 'project_spending';
+  static const beneficiaryHelp = 'beneficiary_help';
 
   static const all = [
     rent,
@@ -50,7 +55,7 @@ class ExpenseHeads {
 }
 
 /// Where money came in from, for the income breakdown.
-enum IncomeSource { sales, serviceSales, collections }
+enum IncomeSource { sales, serviceSales, collections, donations, eventFees }
 
 /// How long a report covers. Half years run January to June and July to
 /// December; the fiscal year is Bangladesh's, July to June.
@@ -160,6 +165,25 @@ Iterable<LedgerEntry> entriesFromTransactions(Iterable<TransactionRecord> record
 Iterable<LedgerEntry> entriesFromCollections(Iterable<Collection> collections) sync* {
   for (final collection in collections) {
     yield LedgerEntry.income(collection.createdAt, collection.amountMinor, IncomeSource.collections);
+  }
+}
+
+/// Donations and event fees in; project spending and cash help out, under
+/// their own heads.
+Iterable<LedgerEntry> entriesFromOrgRecords(Iterable<OrgRecord> records) sync* {
+  for (final r in records) {
+    switch (r.kind) {
+      case OrgKind.donation:
+        yield LedgerEntry.income(r.at, r.incomeMinor, IncomeSource.donations);
+      case OrgKind.registration:
+        yield LedgerEntry.income(r.at, r.incomeMinor, IncomeSource.eventFees);
+      case OrgKind.projectSpend:
+        yield LedgerEntry.expense(r.at, r.spendingMinor, ExpenseHeads.projectSpending);
+      case OrgKind.help:
+        if (r.spendingMinor > 0) yield LedgerEntry.expense(r.at, r.spendingMinor, ExpenseHeads.beneficiaryHelp);
+      default:
+        break;
+    }
   }
 }
 

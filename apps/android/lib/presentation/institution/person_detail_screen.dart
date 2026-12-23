@@ -7,7 +7,10 @@ import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../../domain/models/change_entry.dart';
 import '../common/change_history_screen.dart';
+import '../common/document_kit.dart';
+import '../documents/member_card.dart';
 import '../documents/receipt_documents.dart';
+import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 import '../common/ui_kit.dart';
 import 'appointment_list_screen.dart';
@@ -293,6 +296,19 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     await _load();
   }
 
+  /// Opens the phone's messages app with a polite reminder; the owner sends it.
+  Future<void> _remind(Person person, int balance) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final org = (await widget.services.repository.getProfile())?.name ?? '';
+    final body = t('dues_remind_text')
+        .replaceFirst('{org}', org)
+        .replaceFirst('{name}', person.name)
+        .replaceFirst('{amount}', formatMoney(balance, widget.locale));
+    final phone = toLatinDigits(person.phone!).replaceAll(RegExp(r'[^0-9+]'), '');
+    final opened = await LessonMedia.openLink(Uri.parse('sms:$phone?body=${Uri.encodeComponent(body)}'));
+    if (!opened) messenger.showSnackBar(SnackBar(content: Text(t('page_link_failed'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -306,6 +322,22 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: _edit,
             ),
+            if (_kind == PersonKind.member)
+              IconButton(
+                key: const Key('person_card'),
+                tooltip: t('member_card'),
+                icon: const Icon(Icons.badge_outlined),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => PrintableScreen(
+                    services: widget.services,
+                    locale: widget.locale,
+                    title: t('member_card'),
+                    filename: 'member_card',
+                    pageSize: (_) => memberCardSize,
+                    build: (doc) => MemberCardPage(doc: doc, person: _person!),
+                  ),
+                )),
+              ),
             IconButton(
               key: const Key('person_history'),
               tooltip: t('change_history'),
@@ -415,6 +447,15 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                 value: formatMoney(upcoming, widget.locale),
               ),
           ]),
+          if (person.active && balance > 0 && (person.phone ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: Space.sm),
+            OutlinedButton.icon(
+              key: const Key('person_remind'),
+              onPressed: () => _remind(person, balance),
+              icon: const Icon(Icons.sms_outlined),
+              label: Text(t('dues_remind')),
+            ),
+          ],
           if (person.active) ...[
             const SizedBox(height: Space.md),
             Row(

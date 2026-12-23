@@ -26,6 +26,13 @@ IconData moduleIcon(WorkspaceModule module) => switch (module) {
       WorkspaceModule.medicineStore => Icons.medication_outlined,
       WorkspaceModule.onlineCourses => Icons.cast_for_education_outlined,
       WorkspaceModule.staff => Icons.engineering_outlined,
+      WorkspaceModule.donations => Icons.volunteer_activism_outlined,
+      WorkspaceModule.projects => Icons.account_tree_outlined,
+      WorkspaceModule.beneficiaries => Icons.diversity_1_outlined,
+      WorkspaceModule.meetings => Icons.groups_2_outlined,
+      WorkspaceModule.committee => Icons.how_to_reg_outlined,
+      WorkspaceModule.elections => Icons.how_to_vote_outlined,
+      WorkspaceModule.events => Icons.event_available_outlined,
     };
 
 /// Lets an "other" organization build its own dashboard by switching

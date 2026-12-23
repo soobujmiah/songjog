@@ -26,6 +26,9 @@ import '../product/product_list_screen.dart';
 import '../workspace/module_picker_screen.dart';
 import '../settings/settings_screen.dart';
 import 'appointment_list_screen.dart';
+import '../org/org_governance_screens.dart';
+import '../org/org_money_screens.dart';
+import '../org/org_project_screens.dart';
 import 'attendance_screen.dart';
 import 'group_list_screen.dart';
 import 'people_list_screen.dart';
@@ -400,6 +403,22 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           label: t('certificates'),
           onTap: () => _open(CertificateListScreen(services: widget.services, locale: _locale)),
         ),
+      for (final (module, screen) in <(WorkspaceModule, Widget Function())>[
+        (WorkspaceModule.donations, () => DonationsScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.projects, () => ProjectsScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.beneficiaries, () => BeneficiariesScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.committee, () => CommitteeScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.meetings, () => MeetingsScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.elections, () => ElectionsScreen(services: widget.services, locale: _locale)),
+        (WorkspaceModule.events, () => EventsScreen(services: widget.services, locale: _locale)),
+      ])
+        if (w.has(module))
+          ActionTile(
+            key: Key('open_module_${module.name}'),
+            icon: moduleIcon(module),
+            label: t('module_${module.name}'),
+            onTap: () => _open(screen()),
+          ),
       if (w.has(WorkspaceModule.onlineCourses))
         ActionTile(
           icon: Icons.cast_for_education_outlined,

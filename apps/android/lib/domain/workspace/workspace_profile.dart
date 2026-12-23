@@ -46,6 +46,27 @@ enum WorkspaceModule {
 
   /// Staff, their attendance and pay. Every kind of workspace has staff.
   staff,
+
+  /// Donations with donor receipts (nonprofits).
+  donations,
+
+  /// Projects with what each raised and spent (nonprofits).
+  projects,
+
+  /// People helped and what each got (nonprofits).
+  beneficiaries,
+
+  /// Meetings with notice, attendance and minutes.
+  meetings,
+
+  /// Committee posts and their terms (associations).
+  committee,
+
+  /// Elections with candidates and results (associations).
+  elections,
+
+  /// Events with registration and fees.
+  events,
 }
 
 /// The kind of person an institution keeps records for.
@@ -140,14 +161,40 @@ class WorkspaceProfileRegistry {
     ],
   );
 
-  static const organization = WorkspaceProfile(
+  static const organization = nonprofit;
+
+  static const nonprofit = WorkspaceProfile(
     family: DashboardFamily.organization,
     personKind: PersonKind.member,
     modules: [
       WorkspaceModule.people,
+      WorkspaceModule.donations,
+      WorkspaceModule.projects,
+      WorkspaceModule.beneficiaries,
+      WorkspaceModule.meetings,
+      WorkspaceModule.events,
       WorkspaceModule.groups,
       WorkspaceModule.attendance,
       WorkspaceModule.collections,
+      WorkspaceModule.notices,
+      WorkspaceModule.certificates,
+      WorkspaceModule.expenses,
+      WorkspaceModule.staff,
+    ],
+  );
+
+  static const association = WorkspaceProfile(
+    family: DashboardFamily.organization,
+    personKind: PersonKind.member,
+    modules: [
+      WorkspaceModule.people,
+      WorkspaceModule.collections,
+      WorkspaceModule.committee,
+      WorkspaceModule.meetings,
+      WorkspaceModule.elections,
+      WorkspaceModule.events,
+      WorkspaceModule.groups,
+      WorkspaceModule.attendance,
       WorkspaceModule.notices,
       WorkspaceModule.certificates,
       WorkspaceModule.expenses,
@@ -182,8 +229,9 @@ class WorkspaceProfileRegistry {
       case BusinessType.healthcareInstitution:
         return healthcare;
       case BusinessType.nonprofit:
+        return nonprofit;
       case BusinessType.association:
-        return organization;
+        return association;
     }
   }
 
@@ -205,6 +253,13 @@ class WorkspaceProfileRegistry {
     WorkspaceModule.prescriptions,
     WorkspaceModule.medicineStore,
     WorkspaceModule.onlineCourses,
+    WorkspaceModule.donations,
+    WorkspaceModule.projects,
+    WorkspaceModule.beneficiaries,
+    WorkspaceModule.meetings,
+    WorkspaceModule.committee,
+    WorkspaceModule.elections,
+    WorkspaceModule.events,
     WorkspaceModule.staff,
   ];
 

@@ -330,3 +330,77 @@ Future<void> openSaleReceipt(
     ),
   ));
 }
+
+/// A money receipt for money that is not a person's fee: a donation, an
+/// event fee and the like.
+class GeneralReceiptPage extends StatelessWidget {
+  const GeneralReceiptPage({
+    super.key,
+    required this.doc,
+    required this.id,
+    required this.at,
+    required this.title,
+    required this.receivedFrom,
+    required this.purpose,
+    required this.method,
+    required this.amountMinor,
+    this.details = const [],
+  });
+
+  final DocumentContext doc;
+  final String id;
+  final DateTime at;
+  final String title;
+  final String receivedFrom;
+  final String purpose;
+  final String method;
+  final int amountMinor;
+  final List<(String, String)> details;
+
+  @override
+  Widget build(BuildContext context) {
+    final modern = doc.style.template == DocumentTemplate.modern;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(36, 28, 36, 0),
+          child: DocumentLetterhead(doc),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(36, 14, 36, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DocumentTitle(doc, title),
+                const SizedBox(height: 14),
+                DocumentFacts([
+                  (doc.t('receipt_no'), receiptNumberText(id, doc.locale)),
+                  (doc.t('date'), '${formatDate(at, doc.locale)} ${formatTime(at, doc.locale)}'),
+                  (doc.t('receipt_received_from'), receivedFrom),
+                  ...details,
+                ]),
+                const SizedBox(height: 12),
+                DocumentTable(
+                  doc: doc,
+                  headers: [doc.t('receipt_purpose'), doc.t('receipt_method'), doc.t('receipt_amount')],
+                  flex: const [6, 3, 3],
+                  numeric: const {2},
+                  rows: [
+                    [purpose, method, formatMoney(amountMinor, doc.locale)],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('${doc.t('receipt_in_words')}: ${_inWords(doc, amountMinor)}', style: paperText(11, weight: FontWeight.w600)),
+                const Spacer(),
+                DocumentSignatures(doc, [doc.t('receipt_payer_signature'), doc.t('receipt_received_by')]),
+                DocumentFooter(doc),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

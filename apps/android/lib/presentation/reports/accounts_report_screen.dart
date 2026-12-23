@@ -201,6 +201,8 @@ class _AccountsReportScreenState extends State<AccountsReportScreen> {
         IncomeSource.sales => 'sales',
         IncomeSource.serviceSales => 'service_sales',
         IncomeSource.collections => 'collections',
+        IncomeSource.donations => 'donations',
+        IncomeSource.eventFees => 'event_fees',
       };
 }
 

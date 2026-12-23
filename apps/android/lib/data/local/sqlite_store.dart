@@ -1,3 +1,4 @@
+import '../organization/org_repository.dart';
 import '../loyalty/loyalty_repository.dart';
 import '../settings/key_value_settings.dart';
 
@@ -18,7 +19,7 @@ class SqliteStore implements LocalStore, TableDumpSource {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 13;
+  static const databaseVersion = 14;
 
   @override
   int get schemaVersion => databaseVersion;
@@ -143,6 +144,7 @@ class SqliteStore implements LocalStore, TableDumpSource {
     await SqliteCashCloseRepository.createSchema(db);
     await SqliteKeyValueSettings.createSchema(db);
     await SqliteLoyaltyRepository.createSchema(db);
+    await SqliteOrgRepository.createSchema(db);
   }
 
   /// Shop stock (schema v7): append-only product stock movements.
@@ -408,6 +410,9 @@ class SqliteStore implements LocalStore, TableDumpSource {
     }
     if (oldVersion < 13) {
       await SqliteLoyaltyRepository.createSchema(db);
+    }
+    if (oldVersion < 14) {
+      await SqliteOrgRepository.createSchema(db);
     }
   }
 

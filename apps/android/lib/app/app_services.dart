@@ -28,6 +28,7 @@ import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
 import '../data/loyalty/loyalty_repository.dart';
+import '../data/organization/org_repository.dart';
 import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
 import '../domain/models/own_page.dart';
@@ -74,6 +75,7 @@ class AppServices {
     KeyValueSettings? keyValues,
     ChangeLog? changeLog,
     LoyaltyRepository? loyalty,
+    OrgRepository? org,
     AppLock? appLock,
     WorkspaceSettings? settings,
     ApiClient? api,
@@ -87,6 +89,7 @@ class AppServices {
         keyValues = keyValues ?? InMemoryKeyValueSettings(),
         changeLog = changeLog ?? InMemoryChangeLog(),
         loyalty = loyalty ?? InMemoryLoyaltyRepository(),
+        org = org ?? InMemoryOrgRepository(),
         appLock = appLock ?? AppLock(auth: _NoDeviceAuth(), storage: MemoryLockFlagStorage()),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
@@ -119,6 +122,9 @@ class AppServices {
 
   /// Customer points.
   final LoyaltyRepository loyalty;
+
+  /// Nonprofit and association records.
+  final OrgRepository org;
 
   Future<LoyaltyRule> loyaltyRule() async => LoyaltyRule.decode(await keyValues.read(LoyaltyRule.storageKey));
   Future<void> saveLoyaltyRule(LoyaltyRule rule) => keyValues.write(LoyaltyRule.storageKey, rule.encode());
@@ -153,7 +159,7 @@ class AppServices {
   late final ClinicalRepository clinical = _clinical ?? InMemoryClinicalRepository(institution: institution);
 
   /// Shared income, expense and profit reports for every kind of workspace.
-  late final AccountsService accounts = AccountsService(business: repository, institution: institution);
+  late final AccountsService accounts = AccountsService(business: repository, institution: institution, org: org);
 
   /// Platform backend client. Unconfigured builds report that online
   /// features are unavailable instead of failing silently.
@@ -356,6 +362,7 @@ class AppServices {
       keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
       changeLog: dataStore is SqliteStore ? SqliteChangeLog(dataStore.database) : null,
       loyalty: dataStore is SqliteStore ? SqliteLoyaltyRepository(dataStore.database) : null,
+      org: dataStore is SqliteStore ? SqliteOrgRepository(dataStore.database) : null,
       appLock: AppLock(auth: LocalDeviceAuth(), storage: PreferencesLockFlagStorage()),
       settings: PreferencesWorkspaceSettings(),
       api: api,
