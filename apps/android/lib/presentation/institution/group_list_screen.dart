@@ -8,6 +8,7 @@ import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import '../../domain/models/class_setup.dart';
+import 'bulk_charge_screen.dart';
 import 'group_setup_screen.dart';
 import 'people_list_screen.dart';
 
@@ -216,6 +217,10 @@ class _GroupListScreenState extends State<GroupListScreen> {
                                     await _rename(g);
                                   case 'promote':
                                     await _promote(g);
+                                  case 'charge':
+                                    await Navigator.of(context).push(MaterialPageRoute<void>(
+                                      builder: (_) => BulkChargeScreen(services: widget.services, workspace: widget.workspace, locale: widget.locale, groupId: g.id),
+                                    ));
                                   case 'setup':
                                     await Navigator.of(context).push(MaterialPageRoute<void>(
                                       builder: (_) => GroupSetupScreen(services: widget.services, group: g, locale: widget.locale),
@@ -235,6 +240,7 @@ class _GroupListScreenState extends State<GroupListScreen> {
                               },
                               itemBuilder: (_) => [
                                 PopupMenuItem(value: 'setup', child: Text(t('group_setup'))),
+                                PopupMenuItem(value: 'charge', child: Text(t('bulk_charge_class'))),
                                 PopupMenuItem(value: 'promote', child: Text(t('promote_menu_${_kind.name}'))),
                                 PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
                                 PopupMenuItem(value: 'history', child: Text(t('change_history'))),

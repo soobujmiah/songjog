@@ -24,6 +24,7 @@ import '../expense/expense_entry_screen.dart';
 import '../lms/local_courses_screen.dart';
 import '../clinic/ward_screens.dart';
 import 'dues_list_screen.dart';
+import 'bulk_charge_screen.dart';
 import '../../domain/models/ward.dart';
 import '../pos/inventory_screen.dart';
 import '../pos/pos_screen.dart';
@@ -471,6 +472,13 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           key: const Key('open_lms'),
           label: t('lms_title'),
           onTap: () => _open(LocalCoursesScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.collections) && widget.services.session.canEdit)
+        ActionTile(
+          key: const Key('open_bulk_charge'),
+          icon: Icons.playlist_add_check_outlined,
+          label: t('bulk_charge_tile'),
+          onTap: () => _open(BulkChargeScreen(services: widget.services, workspace: widget.workspace, locale: _locale, clock: widget.clock)),
         ),
       if (w.has(WorkspaceModule.expenses))
         ActionTile(icon: Icons.receipt_long_outlined, label: t('new_expense'), onTap: _expense),

@@ -25,6 +25,7 @@ import 'package:songjog/presentation/institution/group_setup_screen.dart';
 import 'package:songjog/presentation/lms/local_courses_screen.dart';
 import 'package:songjog/presentation/lms/lesson_media.dart';
 import 'package:songjog/presentation/institution/dues_list_screen.dart';
+import 'package:songjog/presentation/institution/bulk_charge_screen.dart';
 import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
@@ -334,6 +335,25 @@ void main() {
     await tester.tap(find.byKey(const Key('dues_remind_all_yes')));
     await tester.pumpAndSettle();
     expect(opened.single.toString(), startsWith('sms:01711000000?body='));
+  });
+
+  testWidgets('a fee is added to a whole class at once, leaving out anyone unticked', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pump(tester, BulkChargeScreen(services: services, workspace: WorkspaceProfileRegistry.education, locale: locale, groupId: 'g6'));
+    await tester.enterText(find.byKey(const Key('bulk_charge_purpose')), 'জানুয়ারির বেতন');
+    await tester.enterText(find.byKey(const Key('bulk_charge_amount')), '১২০০');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('bulk_charge_person_sakib')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('bulk_charge_save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bulk_charge_yes')));
+    await tester.pumpAndSettle();
+    expect((await institution.getLedger('rima')).charges.single.amountMinor, 120000);
+    expect((await institution.getLedger('rima')).charges.single.purpose, 'জানুয়ারির বেতন');
+    expect((await institution.getLedger('sakib')).charges, isEmpty);
   });
 }
 
