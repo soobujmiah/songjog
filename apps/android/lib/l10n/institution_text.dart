@@ -535,7 +535,7 @@ class InstitutionText {
     'module_prescriptions_hint': 'রোগীর প্রেসক্রিপশন লিখুন ও প্রিন্ট করুন',
     'module_medicineStore': 'ওষুধের স্টোর',
     'module_medicineStore_hint': 'ওষুধের মজুত ও কম থাকলে সতর্কতা',
-    'module_onlineCourses': 'অনলাইন কোর্স',
+    'module_onlineCourses': 'শিখন কেন্দ্র (এলএমএস)',
     'module_onlineCourses_hint': 'অনলাইনে কোর্স বানিয়ে শেখান',
     'video_play': 'চালান',
     'video_pause': 'বিরতি',
@@ -1523,6 +1523,7 @@ class InstitutionText {
     'weekday_short_6': 'শনি',
     'weekday_short_7': 'রবি',
     'entity_holiday': 'ছুটি',
+    'lms_account_hint': 'কোর্স, পাঠ, কুইজ ও শিক্ষার্থীর অগ্রগতি',
   };
 
   static const Map<String, String> english = {
@@ -2056,7 +2057,7 @@ class InstitutionText {
     'module_prescriptions_hint': 'Write and print prescriptions',
     'module_medicineStore': 'Medicine store',
     'module_medicineStore_hint': 'Medicine stock with low-stock warnings',
-    'module_onlineCourses': 'Online courses',
+    'module_onlineCourses': 'Learning (LMS)',
     'module_onlineCourses_hint': 'Create and teach courses online',
     'video_play': 'Play',
     'video_pause': 'Pause',
@@ -3044,5 +3045,6 @@ class InstitutionText {
     'weekday_short_6': 'Sat',
     'weekday_short_7': 'Sun',
     'entity_holiday': 'Day off',
+    'lms_account_hint': 'Courses, lessons, quizzes and learner progress',
   };
 }

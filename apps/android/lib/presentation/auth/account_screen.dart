@@ -6,8 +6,7 @@ import '../../data/remote/order_api.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import '../lms/course_catalog_screen.dart';
-import '../lms/my_learning_screen.dart';
-import '../lms/teaching_screen.dart';
+import '../lms/local_courses_screen.dart';
 import '../orders/order_screens.dart';
 import '../organization/organization_page_screens.dart';
 import '../organization/organizations_screen.dart';
@@ -195,24 +194,19 @@ class _AccountScreenState extends State<AccountScreen> {
             Text(t('online_learning'), style: text.titleMedium),
             const SizedBox(height: Space.sm),
             ListTile(
+              key: const Key('account_open_lms'),
+              leading: const Icon(Icons.cast_for_education_outlined),
+              title: Text(t('lms_title')),
+              subtitle: Text(t('lms_account_hint')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(LocalCoursesScreen(services: widget.services, locale: widget.locale)),
+            ),
+            ListTile(
               leading: const Icon(Icons.school_outlined),
               title: Text(t('browse_courses')),
+              subtitle: Text(t('lms_online_hint')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _push(CourseCatalogScreen(services: widget.services, locale: widget.locale)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.play_lesson_outlined),
-              title: Text(t('my_learning')),
-              trailing: const Icon(Icons.chevron_right),
-              enabled: session != null,
-              onTap: () => _push(MyLearningScreen(services: widget.services, locale: widget.locale)),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cast_for_education_outlined),
-              title: Text(t('teaching')),
-              trailing: const Icon(Icons.chevron_right),
-              enabled: session != null,
-              onTap: () => _push(TeachingScreen(services: widget.services, locale: widget.locale)),
             ),
             if (session != null) ...[
               const Divider(height: Space.xl),

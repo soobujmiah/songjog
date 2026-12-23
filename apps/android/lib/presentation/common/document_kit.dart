@@ -432,7 +432,7 @@ String safeFilename(String value) => value.replaceAll(RegExp(r'[^0-9A-Za-z_-]'),
 
 /// The institution's logo or initial, very faint, behind the text.
 class DocumentWatermark extends StatelessWidget {
-  const DocumentWatermark({required this.doc});
+  const DocumentWatermark({super.key, required this.doc});
 
   final DocumentContext doc;
 
@@ -454,7 +454,7 @@ class DocumentWatermark extends StatelessWidget {
 
 /// A round mark showing where the institution's seal goes.
 class DocumentSeal extends StatelessWidget {
-  const DocumentSeal({required this.doc, this.size = 54});
+  const DocumentSeal({super.key, required this.doc, this.size = 54});
 
   final DocumentContext doc;
   final double size;

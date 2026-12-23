@@ -387,6 +387,13 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           label: t('people_${_kind.name}'),
           onTap: () => _open(PeopleListScreen(services: widget.services, workspace: w, locale: _locale)),
         ),
+      if (w.has(WorkspaceModule.onlineCourses))
+        ActionTile(
+          icon: Icons.cast_for_education_outlined,
+          key: const Key('open_lms'),
+          label: t('lms_title'),
+          onTap: () => _open(LocalCoursesScreen(services: widget.services, locale: _locale)),
+        ),
       if (w.has(WorkspaceModule.programs))
         ActionTile(
           icon: Icons.menu_book_outlined,
@@ -467,13 +474,6 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
             label: t('module_${module.name}'),
             onTap: () => _open(screen()),
           ),
-      if (w.has(WorkspaceModule.onlineCourses))
-        ActionTile(
-          icon: Icons.cast_for_education_outlined,
-          key: const Key('open_lms'),
-          label: t('lms_title'),
-          onTap: () => _open(LocalCoursesScreen(services: widget.services, locale: _locale)),
-        ),
       if (w.has(WorkspaceModule.routine) ||
           w.has(WorkspaceModule.notices) ||
           w.has(WorkspaceModule.appointments) ||
