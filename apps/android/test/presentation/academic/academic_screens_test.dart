@@ -26,6 +26,8 @@ import 'package:songjog/presentation/lms/local_courses_screen.dart';
 import 'package:songjog/presentation/lms/lesson_media.dart';
 import 'package:songjog/presentation/institution/dues_list_screen.dart';
 import 'package:songjog/presentation/institution/bulk_charge_screen.dart';
+import 'package:songjog/presentation/academic/calendar_screen.dart';
+import 'package:songjog/domain/models/holidays.dart';
 import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
@@ -354,6 +356,29 @@ void main() {
     expect((await institution.getLedger('rima')).charges.single.amountMinor, 120000);
     expect((await institution.getLedger('rima')).charges.single.purpose, 'জানুয়ারির বেতন');
     expect((await institution.getLedger('sakib')).charges, isEmpty);
+  });
+
+  testWidgets('the calendar shows classes on school days and none on a day off', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await academic.saveRoutineSlot(const RoutineSlot(
+      id: 'r1', groupId: 'g6', weekday: DateTime.wednesday, startMinute: 600, endMinute: 645, subject: 'গণিত'));
+    await services.saveHolidays(HolidayBook([
+      Holiday(id: 'h1', title: 'বিজয় দিবস', from: DateTime(2026, 12, 16), to: DateTime(2026, 12, 16)),
+    ]));
+    await pump(tester, InstitutionCalendarScreen(
+      services: services,
+      workspace: WorkspaceProfileRegistry.education,
+      locale: locale,
+      clock: () => DateTime(2026, 12, 9, 9),
+    ));
+    expect(find.text('গণিত'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('calendar_day_16')));
+    await tester.pumpAndSettle();
+    expect(find.text('বিজয় দিবস'), findsOneWidget);
+    expect(find.text('গণিত'), findsNothing);
+    expect(find.text(t('calendar_no_classes')), findsOneWidget);
   });
 }
 

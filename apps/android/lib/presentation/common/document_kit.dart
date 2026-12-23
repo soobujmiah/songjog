@@ -429,3 +429,42 @@ class _PrintableScreenState extends State<PrintableScreen> {
 
 /// A file name made safe from any text.
 String safeFilename(String value) => value.replaceAll(RegExp(r'[^0-9A-Za-z_-]'), '-');
+
+/// The institution's logo or initial, very faint, behind the text.
+class DocumentWatermark extends StatelessWidget {
+  const DocumentWatermark({required this.doc});
+
+  final DocumentContext doc;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = doc.style.logoPng;
+    return IgnorePointer(
+      child: Center(
+        child: Opacity(
+          opacity: 0.06,
+          child: logo != null
+              ? SizedBox(width: 260, height: 260, child: Image.memory(logo, fit: BoxFit.contain))
+              : Text(doc.name.isEmpty ? '' : doc.name.characters.first, style: paperText(220, weight: FontWeight.w800, color: doc.accent, height: 1)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round mark showing where the institution's seal goes.
+class DocumentSeal extends StatelessWidget {
+  const DocumentSeal({required this.doc, this.size = 54});
+
+  final DocumentContext doc;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: doc.accent.withValues(alpha: 0.45), width: 1)),
+        child: Text(doc.t('cert_seal'), style: paperText(8, color: doc.accent.withValues(alpha: 0.7))),
+      );
+}

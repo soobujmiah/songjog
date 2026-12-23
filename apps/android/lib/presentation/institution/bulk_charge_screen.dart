@@ -143,7 +143,7 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(t('bulk_charge_done').replaceFirst('{count}', formatCount(people.length, widget.locale))),
     ));
-    Navigator.of(context).pop(true);
+    Navigator.of(context).maybePop(true);
   }
 
   @override

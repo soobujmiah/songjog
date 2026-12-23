@@ -25,6 +25,7 @@ import '../lms/local_courses_screen.dart';
 import '../clinic/ward_screens.dart';
 import 'dues_list_screen.dart';
 import 'bulk_charge_screen.dart';
+import '../academic/calendar_screen.dart';
 import '../../domain/models/ward.dart';
 import '../pos/inventory_screen.dart';
 import '../pos/pos_screen.dart';
@@ -472,6 +473,17 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           key: const Key('open_lms'),
           label: t('lms_title'),
           onTap: () => _open(LocalCoursesScreen(services: widget.services, locale: _locale)),
+        ),
+      if (w.has(WorkspaceModule.routine) ||
+          w.has(WorkspaceModule.notices) ||
+          w.has(WorkspaceModule.appointments) ||
+          w.has(WorkspaceModule.meetings) ||
+          w.has(WorkspaceModule.events))
+        ActionTile(
+          key: const Key('open_calendar'),
+          icon: Icons.calendar_month_outlined,
+          label: t('calendar_title'),
+          onTap: () => _open(InstitutionCalendarScreen(services: widget.services, workspace: widget.workspace, locale: _locale, clock: widget.clock)),
         ),
       if (w.has(WorkspaceModule.collections) && widget.services.session.canEdit)
         ActionTile(

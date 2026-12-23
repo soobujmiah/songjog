@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../application/sale/sale_service.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/document_style.dart';
 import '../../domain/models/institution_records.dart';
@@ -51,7 +52,9 @@ class MarksheetPage extends StatelessWidget {
     final l = doc.locale;
     final modern = doc.style.template == DocumentTemplate.modern;
     final passed = result.passed;
-    return Column(
+    return Stack(children: [
+      Positioned.fill(child: DocumentWatermark(doc: doc)),
+      Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -153,7 +156,8 @@ class MarksheetPage extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ),
+    ]);
   }
 }
 
@@ -190,7 +194,9 @@ class ResultSheetPage extends StatelessWidget {
     final passed = results.where((r) => r.passed).length;
     final modern = doc.style.template == DocumentTemplate.modern;
     String mark(SubjectResult s) => s.obtained == null ? '—' : '${formatMark(s.obtained, doc.locale)} (${s.grade.letter})';
-    return Column(
+    return Stack(children: [
+      Positioned.fill(child: DocumentWatermark(doc: doc)),
+      Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -251,7 +257,8 @@ class ResultSheetPage extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ),
+    ]);
   }
 }
 
@@ -339,4 +346,67 @@ class AdmitCardsPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 2),
         child: Text('$label: $value', style: paperText(9, height: 1.3)),
       );
+}
+
+/// A notice as printed or shared: letterhead, notice number, date and time,
+/// who it is for, the text, and the signatory.
+class NoticePage extends StatelessWidget {
+  const NoticePage({super.key, required this.doc, required this.notice, required this.audience, this.holiday});
+
+  final DocumentContext doc;
+  final Notice notice;
+  final String audience;
+
+  /// Days off the notice announces, as printed text.
+  final String? holiday;
+
+  @override
+  Widget build(BuildContext context) {
+    final modern = doc.style.template == DocumentTemplate.modern;
+    final at = notice.publishedAt;
+    final serial = '${at.year}/${(notice.id.hashCode.abs() % 10000).toString().padLeft(4, '0')}';
+    final number = doc.locale == AppLocale.bangla ? toBanglaDigits(serial) : serial;
+    return DocumentFrame(
+      doc: doc,
+      child: Stack(children: [
+        Positioned.fill(child: DocumentWatermark(doc: doc)),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(32, 26, 32, 0),
+            child: DocumentLetterhead(doc),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(40, 12, 40, 28),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(child: Text('${doc.t('notice_number')}: $number', style: paperText(11))),
+                  Text('${doc.t('cert_date')}: ${formatDate(at, doc.locale)}, ${formatTime(at, doc.locale)}', style: paperText(11)),
+                ]),
+                const SizedBox(height: 18),
+                DocumentTitle(doc, doc.t('notice_heading'), scale: 1.15),
+                const SizedBox(height: 18),
+                Text('${doc.t('notice_to')}: $audience', style: paperText(12, weight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text('${doc.t('notice_subject')}: ${notice.title}', style: paperText(13, weight: FontWeight.w700)),
+                if (holiday != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: doc.accent.withValues(alpha: 0.08), border: Border(left: BorderSide(color: doc.accent, width: 3))),
+                    child: Text(holiday!, style: paperText(12, weight: FontWeight.w600, color: doc.accent)),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Expanded(child: Text(notice.body, textAlign: TextAlign.justify, style: paperText(13.5, height: 1.85))),
+                DocumentSignatures(doc, [doc.t('head_signature')]),
+                const SizedBox(height: 6),
+                Row(children: [DocumentSeal(doc: doc), const SizedBox(width: 10), Expanded(child: DocumentFooter(doc))]),
+              ]),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
 }

@@ -6,7 +6,10 @@ import '../../app/app_services.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/holidays.dart';
+import '../common/document_kit.dart';
 import '../common/ui_kit.dart';
+import '../documents/academic_documents.dart';
 
 /// Notices for everyone or for one class. Pinned notices stay on top.
 class NoticeBoardScreen extends StatefulWidget {
@@ -22,6 +25,7 @@ class NoticeBoardScreen extends StatefulWidget {
 class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
   List<Notice> _notices = const [];
   Map<String, String> _groupNames = const {};
+  HolidayBook _holidays = const HolidayBook();
   bool _loading = true;
   bool _failed = false;
 
@@ -41,8 +45,10 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
     try {
       final notices = await widget.services.academic.getNotices();
       final groups = await widget.services.institution.getGroups();
+      final holidays = await widget.services.holidays();
       if (!mounted) return;
       setState(() {
+        _holidays = holidays;
         _notices = notices;
         _groupNames = {for (final g in groups) g.id: g.name};
         _loading = false;
@@ -77,6 +83,28 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
     if (saved == true) await _load();
   }
 
+  Future<void> _print(Notice notice, String audience) async {
+    final h = _holidays.forNotice(notice.id);
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('notice_heading'),
+        filename: 'notice',
+        build: (doc) => NoticePage(
+          doc: doc,
+          notice: notice,
+          audience: audience,
+          holiday: h == null
+              ? null
+              : doc.t('notice_holiday_days').replaceFirst(
+                  '{days}',
+                  h.from == h.to ? formatDate(h.from, doc.locale) : '${formatDate(h.from, doc.locale)} – ${formatDate(h.to, doc.locale)}'),
+        ),
+      ),
+    ));
+  }
+
   Future<void> _remove(Notice notice) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -91,6 +119,7 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
     );
     if (confirmed != true) return;
     await widget.services.academic.removeNotice(notice.id);
+    await widget.services.saveHolidays((await widget.services.holidays()).withoutNotice(notice.id));
     await widget.services.changes.action('notice', notice.id, ChangeAction.removed,
         label: notice.title, fields: snapshot({'notice_title': notice.title, 'notice_body': notice.body}));
     await _load();
@@ -131,15 +160,31 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
                       Expanded(child: Text(notice.title, style: text.titleMedium)),
                       PopupMenuButton<String>(
                         tooltip: t('more_actions'),
-                        onSelected: (value) => value == 'edit' ? _edit(notice) : _remove(notice),
+                        onSelected: (value) => switch (value) {
+                          'edit' => _edit(notice),
+                          'print' => _print(notice, audience),
+                          _ => _remove(notice),
+                        },
                         itemBuilder: (_) => [
+                          PopupMenuItem(value: 'print', child: Text(t('notice_print'))),
                           PopupMenuItem(value: 'edit', child: Text(t('edit'))),
                           PopupMenuItem(value: 'remove', child: Text(t('notice_remove'))),
                         ],
                       ),
                     ],
                   ),
-                  Text('${formatDate(notice.publishedAt, widget.locale)} · $audience', style: text.bodySmall),
+                  Text('${formatDate(notice.publishedAt, widget.locale)}, ${formatTime(notice.publishedAt, widget.locale)} · $audience', style: text.bodySmall),
+                  if (_holidays.forNotice(notice.id) case final h?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: Chip(
+                        avatar: const Icon(Icons.event_busy_outlined, size: 18),
+                        label: Text(h.from == h.to
+                            ? formatDate(h.from, widget.locale)
+                            : '${formatDate(h.from, widget.locale)} – ${formatDate(h.to, widget.locale)}'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
                   const SizedBox(height: Space.sm),
                   Text(notice.body),
                 ],
@@ -185,6 +230,9 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
   late String? _groupId = widget.existing?.groupId;
   late bool _pinned = widget.existing?.pinned ?? false;
   bool _saving = false;
+  bool _holiday = false;
+  DateTime? _from;
+  DateTime? _to;
 
   String t(String key) => AppText.get(widget.locale, key);
   bool get _valid => _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty;
@@ -194,6 +242,35 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
     super.initState();
     _title.addListener(() => setState(() {}));
     _body.addListener(() => setState(() {}));
+    final id = widget.existing?.id;
+    if (id != null) {
+      widget.services.holidays().then((book) {
+        final h = book.forNotice(id);
+        if (h != null && mounted) {
+          setState(() {
+            _holiday = true;
+            _from = h.from;
+            _to = h.to;
+          });
+        }
+      });
+    }
+  }
+
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _from == null ? null : DateTimeRange(start: _from!, end: _to ?? _from!),
+    );
+    if (range != null) {
+      setState(() {
+        _from = range.start;
+        _to = range.end;
+      });
+    }
   }
 
   @override
@@ -216,6 +293,10 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
         pinned: _pinned,
       );
       await widget.services.academic.saveNotice(notice);
+      final book = (await widget.services.holidays()).withoutNotice(notice.id);
+      await widget.services.saveHolidays(_holiday && _from != null
+          ? book.withHoliday(Holiday(id: 'hol-${notice.id}', title: notice.title, from: _from!, to: _to ?? _from!, noticeId: notice.id))
+          : book);
       Map<String, String> fields(Notice n) => snapshot({'notice_title': n.title, 'notice_body': n.body});
       final old = widget.existing;
       if (old == null) {
@@ -268,6 +349,28 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
               value: _pinned,
               onChanged: (value) => setState(() => _pinned = value),
             ),
+            SwitchListTile(
+              key: const Key('notice_holiday'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(t('notice_holiday')),
+              subtitle: Text(t('notice_holiday_hint')),
+              value: _holiday,
+              onChanged: (value) {
+                setState(() => _holiday = value);
+                if (value && _from == null) _pickRange();
+              },
+            ),
+            if (_holiday)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_busy_outlined),
+                title: Text(_from == null
+                    ? t('notice_holiday_pick')
+                    : (_to == null || _to == _from
+                        ? formatDate(_from!, widget.locale)
+                        : '${formatDate(_from!, widget.locale)} – ${formatDate(_to!, widget.locale)}')),
+                trailing: TextButton(onPressed: _pickRange, child: Text(t('bulk_charge_pick_date'))),
+              ),
             const SizedBox(height: Space.md),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),

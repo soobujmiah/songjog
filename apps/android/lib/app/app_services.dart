@@ -36,6 +36,7 @@ import '../domain/models/class_setup.dart';
 import '../domain/models/local_course.dart';
 import '../domain/models/ward.dart';
 import '../domain/models/fee_heads.dart';
+import '../domain/models/holidays.dart';
 import '../domain/workspace/workspace_profile.dart';
 import '../domain/models/own_page.dart';
 import '../application/security/staff_session.dart';
@@ -160,6 +161,10 @@ class AppServices {
   /// Courses taught on this phone and each learner's progress.
   Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
+
+  /// Days with no classes or the organization closed.
+  Future<HolidayBook> holidays() async => HolidayBook.decode(await keyValues.read(HolidayBook.storageKey));
+  Future<void> saveHolidays(HolidayBook book) => keyValues.write(HolidayBook.storageKey, book.encode());
 
   /// Heads money is taken or charged under, in the organization's words.
   Future<List<String>> feeHeads(PersonKind kind, AppLocale locale) async =>

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -289,59 +291,176 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
   }
 }
 
-/// The certificate as printed: the letterhead, the title, serial and date,
-/// the stored text and signature lines, inside a border, in the
-/// institution's own style.
+/// The certificate as printed. Letters (testimonial, character, study) are
+/// an A4 letter with serial, date, the student's photo and a faint seal of
+/// the institution behind the text; a completion certificate is a landscape
+/// award with the name set large. All follow the institution's own style.
 class CertificatePage extends StatelessWidget {
-  const CertificatePage({super.key, required this.certificate, required this.doc});
+  const CertificatePage({super.key, required this.certificate, required this.doc, this.photo, this.personName});
 
   final IssuedCertificate certificate;
   final DocumentContext doc;
+
+  /// The student's photo, printed at the top right of a letter.
+  final Uint8List? photo;
+
+  /// The name set large on a completion certificate.
+  final String? personName;
 
   @override
   Widget build(BuildContext context) {
     // The stored text is: serial, date, blank, title, blank, body..., blank, wish.
     final lines = certificate.text.split('\n');
     final body = lines.length > 5 ? lines.sublist(5).join('\n').trim() : certificate.text;
+    if (certificate.kind == CertificateKind.completion) return _award(body);
     final modern = doc.style.template == DocumentTemplate.modern;
     return DocumentFrame(
       doc: doc,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(32, 26, 32, 0),
-            child: DocumentLetterhead(doc),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(36, 12, 36, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('${doc.t('cert_serial')}: ${certificate.serial}', style: paperText(11))),
-                      Text('${doc.t('cert_date')}: ${formatDate(certificate.issuedOn, doc.locale)}', style: paperText(11)),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  DocumentTitle(doc, doc.t('cert_title_${certificate.kind.name}')),
-                  const SizedBox(height: 22),
-                  Expanded(child: Text(body, textAlign: TextAlign.justify, style: paperText(13.5, height: 1.8))),
-                  DocumentSignatures(doc, [doc.t('cert_prepared_by'), doc.t('head_signature')]),
-                  DocumentFooter(doc),
-                ],
+      child: Stack(children: [
+        Positioned.fill(child: DocumentWatermark(doc: doc)),
+        if (doc.style.template == DocumentTemplate.classic) ..._corners(doc.accent, 14),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(32, 26, 32, 0),
+              child: DocumentLetterhead(doc),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(40, 12, 40, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('${doc.t('cert_serial')}: ${certificate.serial}', style: paperText(11)),
+                            Text('${doc.t('cert_date')}: ${formatDate(certificate.issuedOn, doc.locale)}', style: paperText(11)),
+                          ]),
+                        ),
+                        if (photo != null)
+                          Container(
+                            width: 70,
+                            height: 86,
+                            decoration: BoxDecoration(border: Border.all(color: doc.accent, width: 1)),
+                            padding: const EdgeInsets.all(2),
+                            child: Image.memory(photo!, fit: BoxFit.cover),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: photo == null ? 22 : 8),
+                    DocumentTitle(doc, doc.t('cert_title_${certificate.kind.name}'), scale: 1.15),
+                    const SizedBox(height: 26),
+                    Expanded(
+                      child: Text(body, textAlign: TextAlign.justify, style: paperText(14, height: 1.95)),
+                    ),
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(child: DocumentSignatures(doc, [doc.t('cert_prepared_by'), doc.t('head_signature')])),
+                    ]),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      DocumentSeal(doc: doc),
+                      const SizedBox(width: 10),
+                      Expanded(child: DocumentFooter(doc)),
+                    ]),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ]),
+    );
+  }
+
+  /// A landscape award: ornamental border, the name large, the course or
+  /// reason under it, serial and date, and two signatures.
+  Widget _award(String body) {
+    final accent = doc.accent;
+    final logo = doc.style.logoPng;
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.all(18),
+      child: Container(
+        decoration: BoxDecoration(border: Border.all(color: accent, width: 6)),
+        padding: const EdgeInsets.all(5),
+        child: Container(
+          decoration: BoxDecoration(border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.2)),
+          child: Stack(children: [
+            Positioned.fill(child: DocumentWatermark(doc: doc)),
+            ..._corners(accent, 22),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(56, 26, 56, 22),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (logo != null) ...[SizedBox(height: 46, width: 46, child: Image.memory(logo, fit: BoxFit.contain)), const SizedBox(width: 12)],
+                  Flexible(
+                    child: Column(children: [
+                      Text(doc.name, textAlign: TextAlign.center, style: paperText(22, weight: FontWeight.w700, color: accent, height: 1.2)),
+                      if (doc.style.tagline != null) Text(doc.style.tagline!, style: paperText(10.5, color: paperMuted)),
+                      Text(doc.contact, style: paperText(9.5, color: paperMuted)),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 14),
+                Text(doc.t('cert_award_heading'), style: paperText(30, weight: FontWeight.w800, color: accent, height: 1.2)),
+                Container(margin: const EdgeInsets.only(top: 4, bottom: 10), width: 120, height: 2, color: accent),
+                Text(doc.t('cert_award_lead'), style: paperText(13, color: paperMuted)),
+                const SizedBox(height: 6),
+                if (personName != null)
+                  Container(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: accent.withValues(alpha: 0.5)))),
+                    child: Text(personName!, style: paperText(28, weight: FontWeight.w700, color: paperInk, height: 1.25)),
+                  ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Text(body, textAlign: TextAlign.center, style: paperText(13.5, height: 1.8)),
+                ),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  SizedBox(
+                    width: 170,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${doc.t('cert_serial')}: ${certificate.serial}', style: paperText(10.5)),
+                      Text('${doc.t('cert_date')}: ${formatDate(certificate.issuedOn, doc.locale)}', style: paperText(10.5)),
+                    ]),
+                  ),
+                  Expanded(child: Center(child: DocumentSeal(doc: doc, size: 64))),
+                  SizedBox(width: 330, child: DocumentSignatures(doc, [doc.t('cert_prepared_by'), doc.t('head_signature')])),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
 }
 
-class CertificateViewScreen extends StatelessWidget {
+/// Small corner marks for the classic border.
+List<Widget> _corners(Color color, double size) {
+  Widget mark(Alignment a) => Align(
+        alignment: a,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Transform.rotate(
+            angle: 0.785398,
+            child: Container(width: size * 0.55, height: size * 0.55, decoration: BoxDecoration(border: Border.all(color: color, width: 1.2))),
+          ),
+        ),
+      );
+  return [
+    Positioned.fill(child: mark(Alignment.topLeft)),
+    Positioned.fill(child: mark(Alignment.topRight)),
+    Positioned.fill(child: mark(Alignment.bottomLeft)),
+    Positioned.fill(child: mark(Alignment.bottomRight)),
+  ];
+}
+
+class CertificateViewScreen extends StatefulWidget {
   const CertificateViewScreen({
     super.key,
     required this.services,
@@ -354,14 +473,40 @@ class CertificateViewScreen extends StatelessWidget {
   final AppLocale locale;
 
   @override
+  State<CertificateViewScreen> createState() => _CertificateViewScreenState();
+}
+
+class _CertificateViewScreenState extends State<CertificateViewScreen> {
+  Uint8List? _photo;
+  String? _name;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      final person = await widget.services.institution.getPerson(widget.certificate.personId);
+      final photo = await widget.services.personPhoto(widget.certificate.personId);
+      if (!mounted) return;
+      setState(() {
+        _name = person?.name;
+        _photo = photo;
+        _ready = true;
+      });
+    }();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final certificate = widget.certificate;
     return PrintableScreen(
-      services: services,
-      locale: locale,
-      title: AppText.get(locale, 'cert_title_${certificate.kind.name}'),
+      services: widget.services,
+      locale: widget.locale,
+      title: AppText.get(widget.locale, 'cert_title_${certificate.kind.name}'),
       filename: 'certificate_${safeFilename(certificate.serial)}',
       pageSize: (_) => certificate.kind == CertificateKind.completion ? a4Landscape : a4Portrait,
-      build: (doc) => CertificatePage(certificate: certificate, doc: doc),
+      build: (doc) => CertificatePage(certificate: certificate, doc: doc, photo: _photo, personName: _name),
     );
   }
 }
