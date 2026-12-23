@@ -40,6 +40,8 @@ class PosScreen extends StatefulWidget {
 class _PosScreenState extends State<PosScreen> {
   final _search = TextEditingController();
   final _paid = TextEditingController();
+  final _discount = TextEditingController();
+  bool _discountPercent = false;
   final List<_CartLine> _cart = [];
   List<Product> _products = const [];
   Map<String, double> _stock = const {};
@@ -54,6 +56,7 @@ class _PosScreenState extends State<PosScreen> {
     super.initState();
     _search.addListener(() => setState(() {}));
     _paid.addListener(() => setState(() {}));
+    _discount.addListener(() => setState(() {}));
     _load();
   }
 
@@ -61,6 +64,7 @@ class _PosScreenState extends State<PosScreen> {
   void dispose() {
     _search.dispose();
     _paid.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -75,7 +79,41 @@ class _PosScreenState extends State<PosScreen> {
     });
   }
 
-  int get _totalMinor => _cart.fold(0, (sum, l) => sum + l.totalMinor);
+  int get _subtotalMinor => _cart.fold(0, (sum, l) => sum + l.totalMinor);
+
+  /// The discount on the whole cart, as entered; -1 when it cannot be read.
+  int get _discountMinor {
+    final text = toLatinDigits(_discount.text.trim());
+    if (text.isEmpty) return 0;
+    if (_discountPercent) {
+      final percent = double.tryParse(text);
+      if (percent == null || percent < 0 || percent > 100) return -1;
+      return (_subtotalMinor * percent / 100).round();
+    }
+    try {
+      final amount = takaToMinor(text);
+      return amount > _subtotalMinor ? -1 : amount;
+    } on FormatException {
+      return -1;
+    }
+  }
+
+  int get _totalMinor => _subtotalMinor - (_discountMinor < 0 ? 0 : _discountMinor);
+
+  /// A scanner types the barcode and presses Enter: add that product.
+  void _scan(String raw) {
+    final code = toLatinDigits(raw.trim());
+    if (code.isEmpty) return;
+    final byCode = _products.where((p) => p.barcode == code).toList();
+    final byName = _products.where((p) => p.name.toLowerCase() == code.toLowerCase()).toList();
+    final match = byCode.length == 1 ? byCode.single : (byName.length == 1 ? byName.single : null);
+    if (match == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('pos_code_not_found'))));
+      return;
+    }
+    _add(match);
+    _search.clear();
+  }
 
   int? get _paidMinor {
     final text = _paid.text.trim();
@@ -125,13 +163,17 @@ class _PosScreenState extends State<PosScreen> {
   Future<void> _complete() async {
     final total = _totalMinor;
     final entered = _paidMinor ?? total;
-    if (_cart.isEmpty || entered < 0 || _saving) return;
+    if (_cart.isEmpty || entered < 0 || _saving || _discountMinor < 0) return;
+    final discount = _discountMinor;
     setState(() => _saving = true);
     try {
       final record = await SaleEntryService(widget.services.repository, widget.services.diagnostics).saveSale(
         lines: [
           for (final l in _cart)
             (description: l.description, quantity: l.quantity, priceMinor: l.priceMinor, costMinor: l.product?.costPriceMinor),
+          // A discount is its own line with no cost, so the total and the
+          // profit both come down by it.
+          if (discount > 0) (description: t('pos_discount_line'), quantity: 1.0, priceMinor: -discount, costMinor: 0),
         ],
         paidMinor: clampPaid(entered, total),
         paymentMethod: _method,
@@ -164,6 +206,8 @@ class _PosScreenState extends State<PosScreen> {
       setState(() {
         _cart.clear();
         _paid.clear();
+        _discount.clear();
+        _discountPercent = false;
         _method = PaymentMethod.cash;
         _saving = false;
       });
@@ -178,7 +222,10 @@ class _PosScreenState extends State<PosScreen> {
 
   Widget _productGrid() {
     final q = _search.text.trim().toLowerCase();
-    final shown = q.isEmpty ? _products : _products.where((p) => p.name.toLowerCase().contains(q)).toList();
+    final code = toLatinDigits(q);
+    final shown = q.isEmpty
+        ? _products
+        : _products.where((p) => p.name.toLowerCase().contains(q) || (p.barcode?.contains(code) ?? false)).toList();
     if (_products.isEmpty) {
       return EmptyState(icon: Icons.inventory_2_outlined, title: t('pos_no_products'), message: t('pos_no_products_hint'));
     }
@@ -223,8 +270,12 @@ class _PosScreenState extends State<PosScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
+                    key: const Key('pos_search'),
                     controller: _search,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: _scan,
                     decoration: InputDecoration(
+                      helperText: t('pos_scan_hint'),
                       prefixIcon: const Icon(Icons.search),
                       hintText: t('pos_search'),
                       border: const OutlineInputBorder(),
@@ -262,6 +313,45 @@ class _PosScreenState extends State<PosScreen> {
                         ),
                       ),
                   const Divider(height: Space.xl),
+                  if (_cart.isNotEmpty) ...[
+                    if (_discountMinor > 0) ...[
+                      Row(
+                        children: [
+                          Expanded(child: Text(t('pos_subtotal'))),
+                          Text(formatMoney(_subtotalMinor, widget.locale)),
+                        ],
+                      ),
+                      const SizedBox(height: Space.sm),
+                    ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('pos_discount'),
+                            controller: _discount,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: t('pos_discount'),
+                              errorText: _discountMinor < 0 ? t('pos_discount_invalid') : null,
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        SegmentedButton<bool>(
+                          segments: [
+                            ButtonSegment(value: false, label: Text(t('pos_discount_taka'))),
+                            const ButtonSegment(value: true, label: Text('%')),
+                          ],
+                          selected: {_discountPercent},
+                          onSelectionChanged: (v) => setState(() => _discountPercent = v.first),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.sm),
+                  ],
                   Row(
                     children: [
                       Expanded(child: Text(t('total'), style: text.titleLarge)),
@@ -304,7 +394,7 @@ class _PosScreenState extends State<PosScreen> {
                   FilledButton.icon(
                     key: const Key('pos_complete'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
-                    onPressed: _cart.isEmpty || paid == -1 || _saving ? null : _complete,
+                    onPressed: _cart.isEmpty || paid == -1 || _discountMinor < 0 || _saving ? null : _complete,
                     icon: const Icon(Icons.point_of_sale),
                     label: Text(t('complete_sale')),
                   ),

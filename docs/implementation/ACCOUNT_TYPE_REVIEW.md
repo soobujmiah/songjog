@@ -36,7 +36,7 @@ Legend: **Agreed** means the owner approved the list; "+" items are additions th
 | 10 | Service | Service list with price and duration, booking and assignment, job orders (tailor measurements, laundry lists), advance and due, staff commission, reminders. Fully customizable. |
 | 11 | Professional service | Clients and cases or projects, time tracking and hourly billing, agreements and stage-based invoices, appointments, document links. + more, at the most professional standard. |
 | 12 | Computer and mobile service | **Agreed.** Repair job cards (device, model, IMEI or serial, fault, accessories taken in), estimate and customer consent before work, parts drawn from stock onto the bill, technician assignment and commission, job status (received, in progress, waiting for parts, ready, returned) with an SMS or WhatsApp note when ready, repair warranty and lookup of the earlier job, delivery receipt, reminders for devices not collected, accessory sales through the POS. Device passwords and patterns are never stored. |
-| 13 | Printing and digital | Not reviewed yet. |
+| 13 | Printing and digital | **Agreed.** Per-page price list (black and white or colour, A4 or legal, one or both sides) with page-count counter sales, job orders for banners, cards and binding (design approval, advance and due, delivery date), paper and ink stock used per job with low-stock warnings, online services (job applications, form filling, tickets) with the government fee kept apart from the service charge so the fee is not counted as income, ready and uncollected reminders, daily pages, jobs and income. |
 | 14 | Institution (general) | Not reviewed yet. |
 | 15 | School | Not reviewed yet. |
 | 16 | College | Not reviewed yet. |

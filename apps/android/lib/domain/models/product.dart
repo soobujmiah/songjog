@@ -5,6 +5,7 @@ class Product {
     required this.sellingPriceMinor,
     this.costPriceMinor,
     this.category,
+    this.barcode,
   });
 
   final String id;
@@ -13,6 +14,10 @@ class Product {
   final int? costPriceMinor;
   final String? category;
 
+  /// The code printed on the pack (EAN, UPC or the shop's own); a barcode
+  /// scanner types it into the counter search.
+  final String? barcode;
+
   @override
   bool operator ==(Object other) =>
       other is Product &&
@@ -20,9 +25,10 @@ class Product {
       other.name == name &&
       other.sellingPriceMinor == sellingPriceMinor &&
       other.costPriceMinor == costPriceMinor &&
-      other.category == category;
+      other.category == category &&
+      other.barcode == barcode;
 
   @override
   int get hashCode =>
-      Object.hash(id, name, sellingPriceMinor, costPriceMinor, category);
+      Object.hash(id, name, sellingPriceMinor, costPriceMinor, category, barcode);
 }

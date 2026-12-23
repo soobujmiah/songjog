@@ -15,7 +15,7 @@ class SqliteStore implements LocalStore {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
-  static const databaseVersion = 10;
+  static const databaseVersion = 11;
 
   final Database _db;
 
@@ -110,7 +110,8 @@ class SqliteStore implements LocalStore {
         name TEXT NOT NULL,
         selling_price_minor INTEGER NOT NULL,
         cost_price_minor INTEGER,
-        category TEXT
+        category TEXT,
+        barcode TEXT
       )
     ''');
     await _createInstitutionSchema(db);
@@ -375,6 +376,10 @@ class SqliteStore implements LocalStore {
     if (oldVersion < 10) {
       await SqliteCashCloseRepository.createSchema(db);
     }
+    if (oldVersion < 11) {
+      // Barcodes for counter scanning. Additive: older products have none.
+      await db.execute('ALTER TABLE products ADD COLUMN barcode TEXT');
+    }
   }
 
   @override
@@ -534,6 +539,7 @@ class SqliteStore implements LocalStore {
         'selling_price_minor': product.sellingPriceMinor,
         'cost_price_minor': product.costPriceMinor,
         'category': product.category,
+        'barcode': product.barcode,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -554,6 +560,7 @@ class SqliteStore implements LocalStore {
               sellingPriceMinor: r['selling_price_minor']! as int,
               costPriceMinor: r['cost_price_minor'] as int?,
               category: r['category'] as String?,
+              barcode: r['barcode'] as String?,
             ))
         .toList();
   }
@@ -569,6 +576,7 @@ class SqliteStore implements LocalStore {
       sellingPriceMinor: r['selling_price_minor']! as int,
       costPriceMinor: r['cost_price_minor'] as int?,
       category: r['category'] as String?,
+      barcode: r['barcode'] as String?,
     );
   }
 

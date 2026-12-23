@@ -83,7 +83,7 @@ void main() {
       businessType: BusinessType.generalShop,
     ));
     await repository.saveProduct(const Product(id: 'soap', name: 'সাবান', sellingPriceMinor: 4500, costPriceMinor: 3800));
-    await repository.saveProduct(const Product(id: 'rice', name: 'চাল', sellingPriceMinor: 7000));
+    await repository.saveProduct(const Product(id: 'rice', name: 'চাল', sellingPriceMinor: 7000, barcode: '8901234567890'));
     await inventory.addMovement(InventoryMovement(
         id: 'r1', productId: 'soap', quantity: 2, kind: InventoryMovementKind.received, at: DateTime(2026, 12, 1)));
   });
@@ -148,5 +148,48 @@ void main() {
     final sale = (await repository.getTransactions()).single;
     expect(sale.paymentStatus, PaymentStatus.partial);
     expect(sale.dueMinor, 2000);
+  });
+
+  testWidgets('a scanned barcode adds the product and a discount comes off the total and the profit', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: PosScreen(services: services, locale: locale)));
+    await tester.pumpAndSettle();
+
+    // A scanner types the code and presses Enter; Bangla digits work too.
+    await tester.enterText(find.byKey(const Key('pos_search')), '৮৯০১২৩৪৫৬৭৮৯০');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('চাল'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('pos_search'))).controller!.text, isEmpty);
+
+    await tester.enterText(find.byKey(const Key('pos_search')), '0000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text(t('pos_code_not_found')), findsOneWidget);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('pos_discount')), '100');
+    await tester.pumpAndSettle();
+    expect(find.text(t('pos_discount_invalid')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('pos_discount')), '10');
+    await tester.pumpAndSettle();
+    expect(find.text(formatMoney(6000, locale)), findsOneWidget);
+
+    await tester.tap(find.text('%'));
+    await tester.pumpAndSettle();
+    expect(find.text(formatMoney(6300, locale)), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pos_complete')));
+    await tester.pumpAndSettle();
+    final sale = (await repository.getTransactions()).single;
+    expect(sale.totalMinor, 6300);
+    expect(sale.paidMinor, 6300);
+    final discount = sale.lines.singleWhere((l) => l.description == t('pos_discount_line'));
+    expect(discount.sellingPriceMinor, -700);
+    expect(discount.actualCostMinor, 0);
   });
 }
