@@ -172,6 +172,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Leaves this organization for the list of organizations on the phone.
   /// Its records stay; opening it again brings them back.
   Future<void> _leaveWorkspace() async {
+    if (!widget.services.session.isOwner) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_owner_only'))));
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

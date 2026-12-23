@@ -1415,6 +1415,7 @@ class InstitutionText {
     'promote_confirm': '{from}-এর {count} জনকে {to}-তে নেওয়া হবে। প্রত্যেকের তথ্যে এই বদল লেখা থাকবে।',
     'promote_move': 'সরান',
     'promote_done': '{count} জনকে {to}-তে নেওয়া হয়েছে',
+    'staff_owner_only': 'এটি শুধু মালিক করতে পারেন',
   };
 
   static const Map<String, String> english = {
@@ -2828,5 +2829,6 @@ class InstitutionText {
     'promote_confirm': '{count} people in {from} will move to {to}. Each move is kept in their history.',
     'promote_move': 'Move',
     'promote_done': '{count} moved to {to}',
+    'staff_owner_only': 'Only the owner can do this',
   };
 }
