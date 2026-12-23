@@ -39,9 +39,9 @@ jobs:
       - name: Draw screens
         env:
           TOUR_FONTS: ${{ runner.temp }}/fonts
-        run: flutter test tour/screen_tour_test.dart --update-goldens --reporter expanded
+        run: flutter test test/tour/screen_tour_test.dart --update-goldens --reporter expanded
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screen-tour
-          path: apps/android/tour/goldens/
+          path: apps/android/test/tour/goldens/

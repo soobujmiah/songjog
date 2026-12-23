@@ -1,6 +1,6 @@
 // Draws the main screens with real fonts so they can be looked at as
-// pictures. Not part of the regular tests: run with
-//   flutter test tour/screen_tour_test.dart --update-goldens
+// pictures. Skipped in the regular tests; the Screen tour workflow runs
+//   flutter test test/tour/screen_tour_test.dart --update-goldens
 // with TOUR_FONTS pointing at a folder holding NotoSansBengali.ttf,
 // Roboto.ttf and MaterialIcons-Regular.otf.
 import 'dart:io';
@@ -87,6 +87,8 @@ Future<void> _loadFonts() async {
 }
 
 const _now = '2026-12-23T10:30:00';
+
+final _skip = Platform.environment['TOUR_FONTS'] == null;
 
 void main() {
   late InMemoryStore store;
@@ -211,7 +213,7 @@ void main() {
     ));
   }
 
-  testWidgets('welcome', (tester) async {
+  testWidgets('welcome', skip: _skip, (tester) async {
     SharedPreferences.setMockInitialValues({});
     final s = InMemoryStore();
     final repository = DefaultBusinessRepository(s);
@@ -234,7 +236,7 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/01_welcome.png'));
   });
 
-  testWidgets('shop', (tester) async {
+  testWidgets('shop', skip: _skip, (tester) async {
     await seedShop();
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -247,14 +249,14 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/03_shop_home_dark.png'));
   });
 
-  testWidgets('pos', (tester) async {
+  testWidgets('pos', skip: _skip, (tester) async {
     await seedShop();
     await shot(tester, '04_pos', PosScreen(services: services));
   });
 
-  testWidgets('receipts', (tester) async {
+  testWidgets('receipts', skip: _skip, (tester) async {
     await seedShop();
-    final sale = (await store.getTransactions()).firstWhere((t) => t.type == TransactionType.sale);
+    final sale = (await services.repository.getTransactions()).firstWhere((t) => t.type == TransactionType.sale);
     final doc = DocumentContext(profile: await store.loadBusinessProfile(), style: const DocumentStyle(), locale: AppLocale.bangla);
     await shot(
       tester,
@@ -273,7 +275,7 @@ void main() {
     );
   });
 
-  testWidgets('school', (tester) async {
+  testWidgets('school', skip: _skip, (tester) async {
     await seedSchool();
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -288,7 +290,7 @@ void main() {
     );
   });
 
-  testWidgets('school documents', (tester) async {
+  testWidgets('school documents', skip: _skip, (tester) async {
     await seedSchool();
     final profile = await store.loadBusinessProfile();
     const style = DocumentStyle(tagline: 'ইআইআইএন ১০৮২৪৫', signatoryName: 'মো. আব্দুল হালিম', signatoryTitle: 'প্রধান শিক্ষক');
@@ -349,7 +351,7 @@ void main() {
     ));
   });
 
-  testWidgets('clinic', (tester) async {
+  testWidgets('clinic', skip: _skip, (tester) async {
     await setup(BusinessType.healthcareInstitution, 'সেবা ক্লিনিক');
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -385,7 +387,7 @@ void main() {
     ));
   });
 
-  testWidgets('settings', (tester) async {
+  testWidgets('settings', skip: _skip, (tester) async {
     await seedSchool();
     await shot(tester, '15_settings', SettingsScreen(services: services));
     await shot(tester, '16_document_style', DocumentStyleScreen(services: services));
@@ -398,7 +400,7 @@ void main() {
     );
   });
 
-  testWidgets('english school', (tester) async {
+  testWidgets('english school', skip: _skip, (tester) async {
     await seedSchool();
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
