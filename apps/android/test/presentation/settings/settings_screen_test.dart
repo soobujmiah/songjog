@@ -427,7 +427,7 @@ void main() {
     await buildServices(seedWorkspace: false);
     await tester.pumpWidget(SongjogApp(services: services));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppText.get(AppLocale.bangla, 'create_account')));
+    await tester.tap(find.byKey(const Key('welcome_provider')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'New workspace');
     await tester.pumpAndSettle();

@@ -13,6 +13,8 @@ import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
 import 'package:songjog/presentation/common/ui_kit.dart';
 import 'package:songjog/presentation/member/member_home_screen.dart';
+import 'package:songjog/presentation/welcome/welcome_page.dart';
+import 'package:songjog/domain/models/business_profile.dart';
 
 class _Report implements DiagnosticReportSource {
   @override
@@ -105,5 +107,21 @@ void main() {
     await tester.tap(find.byKey(const Key('member_pass_add')));
     await tester.pumpAndSettle();
     expect(find.text(t('member_pass_bad_file')), findsOneWidget);
+  });
+
+  testWidgets('choosing to receive services opens the member home, with no business details', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: WelcomePage(services: services, locale: locale)));
+    await tester.pumpAndSettle();
+    expect(find.text(t('welcome_who')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('welcome_member')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('welcome_name')), 'রিমা');
+    await tester.tap(find.byKey(const Key('welcome_name_go')));
+    await tester.pumpAndSettle();
+    expect((await services.repository.getProfile())!.businessType, BusinessType.member);
+    expect(find.text(t('member_home_title')), findsOneWidget);
   });
 }
