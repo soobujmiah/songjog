@@ -108,7 +108,7 @@ void main() {
   });
 
   testWidgets('the design screen saves the lines, paper and logo, and shows them on a sample receipt', (tester) async {
-    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.physicalSize = const Size(1080, 9000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final services = _services(_NoShare());
