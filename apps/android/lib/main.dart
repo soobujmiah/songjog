@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_services.dart';
+import 'app/app_theme.dart';
 import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
@@ -237,22 +238,14 @@ class _SongjogAppState extends State<SongjogApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    ThemeData theme(Brightness brightness) => ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF222222),
-        brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
-      ),
-    );
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: widget.services.themeChanges,
       builder: (context, mode, _) => MaterialApp(
       key: ValueKey(_generation),
       title: AppText.get(_locale, 'app_name'),
       debugShowCheckedModeBanner: false,
-      theme: theme(Brightness.light),
-      darkTheme: theme(Brightness.dark),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       themeMode: mode,
       // While locked, the phone's screen lock stands in front of every screen.
       builder: (context, child) => ValueListenableBuilder<bool>(

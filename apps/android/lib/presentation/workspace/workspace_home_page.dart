@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_theme.dart';
+
 import '../pos/inventory_screen.dart';
 import '../reports/accounts_report_screen.dart';
 import '../cash/cash_close_screen.dart';
@@ -293,7 +295,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
         children: [
           Text(t('dashboard_sales_today'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
-          Text(money(sales), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.green)),
+          Text(money(sales), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: StatusColors.of(context).positive)),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -303,7 +305,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   children: [
                     Text(t('dashboard_expenses_today'), style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: 4),
-                    Text(money(expenses), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.red)),
+                    Text(money(expenses), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: StatusColors.of(context).negative)),
                   ],
                 ),
               ),
@@ -319,7 +321,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                           ? t('profit_cost_missing')
                           : sales == 0 ? t('no_financial_data') : money(profit),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: profit == null ? null : profit > 0 ? Colors.green : profit < 0 ? Colors.red : null,
+                            color: profit == null ? null : profit > 0 ? StatusColors.of(context).positive : profit < 0 ? StatusColors.of(context).negative : null,
                           ),
                     ),
                   ],
@@ -338,7 +340,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                     const SizedBox(height: 4),
                     Text(
                       dues > 0 ? money(dues) : t('no_financial_data'),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: dues > 0 ? Colors.orange : null),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: dues > 0 ? StatusColors.of(context).attention : null),
                     ),
                   ],
                 ),

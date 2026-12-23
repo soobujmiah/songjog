@@ -1,0 +1,47 @@
+name: Screen tour
+
+# Draws the main screens with real Bangla fonts and keeps them as pictures,
+# so the look can be checked without a phone. Not a pass/fail gate.
+on:
+  push:
+    branches:
+      - 'feature/*'
+    paths:
+      - 'apps/android/**'
+      - '.github/workflows/screen-tour.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Fetch fonts
+        run: |
+          mkdir -p "$RUNNER_TEMP/fonts"
+          curl -fsSL -o "$RUNNER_TEMP/fonts/NotoSansBengali.ttf" "https://github.com/google/fonts/raw/main/ofl/notosansbengali/NotoSansBengali%5Bwdth%2Cwght%5D.ttf"
+          curl -fsSL -o "$RUNNER_TEMP/fonts/Roboto.ttf" "https://github.com/google/fonts/raw/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf"
+          cp "$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf" "$RUNNER_TEMP/fonts/"
+          ls -la "$RUNNER_TEMP/fonts"
+      - name: Draw screens
+        env:
+          TOUR_FONTS: ${{ runner.temp }}/fonts
+        run: flutter test tour/screen_tour_test.dart --update-goldens --reporter expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-tour
+          path: apps/android/tour/goldens/
