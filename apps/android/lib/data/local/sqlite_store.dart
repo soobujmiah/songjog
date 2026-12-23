@@ -1,5 +1,6 @@
 
 import '../cash/cash_close_repository.dart';
+import 'table_dump.dart';
 import '../staff/staff_repository.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -11,11 +12,29 @@ import '../../domain/models/product.dart';
 import '../../domain/models/transaction.dart';
 import 'in_memory_store.dart';
 
-class SqliteStore implements LocalStore {
+class SqliteStore implements LocalStore, TableDumpSource {
   SqliteStore._(this._db);
 
   static const databaseName = 'songjog.db';
   static const databaseVersion = 11;
+
+  @override
+  int get schemaVersion => databaseVersion;
+
+  @override
+  Future<Map<String, List<Map<String, Object?>>>> dumpTables() async {
+    final tables = await _db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' "
+      "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' ORDER BY name",
+    );
+    final result = <String, List<Map<String, Object?>>>{};
+    for (final row in tables) {
+      final name = row['name']! as String;
+      final rows = await _db.query(name, orderBy: 'rowid');
+      result[name] = [for (final r in rows) Map<String, Object?>.from(r)];
+    }
+    return result;
+  }
 
   final Database _db;
 

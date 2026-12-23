@@ -41,8 +41,8 @@ class AppText {
       'onboarding_saved': 'প্রতিষ্ঠান সংরক্ষণ হয়েছে',
       // Export & diagnostics
       'export_section': 'এক্সপোর্ট',
-      'export_my_data': 'আমার ডেটা এক্সপোর্ট করুন',
-      'export_my_data_hint': 'ব্যবসার প্রোফাইল ও লেনদেন',
+      'export_my_data': 'সব তথ্যের ব্যাকআপ নিন',
+      'export_my_data_hint': 'বিক্রি, পণ্য, স্টক, কর্মচারী, শিক্ষার্থী, রোগী সবকিছু এক ফাইলে',
       'support_report_title': 'সাপোর্ট রিপোর্ট',
       'support_report_hint': 'রিপোর্ট দেখে কপি বা শেয়ার করুন',
       'support_report_privacy': 'এতে অ্যাপ ও ডিভাইসের তথ্য এবং লগের সংখ্যাগত সারাংশ আছে। ব্যবসার রেকর্ড, লগের বার্তা ও ত্রুটির বিস্তারিত নেই। ডিভাইস তথ্য ব্যক্তিগত হতে পারে—শেয়ারের আগে নিচের তথ্য দেখুন। আপনার অনুমতি ছাড়া কিছু পাঠানো হয় না।',
@@ -205,8 +205,8 @@ class AppText {
       'onboarding_saved': 'Onboarding saved',
       // Export & diagnostics
       'export_section': 'Export',
-      'export_my_data': 'Export my data',
-      'export_my_data_hint': 'Business profile and transactions',
+      'export_my_data': 'Back up all my data',
+      'export_my_data_hint': 'Sales, products, stock, staff, students, patients and everything else in one file',
       'support_report_title': 'Support report',
       'support_report_hint': 'Review, copy or share a summary',
       'support_report_privacy': 'This includes app and device information and event counts. Business records, log messages and error details are not included. Device information may be private; review the report below before sharing. Nothing is sent without your action.',
