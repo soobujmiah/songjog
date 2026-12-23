@@ -23,6 +23,9 @@ import 'package:songjog/domain/models/business_profile.dart';
 import 'package:songjog/domain/models/clinical_records.dart';
 import 'package:songjog/domain/models/document_style.dart';
 import 'package:songjog/domain/models/institution_records.dart';
+import 'package:songjog/domain/models/org_records.dart';
+import 'package:songjog/domain/models/own_page.dart';
+import 'package:songjog/domain/models/staff.dart';
 import 'package:songjog/domain/models/product.dart';
 import 'package:songjog/domain/models/transaction.dart';
 import 'package:songjog/domain/services/diagnostic_collector.dart';
@@ -37,7 +40,13 @@ import 'package:songjog/presentation/common/document_kit.dart';
 import 'package:songjog/presentation/common/document_output.dart';
 import 'package:songjog/presentation/documents/academic_documents.dart';
 import 'package:songjog/presentation/documents/clinical_documents.dart';
+import 'package:songjog/presentation/documents/member_card.dart';
 import 'package:songjog/presentation/documents/receipt_documents.dart';
+import 'package:songjog/presentation/org/org_governance_screens.dart';
+import 'package:songjog/presentation/org/org_money_screens.dart';
+import 'package:songjog/presentation/org/org_project_screens.dart';
+import 'package:songjog/presentation/own_page/own_page_view.dart';
+import 'package:songjog/presentation/staff/staff_access_screen.dart';
 import 'package:songjog/presentation/institution/person_detail_screen.dart';
 import 'package:songjog/presentation/pos/pos_screen.dart';
 import 'package:songjog/presentation/security/lock_screen.dart';
@@ -408,5 +417,149 @@ void main() {
     await tester.pumpWidget(SongjogApp(services: services, locale: AppLocale.english));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/19_school_home_english.png'));
+  });
+
+  Future<void> seedNonprofit() async {
+    await setup(BusinessType.nonprofit, 'আলো ফাউন্ডেশন');
+    for (final (id, name, no) in [('m1', 'মো. হাসান আলী', 'আ-০০১'), ('m2', 'সালমা খাতুন', 'আ-০০২'), ('m3', 'রফিকুল ইসলাম', 'আ-০০৩')]) {
+      await institution.savePerson(Person(id: id, name: name, createdAt: DateTime(2025, 3, 1), identifier: no, phone: '০১৭১১-২২৩৩৪৪'));
+    }
+    final at = DateTime(2026, 12, 15, 11);
+    await services.org.save(OrgRecord(
+        id: 'project-1',
+        kind: OrgKind.project,
+        at: DateTime(2026, 11, 1),
+        data: const {'name': 'শীতবস্ত্র বিতরণ ২০২৬', 'goal_minor': 20000000, 'area': 'কুড়িগ্রাম', 'about': 'উত্তরাঞ্চলের ৫০০ পরিবারকে কম্বল দেওয়া হবে।'}));
+    for (final (id, name, amount, project) in [
+      ('donation-00000201', 'জনাব আব্দুল মালেক', 5000000, 'project-1'),
+      ('donation-00000202', 'নাসরিন আক্তার', 1000000, 'project-1'),
+      ('donation-00000203', 'বেনামি দাতা', 250000, null),
+    ]) {
+      await services.org.save(OrgRecord(
+          id: id, kind: OrgKind.donation, at: at, data: {'name': name, 'amount_minor': amount, 'method': 'mobileFinancialService', 'project_id': project}));
+    }
+    await services.org.save(OrgRecord(
+        id: 'spend-1', kind: OrgKind.projectSpend, at: at, data: const {'project_id': 'project-1', 'purpose': '২০০টি কম্বল কেনা', 'amount_minor': 3000000}));
+    await services.org.save(OrgRecord(id: 'b1', kind: OrgKind.beneficiary, at: at, data: const {'name': 'জমিলা বেগম', 'project_id': 'project-1'}));
+    await services.org.save(OrgRecord(
+        id: 'h1', kind: OrgKind.help, at: at, data: const {'project_id': 'project-1', 'beneficiary_id': 'b1', 'what': 'কম্বল', 'quantity': '২টি'}));
+  }
+
+  testWidgets('nonprofit', skip: _skip, (tester) async {
+    await seedNonprofit();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(SongjogApp(services: services));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/20_nonprofit_home.png'));
+    await shot(tester, '21_donations', DonationsScreen(services: services));
+    final project = (await services.org.byId('project-1'))!;
+    await shot(tester, '22_project', ProjectDetailScreen(services: services, project: project));
+    final profile = await store.loadBusinessProfile();
+    const style = DocumentStyle(signatoryName: 'মো. হাসান আলী', signatoryTitle: 'সাধারণ সম্পাদক');
+    final doc = DocumentContext(profile: profile, style: style, locale: AppLocale.bangla);
+    final donation = (await services.org.byId('donation-00000201'))!;
+    await shot(tester, '23_donation_receipt', DocumentPreviewScreen(
+      services: services,
+      title: 'দান রসিদ',
+      filename: 'd',
+      pageSize: halfA4,
+      page: GeneralReceiptPage(
+        doc: doc,
+        id: donation.id,
+        at: donation.at,
+        title: 'দান রসিদ',
+        receivedFrom: donation.text('name'),
+        purpose: 'দান: শীতবস্ত্র বিতরণ ২০২৬',
+        method: 'মোবাইল ব্যাংকিং',
+        amountMinor: donation.incomeMinor,
+      ),
+    ));
+    final member = (await institution.getPerson('m1'))!;
+    await shot(tester, '24_member_card', DocumentPreviewScreen(
+      services: services,
+      title: 'সদস্য কার্ড',
+      filename: 'card',
+      pageSize: memberCardSize,
+      page: MemberCardPage(doc: doc, person: member),
+    ));
+  });
+
+  testWidgets('association', skip: _skip, (tester) async {
+    await setup(BusinessType.association, 'মিরপুর ব্যবসায়ী সমিতি');
+    for (final (id, name) in [('m1', 'মো. কামাল'), ('m2', 'জসিম উদ্দিন'), ('m3', 'শাহানা পারভীন'), ('m4', 'আনোয়ার হোসেন')]) {
+      await institution.savePerson(Person(id: id, name: name, createdAt: DateTime(2025, 1, 1)));
+    }
+    final election = OrgRecord(
+      id: 'election-1',
+      kind: OrgKind.election,
+      at: DateTime(2026, 12, 1),
+      data: {
+        'title': 'বার্ষিক নির্বাচন ২০২৬',
+        'on': '2026-12-20T00:00:00.000',
+        'published': true,
+        'posts': [
+          const ElectionPost(post: 'সভাপতি', candidates: [Candidate(name: 'মো. কামাল', votes: 112), Candidate(name: 'জসিম উদ্দিন', votes: 87)]).toJson(),
+          const ElectionPost(post: 'সাধারণ সম্পাদক', candidates: [Candidate(name: 'শাহানা পারভীন', votes: 140), Candidate(name: 'আনোয়ার হোসেন', votes: 59)]).toJson(),
+        ],
+      },
+    );
+    await services.org.save(election);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(SongjogApp(services: services));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/25_association_home.png'));
+    await shot(tester, '26_election', ElectionDetailScreen(services: services, election: election));
+    final profile = await store.loadBusinessProfile();
+    final doc = DocumentContext(profile: profile, style: const DocumentStyle(), locale: AppLocale.bangla);
+    final meeting = OrgRecord(id: 'meeting-1', kind: OrgKind.meeting, at: DateTime(2026, 12, 10), data: const {
+      'title': 'কার্যনির্বাহী কমিটির মাসিক সভা',
+      'on': '2026-12-10T00:00:00.000',
+      'time': 'বিকেল ৪টা',
+      'place': 'সমিতির কার্যালয়',
+      'chair': 'মো. কামাল',
+      'agenda': '১. বার্ষিক বনভোজন\n২. মাসিক চাঁদা আদায়',
+      'minutes': 'সভাপতির সভাপতিত্বে সভা শুরু হয়। বিগত সভার কার্যবিবরণী পড়ে শোনানো ও অনুমোদন করা হয়। এরপর আলোচ্যসূচি অনুযায়ী আলোচনা হয়।',
+      'decisions': 'বার্ষিক বনভোজন ১০ জানুয়ারি অনুষ্ঠিত হবে\nবকেয়া চাঁদা ৩১ ডিসেম্বরের মধ্যে আদায় করা হবে',
+    });
+    await shot(tester, '27_minutes', DocumentPreviewScreen(
+      services: services,
+      title: 'কার্যবিবরণী',
+      filename: 'min',
+      page: MeetingPage(doc: doc, meeting: meeting, minutes: true, present: const ['মো. কামাল', 'জসিম উদ্দিন', 'শাহানা পারভীন']),
+    ));
+  });
+
+  testWidgets('shop page and staff', skip: _skip, (tester) async {
+    await seedShop();
+    await services.staff.saveStaff(StaffMember(id: 's1', name: 'রাকিব হাসান', joinedOn: DateTime(2026, 2, 1), position: 'ক্যাশিয়ার'));
+    await shot(tester, '28_staff_access', StaffAccessScreen(services: services, workspace: WorkspaceProfileRegistry.commerce));
+    await shot(tester, '29_own_page', Scaffold(
+      appBar: AppBar(title: const Text('পেজ দেখুন')),
+      body: OwnPageView(
+        page: OwnPage(
+          tagline: 'ভালো মানের নিত্যপণ্য, ন্যায্য দামে',
+          hours: 'প্রতিদিন সকাল ৮টা থেকে রাত ১০টা',
+          whatsapp: '০১৭১১০০০০০০',
+          mapUrl: 'https://maps.google.com',
+          offers: [PageOffer(id: 'o', title: 'শীতের ছাড়', details: 'সব তেলে ৫% কম', until: DateTime(2026, 12, 31))],
+          items: const [
+            PageItem(id: 'a', name: 'মিনিকেট চাল', priceMinor: 7200, note: 'প্রতি কেজি'),
+            PageItem(id: 'b', name: 'সয়াবিন তেল ১ লিটার', priceMinor: 18500),
+            PageItem(id: 'c', name: 'লবণ ১ কেজি', priceMinor: 4200),
+          ],
+        ),
+        name: 'রহিম স্টোর',
+        accent: const Color(0xFF0B5D57),
+        locale: AppLocale.bangla,
+        typeLabel: 'মুদি দোকান',
+        phone: '০১৭১১-০০০০০০',
+        address: 'মিরপুর ১০, ঢাকা',
+        now: now,
+      ),
+    ));
   });
 }
