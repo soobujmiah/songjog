@@ -269,7 +269,12 @@ class _PublicPageScreenState extends State<PublicPageScreen> {
             return LoadFailure(
               message: apiFailureText(error, widget.locale),
               retryLabel: t('retry'),
-              onRetry: () => setState(() => _page = widget.api.view(widget.orgId)),
+              onRetry: () {
+                final page = widget.api.view(widget.orgId);
+                setState(() {
+                  _page = page;
+                });
+              },
             );
           }
           return OrganizationPageView(page: snapshot.data!, locale: widget.locale);
@@ -304,7 +309,12 @@ class _PageSearchScreenState extends State<PageSearchScreen> {
     super.dispose();
   }
 
-  void _search() => setState(() => _results = _api.search(_query.text));
+  void _search() {
+    final results = _api.search(_query.text);
+    setState(() {
+      _results = results;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -611,7 +621,12 @@ class _OrganizationPageEditorScreenState extends State<OrganizationPageEditorScr
               return LoadFailure(
                 message: apiFailureText(error, widget.locale),
                 retryLabel: t('retry'),
-                onRetry: () => setState(() => _load = _fetch()),
+                onRetry: () {
+                  final load = _fetch();
+                  setState(() {
+                    _load = load;
+                  });
+                },
               );
             }
             return Form(
