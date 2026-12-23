@@ -39,13 +39,15 @@ jobs:
           got=$(docker compose exec -T db psql -U songjog -d songjog -tAc "SELECT count(*) FROM schema_migration")
           echo "recorded $got of $expected"
           test "$got" = "$expected"
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           docker compose restart api
           for i in $(seq 1 40); do
             if curl -fsS http://localhost/health; then break; fi
             sleep 3
           done
-          docker compose logs api --since 2m | tee restart.log
-          ! grep -q '^.*apply ' restart.log
+          docker compose logs api --since "$since" | tee restart.log
+          grep -q 'database is up to date' restart.log
+          ! grep -q 'apply ' restart.log
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 100
