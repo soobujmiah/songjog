@@ -48,6 +48,10 @@ Future<Uint8List> pdfFromImage(Uint8List png, {required double pageWidthPt, requ
 const a4Portrait = Size(595, 842);
 const a4Landscape = Size(842, 595);
 
+/// Receipt rolls in points. The height follows the content.
+const roll58 = Size(164, double.infinity);
+const roll80 = Size(227, double.infinity);
+
 /// Shows a printable page as it will come out, and shares it as a PDF (to
 /// print or send) or as a picture (for WhatsApp and the like).
 class DocumentPreviewScreen extends StatefulWidget {
@@ -67,6 +71,8 @@ class DocumentPreviewScreen extends StatefulWidget {
   /// Without extension; `.pdf` or `.png` is added.
   final String filename;
   final Widget page;
+
+  /// In points. An infinite height (receipt rolls) follows the content.
   final Size pageSize;
   final AppLocale locale;
 
@@ -95,9 +101,9 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final png = await _png();
-      final bytes = asPdf
-          ? await pdfFromImage(png, pageWidthPt: widget.pageSize.width, pageHeightPt: widget.pageSize.height)
-          : png;
+      final drawn = (_boundary.currentContext!.findRenderObject()! as RenderBox).size;
+      final height = widget.pageSize.height.isFinite ? widget.pageSize.height : drawn.height;
+      final bytes = asPdf ? await pdfFromImage(png, pageWidthPt: widget.pageSize.width, pageHeightPt: height) : png;
       final path = await DocumentOutput.save('${widget.filename}.${asPdf ? 'pdf' : 'png'}', bytes);
       final shared = await widget.services.shareService.shareFile(
         path: path,
@@ -118,6 +124,15 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
     }
   }
 
+  // Paper is white and ink is dark whatever the app theme.
+  Widget _paper(Widget child) => RepaintBoundary(
+        key: _boundary,
+        child: Theme(
+          data: ThemeData(useMaterial3: true, brightness: Brightness.light),
+          child: Material(color: Colors.white, child: child),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -130,19 +145,11 @@ class _DocumentPreviewScreenState extends State<DocumentPreviewScreen> {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 padding: const EdgeInsets.all(Space.md),
                 alignment: Alignment.center,
-                child: FittedBox(
-                  child: RepaintBoundary(
-                    key: _boundary,
-                    // Paper is white and ink is dark whatever the app theme.
-                    child: Theme(
-                      data: ThemeData(useMaterial3: true, brightness: Brightness.light),
-                      child: Material(
-                        color: Colors.white,
-                        child: SizedBox.fromSize(size: widget.pageSize, child: widget.page),
+                child: widget.pageSize.height.isFinite
+                    ? FittedBox(child: _paper(SizedBox.fromSize(size: widget.pageSize, child: widget.page)))
+                    : SingleChildScrollView(
+                        child: Center(child: _paper(SizedBox(width: widget.pageSize.width, child: widget.page))),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
             Padding(

@@ -21,6 +21,25 @@ String formatMoney(int minor, AppLocale locale) {
   return locale == AppLocale.bangla ? '৳${toBanglaDigits(taka)}' : 'BDT $taka';
 }
 
+/// A grade point to two places.
+String formatGpa(double gpa, AppLocale locale) {
+  final value = gpa.toStringAsFixed(2);
+  return locale == AppLocale.bangla ? toBanglaDigits(value) : value;
+}
+
+/// Marks: whole numbers plain, halves to one place; a dash when missing.
+String formatMark(double? mark, AppLocale locale) {
+  if (mark == null) return '—';
+  final value = mark == mark.roundToDouble() ? mark.toStringAsFixed(0) : mark.toStringAsFixed(1);
+  return locale == AppLocale.bangla ? toBanglaDigits(value) : value;
+}
+
+/// A quantity: whole numbers without decimals, fractions to two places.
+String formatQuantity(double value, AppLocale locale) {
+  final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
+  return locale == AppLocale.bangla ? toBanglaDigits(text) : text;
+}
+
 String formatCount(int value, AppLocale locale) =>
     locale == AppLocale.bangla ? toBanglaDigits('$value') : '$value';
 

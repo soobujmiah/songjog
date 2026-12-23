@@ -16,6 +16,7 @@ import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
 import 'package:songjog/presentation/common/ui_kit.dart';
 import 'package:songjog/presentation/pos/pos_screen.dart';
+import 'package:songjog/presentation/documents/receipt_documents.dart';
 import 'package:songjog/presentation/pos/receipt_screen.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
@@ -125,10 +126,12 @@ void main() {
     expect(sale.lines.firstWhere((l) => l.description == 'সাবান').actualCostMinor, 3800);
     expect((await inventory.getStock())['soap'], 0);
 
-    await tester.tap(find.text(t('share_print')));
+    await tester.tap(find.text(t('receipt_open')));
     await tester.pumpAndSettle();
-    expect(exports.saved.single.content, contains('রহিম স্টোর'));
-    expect(exports.saved.single.content, contains(receiptNumber(sale)));
+    expect(find.byType(SaleReceiptPage), findsOneWidget);
+    expect(find.text('রহিম স্টোর'), findsOneWidget);
+    expect(find.textContaining(receiptNumber(sale)), findsOneWidget);
+    expect(find.byKey(const Key('document_share_pdf')), findsOneWidget);
   });
 
   testWidgets('paying less leaves the rest as due', (tester) async {

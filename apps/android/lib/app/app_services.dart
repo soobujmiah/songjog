@@ -26,6 +26,8 @@ import '../data/local/workspace_settings.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
+import '../data/settings/key_value_settings.dart';
+import '../domain/models/document_style.dart';
 import '../data/cash/cash_close_repository.dart';
 import '../data/staff/staff_repository.dart';
 import '../domain/services/diagnostic_collector.dart';
@@ -63,6 +65,7 @@ class AppServices {
     InventoryRepository? inventory,
     StaffRepository? staff,
     CashCloseRepository? cashCloses,
+    KeyValueSettings? keyValues,
     WorkspaceSettings? settings,
     ApiClient? api,
     AuthService? auth,
@@ -72,6 +75,7 @@ class AppServices {
         inventory = inventory ?? InMemoryInventoryRepository(),
         staff = staff ?? InMemoryStaffRepository(),
         cashCloses = cashCloses ?? InMemoryCashCloseRepository(),
+        keyValues = keyValues ?? InMemoryKeyValueSettings(),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
         auth = auth ??
@@ -97,6 +101,12 @@ class AppServices {
   /// Staff and attendance, shared by every kind of workspace.
   final StaffRepository staff;
   final CashCloseRepository cashCloses;
+
+  /// Named settings kept with the business data (and in its backup).
+  final KeyValueSettings keyValues;
+
+  /// The institution's own look for printed pages.
+  late final DocumentStyleStore documentStyles = DocumentStyleStore(keyValues.read, keyValues.write);
 
   /// Staff pay, recorded as salary expenses in the shared ledger.
   late final StaffService staffService = StaffService(staff: staff, business: repository);
@@ -312,6 +322,7 @@ class AppServices {
       inventory: dataStore is SqliteStore ? SqliteInventoryRepository(dataStore.database) : null,
       staff: dataStore is SqliteStore ? SqliteStaffRepository(dataStore.database) : null,
       cashCloses: dataStore is SqliteStore ? SqliteCashCloseRepository(dataStore.database) : null,
+      keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
       settings: PreferencesWorkspaceSettings(),
       api: api,
       auth: auth,

@@ -3,15 +3,11 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
-import '../common/printable.dart';
+import '../documents/receipt_documents.dart';
 import '../common/ui_kit.dart';
-import 'pos_screen.dart';
 
 /// Short receipt number from the sale id, easy to read out at the counter.
-String receiptNumber(TransactionRecord record) {
-  final id = record.id;
-  return id.length <= 8 ? id : id.substring(id.length - 8);
-}
+String receiptNumber(TransactionRecord record) => shortReceiptNumber(record.id);
 
 /// The receipt for a saved sale, ready to print or send to the customer.
 class ReceiptScreen extends StatelessWidget {
@@ -32,44 +28,8 @@ class ReceiptScreen extends StatelessWidget {
 
   String t(String key) => AppText.get(locale, key);
 
-  String _html(String shop, String? phone, String? address) {
-    final rows = StringBuffer();
-    for (final l in record.lines) {
-      rows.write('<tr><td>${htmlEscape(l.description)}</td>'
-          '<td>${htmlEscape(formatQuantity(l.quantity, locale))}</td>'
-          '<td>${htmlEscape(formatMoney(l.sellingPriceMinor, locale))}</td>'
-          '<td>${htmlEscape(formatMoney(l.lineTotalMinor, locale))}</td></tr>');
-    }
-    String line(String label, int minor) =>
-        '<tr><th colspan="3">${htmlEscape(label)}</th><td>${htmlEscape(formatMoney(minor, locale))}</td></tr>';
-    final contact = [?phone, ?address].map(htmlEscape).join(' · ');
-    final body = '''
-${contact.isEmpty ? '' : '<p style="text-align:center">$contact</p>'}
-<p class="meta"><span>${htmlEscape(t('receipt_no'))}: ${htmlEscape(receiptNumber(record))}</span><span>${htmlEscape(formatDate(record.createdAt, locale))} ${htmlEscape(formatTime(record.createdAt, locale))}</span></p>
-<table><thead><tr><th>${htmlEscape(t('receipt_item'))}</th><th>${htmlEscape(t('receipt_qty'))}</th><th>${htmlEscape(t('receipt_rate'))}</th><th>${htmlEscape(t('total'))}</th></tr></thead>
-<tbody>$rows</tbody>
-<tfoot>${line(t('total'), record.totalMinor)}${line(t('amount_paid'), record.paidMinor + changeMinor)}${changeMinor > 0 ? line(t('returnable'), changeMinor) : ''}${record.dueMinor > 0 ? line(t('due'), record.dueMinor) : ''}</tfoot></table>
-${record.paymentMethod == null ? '' : '<p>${htmlEscape(t('payment_method_label'))}: ${htmlEscape(t(record.paymentMethod!.name))}</p>'}
-<p style="text-align:center">${htmlEscape(t('receipt_thanks'))}</p>
-''';
-    return printablePage(
-      title: '${t('receipt')} ${receiptNumber(record)}',
-      heading: shop,
-      bodyHtml: body,
-      lang: locale == AppLocale.bangla ? 'bn' : 'en',
-    );
-  }
-
-  Future<void> _share(BuildContext context) async {
-    final profile = await services.repository.getProfile();
-    final shared = await sharePrintable(
-      services,
-      filename: 'receipt_${receiptNumber(record)}.html',
-      title: t('receipt'),
-      html: _html(profile?.name ?? '', profile?.phone, profile?.address),
-    );
-    if (context.mounted) reportShare(context, shared, failure: t('share_failed'));
-  }
+  Future<void> _open(BuildContext context) =>
+      openSaleReceipt(context, services: services, locale: locale, record: record, changeMinor: changeMinor);
 
   @override
   Widget build(BuildContext context) {
@@ -101,9 +61,9 @@ ${record.paymentMethod == null ? '' : '<p>${htmlEscape(t('payment_method_label')
             const SizedBox(height: Space.lg),
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
-              onPressed: () => _share(context),
-              icon: const Icon(Icons.print_outlined),
-              label: Text(t('share_print')),
+              onPressed: () => _open(context),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text(t('receipt_open')),
             ),
             const SizedBox(height: Space.sm),
             OutlinedButton(

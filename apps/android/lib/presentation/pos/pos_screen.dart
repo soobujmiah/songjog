@@ -8,11 +8,6 @@ import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import 'receipt_screen.dart';
 
-String formatQuantity(double value, AppLocale locale) {
-  final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
-  return locale == AppLocale.bangla ? toBanglaDigits(text) : text;
-}
-
 class _CartLine {
   _CartLine({required this.description, required this.priceMinor, this.product}) : quantity = 1;
 

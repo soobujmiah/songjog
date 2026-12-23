@@ -5,6 +5,7 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
+import '../documents/receipt_documents.dart';
 import '../common/ui_kit.dart';
 import 'appointment_list_screen.dart';
 import 'program_list_screen.dart';
@@ -35,9 +36,16 @@ class PersonDetailScreen extends StatefulWidget {
 }
 
 class _LedgerRow {
-  const _LedgerRow({required this.at, required this.title, required this.amountMinor, required this.isCollection});
+  const _LedgerRow({
+    required this.at,
+    required this.title,
+    required this.amountMinor,
+    required this.isCollection,
+    this.collection,
+  });
 
   final DateTime at;
+  final Collection? collection;
   final String title;
   final int amountMinor;
   final bool isCollection;
@@ -115,16 +123,18 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     );
     if (result == null || !mounted) return;
     final repo = widget.services.institution;
+    Collection? saved;
     try {
       if (collection) {
-        await repo.addCollection(Collection(
+        saved = Collection(
           id: newLocalId('collection'),
           personId: widget.personId,
           amountMinor: result.amountMinor,
           purpose: result.purpose,
           method: result.method,
           createdAt: DateTime.now(),
-        ));
+        );
+        await repo.addCollection(saved);
       } else {
         await repo.addCharge(Charge(
           id: newLocalId('charge'),
@@ -135,8 +145,14 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         ));
       }
       if (!mounted) return;
+      final receiptFor = saved;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(collection ? 'collection_saved' : 'charge_saved'))),
+        SnackBar(
+          content: Text(t(collection ? 'collection_saved' : 'charge_saved')),
+          action: receiptFor == null
+              ? null
+              : SnackBarAction(label: t('receipt'), onPressed: () => _receipt(receiptFor)),
+        ),
       );
       await _load();
     } catch (_) {
@@ -150,6 +166,28 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('save_failed'))));
       }
     }
+  }
+
+  Future<void> _receipt(Collection collection) async {
+    final person = _person;
+    if (person == null) return;
+    final collections = _ledger?.collections ?? const <Collection>[];
+    final newest = collections.every((c) => !c.createdAt.isAfter(collection.createdAt));
+    await openMoneyReceipt(
+      context,
+      services: widget.services,
+      locale: widget.locale,
+      collection: collection,
+      person: person,
+      details: [
+        if (person.identifier != null) (t('identifier_${_kind.name}'), person.identifier!),
+        if (_groupName != null) (t('group_${_kind.name}'), _groupName!),
+        if (_program != null) (t('program'), _program!.name),
+        if (person.guardianName != null) (t('guardian_${_kind.name}'), person.guardianName!),
+      ],
+      // The balance is only true "after this payment" for the newest one.
+      balanceAfterMinor: newest ? _ledger?.dueNowMinor(DateTime.now()) : null,
+    );
   }
 
   Future<void> _admit() async {
@@ -266,7 +304,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       for (final c in ledger.charges)
         _LedgerRow(at: c.dueAt ?? c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: false),
       for (final c in ledger.collections)
-        _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: true),
+        _LedgerRow(at: c.createdAt, title: c.purpose, amountMinor: c.amountMinor, isCollection: true, collection: c),
     ]..sort((a, b) => b.at.compareTo(a.at));
     final now = DateTime.now();
     final balance = ledger.dueNowMinor(now);
@@ -390,6 +428,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                   '${t(row.isCollection ? 'entry_collection' : 'entry_charge')} · ${formatDate(row.at, widget.locale)}',
                 ),
                 trailing: Text(formatMoney(row.amountMinor, widget.locale), style: text.titleSmall),
+                onTap: row.collection == null ? null : () => _receipt(row.collection!),
               ),
           const SizedBox(height: Space.sm),
           Text(t('ledger_correction_hint'), style: text.bodySmall),

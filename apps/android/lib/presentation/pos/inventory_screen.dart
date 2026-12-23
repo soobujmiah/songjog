@@ -6,7 +6,6 @@ import '../../data/inventory/inventory_repository.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
-import 'pos_screen.dart';
 
 /// Product stock. A product is counted from the first time stock is
 /// received; sales at the counter then take from it.

@@ -15,6 +15,8 @@ import 'package:songjog/domain/services/diagnostic_report.dart';
 import 'package:songjog/domain/services/export_payload.dart';
 import 'package:songjog/domain/services/export_service_impl.dart';
 import 'package:songjog/l10n/app_text.dart';
+import 'package:songjog/presentation/common/ui_kit.dart';
+import 'package:songjog/presentation/documents/academic_documents.dart';
 import 'package:songjog/presentation/academic/certificate_screens.dart';
 import 'package:songjog/presentation/academic/exam_screens.dart';
 import 'package:songjog/presentation/academic/notice_board_screen.dart';
@@ -174,10 +176,10 @@ void main() {
     expect(find.byType(MarksheetScreen), findsOneWidget);
     await tester.tap(find.byTooltip(t('share_print')));
     await tester.pumpAndSettle();
-    expect(shares.paths, hasLength(1));
-    expect(exports.saved.single.mimeType, 'text/html');
-    expect(exports.saved.single.content, contains('আলোর পাঠশালা'));
-    expect(exports.saved.single.content, contains('রিমা'));
+    expect(find.byType(MarksheetPage), findsOneWidget);
+    expect(find.text('আলোর পাঠশালা'), findsOneWidget);
+    expect(find.textContaining('রিমা'), findsWidgets);
+    expect(find.byKey(const Key('document_share_pdf')), findsOneWidget);
   });
 
   testWidgets('marks above the full marks are refused', (tester) async {

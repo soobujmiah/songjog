@@ -8,6 +8,7 @@ import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
 import 'backup_restore_flow.dart';
+import 'document_style_screen.dart';
 import 'support_report_page.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
@@ -163,6 +164,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: AppLocale.english,
                   ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(t('settings_documents'), style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('open_document_style'),
+              leading: const Icon(Icons.design_services_outlined),
+              title: Text(t('document_style')),
+              subtitle: Text(t('document_style_short')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => DocumentStyleScreen(services: widget.services, locale: _locale)),
               ),
             ),
           ),

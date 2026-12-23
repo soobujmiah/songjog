@@ -5,7 +5,8 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/clinical_records.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
-import '../common/printable.dart';
+import '../common/document_kit.dart';
+import '../documents/clinical_documents.dart';
 import '../common/ui_kit.dart';
 
 /// Prescriptions, newest first, for every patient or one.
@@ -536,32 +537,25 @@ class _PrescriptionViewScreenState extends State<PrescriptionViewScreen> {
   Future<void> _share() async {
     final p = _prescription;
     if (p == null) return;
-    final profile = await widget.services.repository.getProfile();
-    String row(String label, String? value) =>
-        value == null ? '' : '<p><strong>${htmlEscape(label)}:</strong> ${htmlEscape(value)}</p>';
-    final items = StringBuffer();
-    for (final item in p.items) {
-      items.write('<tr><td>${htmlEscape(item.medicineName)}</td><td>${htmlEscape(_itemLine(item))}</td></tr>');
-    }
-    final body = '''
-<p class="meta"><span>${htmlEscape(t('rx_patient'))}: <strong>${htmlEscape(_patient?.name ?? '')}</strong></span><span>${htmlEscape(formatDate(p.issuedAt, widget.locale))}</span></p>
-${row(t('rx_doctor'), p.doctor)}${row(t('rx_complaints'), p.complaints)}${row(t('rx_diagnosis'), p.diagnosis)}
-<table><thead><tr><th>${htmlEscape(t('rx_medicine'))}</th><th>${htmlEscape(t('rx_dose'))}</th></tr></thead><tbody>$items</tbody></table>
-${row(t('rx_advice'), p.advice)}${row(t('rx_follow_up'), p.followUpOn == null ? null : formatDate(p.followUpOn!, widget.locale))}
-<div class="sign"><span>${htmlEscape(t('rx_doctor_signature'))}</span></div>
-''';
-    final shared = await sharePrintable(
-      widget.services,
-      filename: 'prescription_${p.issuedAt.millisecondsSinceEpoch}.html',
-      title: t('prescription'),
-      html: printablePage(
-        title: '${t('prescription')} ${_patient?.name ?? ''}',
-        heading: profile?.name ?? '',
-        bodyHtml: body,
-        lang: widget.locale == AppLocale.bangla ? 'bn' : 'en',
+    final patient = _patient;
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('prescription'),
+        filename: 'prescription_${p.issuedAt.millisecondsSinceEpoch}',
+        build: (doc) => PrescriptionPage(
+          doc: doc,
+          prescription: p,
+          patient: patient,
+          itemLine: _itemLine,
+          details: [
+            if (patient?.identifier != null) (t('identifier_patient'), patient!.identifier!),
+            if (patient?.phone != null) (t('phone'), patient!.phone!),
+          ],
+        ),
       ),
-    );
-    if (mounted) reportShare(context, shared, failure: t('share_failed'));
+    ));
   }
 
   @override

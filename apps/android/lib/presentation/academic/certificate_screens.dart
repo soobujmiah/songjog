@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../domain/models/academic_records.dart';
-import '../../domain/models/business_profile.dart';
+import '../../domain/models/document_style.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
+import '../common/document_kit.dart';
 import '../common/document_output.dart';
 import '../common/ui_kit.dart';
 
@@ -288,108 +289,59 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
   }
 }
 
-/// The certificate as printed: the institution's name at the top, the title,
-/// serial and date, the stored text, and signature lines, inside a border.
+/// The certificate as printed: the letterhead, the title, serial and date,
+/// the stored text and signature lines, inside a border, in the
+/// institution's own style.
 class CertificatePage extends StatelessWidget {
-  const CertificatePage({
-    super.key,
-    required this.certificate,
-    required this.institution,
-    required this.locale,
-    this.address,
-    this.phone,
-  });
+  const CertificatePage({super.key, required this.certificate, required this.doc});
 
   final IssuedCertificate certificate;
-  final String institution;
-  final String? address;
-  final String? phone;
-  final AppLocale locale;
-
-  String t(String key) => AppText.get(locale, key);
-
-  static const _ink = Color(0xFF1B1B1B);
-  static const _accent = Color(0xFF0B5D57);
+  final DocumentContext doc;
 
   @override
   Widget build(BuildContext context) {
     // The stored text is: serial, date, blank, title, blank, body..., blank, wish.
     final lines = certificate.text.split('\n');
     final body = lines.length > 5 ? lines.sublist(5).join('\n').trim() : certificate.text;
-    final contact = [if (address != null && address!.trim().isNotEmpty) address!, if (phone != null && phone!.trim().isNotEmpty) phone!].join(' · ');
-    TextStyle style(double size, {FontWeight weight = FontWeight.normal, Color color = _ink, double height = 1.5}) =>
-        TextStyle(fontSize: size, fontWeight: weight, color: color, height: height);
-    return Padding(
-      padding: const EdgeInsets.all(22),
-      child: DecoratedBox(
-        decoration: BoxDecoration(border: Border.all(color: _accent, width: 3)),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: DecoratedBox(
-            decoration: BoxDecoration(border: Border.all(color: _accent, width: 0.8)),
+    final modern = doc.style.template == DocumentTemplate.modern;
+    return DocumentFrame(
+      doc: doc,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(32, 26, 32, 0),
+            child: DocumentLetterhead(doc),
+          ),
+          Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(36, 30, 36, 30),
+              padding: const EdgeInsets.fromLTRB(36, 12, 36, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(institution, textAlign: TextAlign.center, style: style(24, weight: FontWeight.bold, color: _accent, height: 1.3)),
-                  if (contact.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(contact, textAlign: TextAlign.center, style: style(11)),
-                  ],
-                  const SizedBox(height: 10),
-                  const Divider(color: _accent, thickness: 1.2),
-                  const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(child: Text('${t('cert_serial')}: ${certificate.serial}', style: style(11))),
-                      Text('${t('cert_date')}: ${formatDate(certificate.issuedOn, locale)}', style: style(11)),
+                      Expanded(child: Text('${doc.t('cert_serial')}: ${certificate.serial}', style: paperText(11))),
+                      Text('${doc.t('cert_date')}: ${formatDate(certificate.issuedOn, doc.locale)}', style: paperText(11)),
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  DocumentTitle(doc, doc.t('cert_title_${certificate.kind.name}')),
                   const SizedBox(height: 22),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: _accent, width: 1.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        t('cert_title_${certificate.kind.name}'),
-                        style: style(18, weight: FontWeight.bold, color: _accent, height: 1.3),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Expanded(
-                    child: Text(body, textAlign: TextAlign.justify, style: style(13.5, height: 1.8)),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: _signature(t('cert_prepared_by'), style(11))),
-                      const SizedBox(width: 60),
-                      Expanded(child: _signature(t('head_signature'), style(11))),
-                    ],
-                  ),
+                  Expanded(child: Text(body, textAlign: TextAlign.justify, style: paperText(13.5, height: 1.8))),
+                  DocumentSignatures(doc, [doc.t('cert_prepared_by'), doc.t('head_signature')]),
+                  DocumentFooter(doc),
                 ],
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
-
-  Widget _signature(String label, TextStyle style) => Column(
-        children: [
-          const Divider(color: _ink, thickness: 0.8),
-          Text(label, textAlign: TextAlign.center, style: style),
-        ],
-      );
 }
 
-class CertificateViewScreen extends StatefulWidget {
+class CertificateViewScreen extends StatelessWidget {
   const CertificateViewScreen({
     super.key,
     required this.services,
@@ -402,49 +354,14 @@ class CertificateViewScreen extends StatefulWidget {
   final AppLocale locale;
 
   @override
-  State<CertificateViewScreen> createState() => _CertificateViewScreenState();
-}
-
-class _CertificateViewScreenState extends State<CertificateViewScreen> {
-  BusinessProfile? _profile;
-  bool _loading = true;
-
-  String t(String key) => AppText.get(widget.locale, key);
-
-  @override
-  void initState() {
-    super.initState();
-    widget.services.repository.getProfile().then((profile) {
-      if (mounted) {
-        setState(() {
-          _profile = profile;
-          _loading = false;
-        });
-      }
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: Text(t('cert_title_${widget.certificate.kind.name}'))),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
-    return DocumentPreviewScreen(
-      services: widget.services,
-      locale: widget.locale,
-      title: t('cert_title_${widget.certificate.kind.name}'),
-      filename: 'certificate_${widget.certificate.serial.replaceAll(RegExp(r'[^0-9A-Za-z_-]'), '-')}',
-      pageSize: widget.certificate.kind == CertificateKind.completion ? a4Landscape : a4Portrait,
-      page: CertificatePage(
-        certificate: widget.certificate,
-        institution: _profile?.name ?? '',
-        address: _profile?.address,
-        phone: _profile?.phone,
-        locale: widget.locale,
-      ),
+    return PrintableScreen(
+      services: services,
+      locale: locale,
+      title: AppText.get(locale, 'cert_title_${certificate.kind.name}'),
+      filename: 'certificate_${safeFilename(certificate.serial)}',
+      pageSize: (_) => certificate.kind == CertificateKind.completion ? a4Landscape : a4Portrait,
+      build: (doc) => CertificatePage(certificate: certificate, doc: doc),
     );
   }
 }

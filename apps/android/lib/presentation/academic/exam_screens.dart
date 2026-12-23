@@ -5,19 +5,9 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
-import '../common/printable.dart';
+import '../common/document_kit.dart';
+import '../documents/academic_documents.dart';
 import '../common/ui_kit.dart';
-
-String formatGpa(double gpa, AppLocale locale) {
-  final value = gpa.toStringAsFixed(2);
-  return locale == AppLocale.bangla ? toBanglaDigits(value) : value;
-}
-
-String formatMark(double? mark, AppLocale locale) {
-  if (mark == null) return '—';
-  final value = mark == mark.roundToDouble() ? mark.toStringAsFixed(0) : mark.toStringAsFixed(1);
-  return locale == AppLocale.bangla ? toBanglaDigits(value) : value;
-}
 
 /// Exams of the institution, newest first.
 class ExamListScreen extends StatefulWidget {
@@ -575,42 +565,27 @@ class MarksheetScreen extends StatelessWidget {
 
   String t(String key) => AppText.get(locale, key);
 
-  String _html(String institution) {
-    final rows = StringBuffer();
-    for (final s in result.subjects) {
-      rows.write('<tr><td>${htmlEscape(s.subject.name)}</td>'
-          '<td>${htmlEscape(formatCount(s.subject.fullMarks, locale))}</td>'
-          '<td>${htmlEscape(formatMark(s.obtained, locale))}</td>'
-          '<td>${htmlEscape(s.grade.letter)}</td>'
-          '<td>${htmlEscape(formatGpa(s.grade.point, locale))}</td></tr>');
-    }
-    final body = '''
-<p class="meta"><span>${htmlEscape(t('marksheet'))}: ${htmlEscape(exam.name)}</span><span>${htmlEscape(formatDate(exam.heldOn, locale))}</span></p>
-<p>${htmlEscape(t('student_name'))}: <strong>${htmlEscape(student.name)}</strong>${student.identifier == null ? '' : ' · ${htmlEscape(t('student_id'))}: ${htmlEscape(student.identifier!)}'}</p>
-<table><thead><tr><th>${htmlEscape(t('routine_subject'))}</th><th>${htmlEscape(t('exam_full_marks'))}</th><th>${htmlEscape(t('marks_obtained'))}</th><th>${htmlEscape(t('letter_grade'))}</th><th>${htmlEscape(t('grade_point'))}</th></tr></thead>
-<tbody>$rows</tbody></table>
-<p>${htmlEscape(t('total_marks'))}: ${htmlEscape(formatMark(result.total, locale))} / ${htmlEscape(formatCount(result.fullTotal, locale))} · ${htmlEscape(t('gpa'))}: <strong>${htmlEscape(formatGpa(result.gpa, locale))}</strong> (${htmlEscape(result.overallGrade.letter)})${result.position == null ? '' : ' · ${htmlEscape(t('merit_position').replaceFirst('{n}', formatCount(result.position!, locale)))}'}</p>
-<p>${htmlEscape(result.passed ? t('result_pass') : t('result_fail'))}</p>
-<div class="sign"><span>${htmlEscape(t('head_signature'))}</span></div>
-''';
-    return printablePage(
-      title: '${exam.name} - ${student.name}',
-      heading: institution,
-      bodyHtml: body,
-      lang: locale == AppLocale.bangla ? 'bn' : 'en',
-    );
-  }
-
   Future<void> _share(BuildContext context) async {
-    final profile = await services.repository.getProfile();
-    final html = _html(profile?.name ?? '');
-    final shared = await sharePrintable(
-      services,
-      filename: 'marksheet_${DateTime.now().millisecondsSinceEpoch}.html',
-      title: t('marksheet'),
-      html: html,
-    );
-    if (context.mounted) reportShare(context, shared, failure: t('share_failed'));
+    String? groupName;
+    for (final g in await services.institution.getGroups()) {
+      if (g.id == exam.groupId) groupName = g.name;
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: services,
+        locale: locale,
+        title: t('marksheet'),
+        filename: 'marksheet_${safeFilename(student.identifier ?? student.id)}_${exam.heldOn.year}',
+        build: (doc) => MarksheetPage(
+          doc: doc,
+          exam: exam,
+          student: student,
+          result: result,
+          details: [if (groupName != null) (t('group_student'), groupName)],
+        ),
+      ),
+    ));
   }
 
   @override

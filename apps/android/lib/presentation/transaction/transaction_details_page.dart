@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_services.dart';
+import '../documents/receipt_documents.dart';
+
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
@@ -12,9 +15,13 @@ class TransactionDetailsPage extends StatelessWidget {
     super.key,
     required this.transaction,
     this.locale = AppLocale.bangla,
+    this.services,
   });
 
   final TransactionRecord transaction;
+
+  /// When given, the receipt opens as a printable page; otherwise as text.
+  final AppServices? services;
   final AppLocale locale;
 
   String t(String key) => AppText.get(locale, key);
@@ -46,13 +53,12 @@ class TransactionDetailsPage extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.share_outlined),
               tooltip: t('share_receipt'),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                builder: (_) => ShareReceiptSheet(
-                  transaction: transaction,
-                  locale: locale,
-                ),
-              ),
+              onPressed: () => services != null
+                  ? openSaleReceipt(context, services: services!, locale: locale, record: transaction)
+                  : showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => ShareReceiptSheet(transaction: transaction, locale: locale),
+                    ),
             ),
         ],
       ),

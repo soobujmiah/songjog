@@ -453,7 +453,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: _locale),
+            builder: (_) => TransactionDetailsPage(transaction: transaction, locale: _locale, services: widget.services),
           ),
         ),
         child: Padding(
