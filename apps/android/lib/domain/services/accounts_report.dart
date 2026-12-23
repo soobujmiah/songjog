@@ -142,6 +142,9 @@ Iterable<LedgerEntry> entriesFromTransactions(Iterable<TransactionRecord> record
         yield LedgerEntry.income(record.createdAt, record.totalMinor, IncomeSource.sales);
       case TransactionType.serviceSale:
         yield LedgerEntry.income(record.createdAt, record.totalMinor, IncomeSource.serviceSales);
+      case TransactionType.returnTransaction:
+        // A return takes its value back off sales income.
+        yield LedgerEntry.income(record.createdAt, -record.totalMinor, IncomeSource.sales);
       case TransactionType.expense:
         yield LedgerEntry.expense(record.createdAt, record.totalMinor, ExpenseHeads.of(record));
       case TransactionType.purchase:

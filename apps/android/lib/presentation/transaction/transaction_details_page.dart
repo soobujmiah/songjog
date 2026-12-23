@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../domain/services/sale_returns.dart';
+import '../common/ui_kit.dart';
 import '../documents/receipt_documents.dart';
+import 'sale_return_screen.dart';
 
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/transaction.dart';
@@ -47,7 +50,7 @@ class TransactionDetailsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('sale_title')),
+        title: Text(transaction.type == TransactionType.returnTransaction ? t('return_done') : t('sale_title')),
         actions: [
           if (transaction.type == TransactionType.sale || transaction.type == TransactionType.serviceSale)
             IconButton(
@@ -179,12 +182,78 @@ class TransactionDetailsPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'ID: ${transaction.id}',
+              '${t('receipt_no')}: ${receiptNumberText(transaction.id, locale)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (services != null &&
+                (transaction.type == TransactionType.sale || transaction.type == TransactionType.serviceSale)) ...[
+              const SizedBox(height: 16),
+              _ReturnsSection(services: services!, sale: transaction, locale: locale),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Returns already taken against a sale, and the button to take one.
+class _ReturnsSection extends StatefulWidget {
+  const _ReturnsSection({required this.services, required this.sale, required this.locale});
+
+  final AppServices services;
+  final TransactionRecord sale;
+  final AppLocale locale;
+
+  @override
+  State<_ReturnsSection> createState() => _ReturnsSectionState();
+}
+
+class _ReturnsSectionState extends State<_ReturnsSection> {
+  late Future<List<TransactionRecord>> _returns = _load();
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  Future<List<TransactionRecord>> _load() async =>
+      returnsOf(widget.sale, await widget.services.repository.getTransactions());
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<TransactionRecord>>(
+      future: _returns,
+      builder: (context, snapshot) {
+        final returns = snapshot.data ?? const <TransactionRecord>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final r in returns)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.assignment_return_outlined),
+                title: Text('${t('return_done')} · ${formatMoney(r.totalMinor, widget.locale)}'),
+                subtitle: Text([
+                  formatDate(r.createdAt, widget.locale),
+                  '${t('return_refund')}: ${formatMoney(r.paidMinor, widget.locale)}',
+                  if (r.note != null) r.note!,
+                ].join(' · ')),
+              ),
+            OutlinedButton.icon(
+              key: const Key('open_sale_return'),
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+                  builder: (_) => SaleReturnScreen(services: widget.services, sale: widget.sale, locale: widget.locale),
+                ));
+                if (saved == true && mounted) {
+                  setState(() => _returns = _load());
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('return_saved'))));
+                }
+              },
+              icon: const Icon(Icons.assignment_return_outlined),
+              label: Text(t('return_title')),
+            ),
+          ],
+        );
+      },
     );
   }
 }

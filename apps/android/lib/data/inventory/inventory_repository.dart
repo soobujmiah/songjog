@@ -1,7 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
 /// Why a product's stock changed.
-enum InventoryMovementKind { received, sold, adjusted, damaged }
+/// [returned] is stock a customer brought back.
+enum InventoryMovementKind { received, sold, adjusted, damaged, returned }
 
 class InventoryMovement {
   const InventoryMovement({

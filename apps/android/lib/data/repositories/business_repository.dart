@@ -88,6 +88,8 @@ class DefaultBusinessRepository implements BusinessRepository {
           balance += tx.dueMinor;
         } else if (tx.type == TransactionType.paymentReceived) {
           balance -= tx.paidMinor;
+        } else if (tx.type == TransactionType.returnTransaction) {
+          balance -= tx.totalMinor - tx.paidMinor;
         }
       }
     }

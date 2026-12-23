@@ -452,11 +452,13 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                 children: [
                   Text(money(transaction.totalMinor), style: Theme.of(context).textTheme.titleSmall),
                   Text(
-                    t(transaction.paymentStatus.name == 'paid'
-                        ? 'paid_status'
-                        : transaction.paymentStatus.name == 'partial'
-                            ? 'partial_status'
-                            : 'unpaid_status'),
+                    transaction.type == TransactionType.returnTransaction
+                        ? t('return_done')
+                        : t(transaction.paymentStatus.name == 'paid'
+                            ? 'paid_status'
+                            : transaction.paymentStatus.name == 'partial'
+                                ? 'partial_status'
+                                : 'unpaid_status'),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                 ],
