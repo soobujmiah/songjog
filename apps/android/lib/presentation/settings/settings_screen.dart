@@ -13,6 +13,7 @@ import '../../domain/models/business_profile.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../auth/account_screen.dart';
 import '../common/change_history_screen.dart';
+import '../own_page/own_page_screen.dart';
 import 'organization_settings.dart';
 import 'backup_restore_flow.dart';
 import 'document_style_screen.dart';
@@ -180,6 +181,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: Text(t('rename_terms_short')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _push(RenameTermsScreen(services: widget.services, workspace: workspace, locale: _locale)),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            key: const Key('open_own_page'),
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(t('own_page_title')),
+            subtitle: Text(t('own_page_short')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(OwnPageScreen(services: widget.services, locale: _locale)),
           ),
           if (!workspace.isInstitution) ...[
             const Divider(height: 1),

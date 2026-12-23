@@ -30,6 +30,7 @@ import '../data/repositories/business_repository.dart';
 import '../data/loyalty/loyalty_repository.dart';
 import '../data/settings/change_log.dart';
 import '../domain/models/loyalty.dart';
+import '../domain/models/own_page.dart';
 import '../data/settings/key_value_settings.dart';
 import '../domain/models/document_style.dart';
 import '../data/cash/cash_close_repository.dart';
@@ -130,6 +131,9 @@ class AppServices {
 
   /// The institution's own look for printed pages.
   late final DocumentStyleStore documentStyles = DocumentStyleStore(keyValues.read, keyValues.write);
+
+  /// The organization's own page, kept on the phone.
+  late final OwnPageStore ownPage = OwnPageStore(read: keyValues.read, write: keyValues.write);
 
   /// Staff pay, recorded as salary expenses in the shared ledger.
   late final StaffService staffService = StaffService(staff: staff, business: repository);
