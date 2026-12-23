@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -222,38 +224,55 @@ class DocumentFrame extends StatelessWidget {
   }
 }
 
-/// Signature lines at the foot of a page. The last one carries the
-/// signatory's name and title from the style, when set.
+/// Signature lines at the foot of a page. Each spot shows the signer the
+/// institution chose for it in settings, or a blank line to sign by hand.
+/// A spot with no choice keeps the old default: the last one carries the
+/// main signatory from the style.
 class DocumentSignatures extends StatelessWidget {
   const DocumentSignatures(this.doc, this.labels, {super.key});
 
   final DocumentContext doc;
   final List<String> labels;
 
+  String? _roleOf(String label) => signatureRoles.where((r) => doc.t(r) == label).firstOrNull;
+
   @override
   Widget build(BuildContext context) {
     final s = doc.style;
-    Widget line(String label, {bool last = false}) => Expanded(
-          child: Column(
-            children: [
-              SizedBox(
-                height: 34,
-                child: last && s.signaturePng != null
-                    ? Image.memory(s.signaturePng!, fit: BoxFit.contain, alignment: Alignment.bottomCenter)
-                    : null,
-              ),
-              Container(height: 0.8, color: paperInk),
-              const SizedBox(height: 3),
-              if (last && s.signatoryName != null)
-                Text(s.signatoryName!, textAlign: TextAlign.center, style: paperText(11, weight: FontWeight.w600)),
-              Text(
-                last && s.signatoryTitle != null ? s.signatoryTitle! : label,
-                textAlign: TextAlign.center,
-                style: paperText(10.5),
-              ),
-            ],
-          ),
-        );
+    Widget line(String label, {bool last = false}) {
+      final role = _roleOf(label);
+      final choice = role == null ? null : s.slots[role];
+      Uint8List? png;
+      String? name;
+      String caption = label;
+      if (choice == signatureBlank) {
+        // A clean line to sign by hand.
+      } else if (choice != null && s.signerById(choice) != null) {
+        final signer = s.signerById(choice)!;
+        png = signer.png;
+        name = signer.name;
+        caption = signer.title ?? label;
+      } else if (last) {
+        png = s.signaturePng;
+        name = s.signatoryName;
+        caption = s.signatoryTitle ?? label;
+      }
+      return Expanded(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 34,
+              child: png != null ? Image.memory(png, fit: BoxFit.contain, alignment: Alignment.bottomCenter) : null,
+            ),
+            Container(height: 0.8, color: paperInk),
+            const SizedBox(height: 3),
+            if (name != null) Text(name, textAlign: TextAlign.center, style: paperText(11, weight: FontWeight.w600)),
+            Text(caption, textAlign: TextAlign.center, style: paperText(10.5)),
+          ],
+        ),
+      );
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

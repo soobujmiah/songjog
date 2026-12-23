@@ -120,4 +120,27 @@ void main() {
       expect(tester.takeException(), isNull, reason: template.name);
     }
   });
+
+  testWidgets('each signature spot shows its chosen signer, or a blank line to sign by hand', (tester) async {
+    final style = DocumentStyle(
+      signatoryName: 'পুরোনো নাম',
+      signers: [Signer(id: 's1', name: 'রহিম উদ্দিন', title: 'প্রধান শিক্ষক', png: _png)],
+      slots: const {'head_signature': 's1', 'class_teacher_signature': signatureBlank},
+    );
+    final back = DocumentStyle.fromJson(jsonDecode(jsonEncode(style.toJson())) as Map<String, Object?>);
+    expect(back.signers.single.png, isNotNull);
+    expect(back.slots['class_teacher_signature'], signatureBlank);
+
+    final doc = DocumentContext(profile: _profile, style: back, locale: locale);
+    await show(
+      tester,
+      DocumentSignatures(doc, [t('class_teacher_signature'), t('head_signature')]),
+      const Size(600, 120),
+    );
+    expect(find.text('রহিম উদ্দিন'), findsOneWidget);
+    expect(find.text('প্রধান শিক্ষক'), findsOneWidget);
+    expect(find.text(t('class_teacher_signature')), findsOneWidget);
+    expect(find.text('পুরোনো নাম'), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+  });
 }

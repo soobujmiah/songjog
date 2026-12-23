@@ -16,6 +16,35 @@ enum DocumentTemplate {
 /// Paper the counter receipt is made for.
 enum ReceiptPaper { roll58, roll80, a4 }
 
+/// One person who signs papers, such as the head teacher or a doctor, with
+/// their saved signature image. A signer with no image prints as a blank line
+/// for a hand signature.
+class Signer {
+  const Signer({required this.id, required this.name, this.title, this.png});
+
+  final String id;
+  final String name;
+  final String? title;
+  final Uint8List? png;
+
+  Signer copyWith({String? name, String? Function()? title, Uint8List? Function()? png}) =>
+      Signer(id: id, name: name ?? this.name, title: title == null ? this.title : title(), png: png == null ? this.png : png());
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'title': title, 'png': png == null ? null : base64Encode(png!)};
+}
+
+/// The signature spots that printed papers have, by label key.
+const signatureRoles = <String>[
+  'head_signature', 'class_teacher_signature', 'guardian_signature', 'cert_prepared_by',
+  'result_prepared_by', 'result_checked_by', 'receipt_received_by', 'receipt_paid_by',
+  'receipt_customer_signature', 'receipt_payer_signature', 'receipt_receiver_signature',
+  'rx_doctor_signature', 'meeting_chair', 'meeting_secretary', 'election_officer',
+  'profile_sign_student', 'profile_sign_patient', 'profile_sign_member',
+];
+
+/// What a signature spot shows when set: a saved signer, or a blank line.
+const signatureBlank = 'blank';
+
 /// The institution's own look for receipts, certificates, marksheets and
 /// prescriptions. Set once in settings; every printed page uses it.
 class DocumentStyle {
@@ -29,6 +58,8 @@ class DocumentStyle {
     this.signatoryTitle,
     this.logoPng,
     this.signaturePng,
+    this.signers = const [],
+    this.slots = const {},
   });
 
   static const defaultAccent = 0xFF0B5D57;
@@ -53,6 +84,15 @@ class DocumentStyle {
   /// The signatory's signature as a small PNG, printed above their line.
   final Uint8List? signaturePng;
 
+  /// Everyone whose signature is saved.
+  final List<Signer> signers;
+
+  /// Signature spot (a key from [signatureRoles]) to a signer id or
+  /// [signatureBlank]. A spot not listed keeps the default.
+  final Map<String, String> slots;
+
+  Signer? signerById(String id) => signers.where((s) => s.id == id).firstOrNull;
+
   DocumentStyle copyWith({
     DocumentTemplate? template,
     int? accent,
@@ -63,6 +103,8 @@ class DocumentStyle {
     String? Function()? signatoryTitle,
     Uint8List? Function()? logoPng,
     Uint8List? Function()? signaturePng,
+    List<Signer>? signers,
+    Map<String, String>? slots,
   }) =>
       DocumentStyle(
         template: template ?? this.template,
@@ -74,6 +116,8 @@ class DocumentStyle {
         signatoryTitle: signatoryTitle == null ? this.signatoryTitle : signatoryTitle(),
         logoPng: logoPng == null ? this.logoPng : logoPng(),
         signaturePng: signaturePng == null ? this.signaturePng : signaturePng(),
+        signers: signers ?? this.signers,
+        slots: slots ?? this.slots,
       );
 
   Map<String, Object?> toJson() => {
@@ -86,6 +130,8 @@ class DocumentStyle {
         'signatory_title': signatoryTitle,
         'logo_png': logoPng == null ? null : base64Encode(logoPng!),
         'signature_png': signaturePng == null ? null : base64Encode(signaturePng!),
+        'signers': [for (final s in signers) s.toJson()],
+        'slots': slots,
       };
 
   /// Reads a stored style. Unknown or damaged values fall back to defaults
@@ -104,6 +150,8 @@ class DocumentStyle {
     }
 
     final logo = image(json['logo_png']);
+    final rawSigners = json['signers'];
+    final rawSlots = json['slots'];
     final accent = json['accent'];
     return DocumentStyle(
       template: pick(DocumentTemplate.values, json['template'], DocumentTemplate.classic),
@@ -115,6 +163,17 @@ class DocumentStyle {
       signatoryTitle: text(json['signatory_title']),
       logoPng: logo,
       signaturePng: image(json['signature_png']),
+      signers: [
+        if (rawSigners is List)
+          for (final r in rawSigners)
+            if (r is Map && r['id'] is String && text(r['name']) != null)
+              Signer(id: r['id'] as String, name: text(r['name'])!, title: text(r['title']), png: image(r['png'])),
+      ],
+      slots: {
+        if (rawSlots is Map)
+          for (final e in rawSlots.entries)
+            if (e.key is String && e.value is String) e.key as String: e.value as String,
+      },
     );
   }
 }

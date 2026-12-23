@@ -174,8 +174,8 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
             Text(t('bulk_charge_hint'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: Space.md),
             DropdownButtonFormField<String>(
-              key: const Key('bulk_charge_target'),
-              initialValue: _target,
+              key: ValueKey('bulk_charge_target_${_groups.length}'),
+              initialValue: _target == 'all' || _groups.any((g) => 'g:${g.id}' == _target) ? _target : null,
               isExpanded: true,
               decoration: InputDecoration(labelText: t('bulk_charge_who'), border: const OutlineInputBorder()),
               items: [

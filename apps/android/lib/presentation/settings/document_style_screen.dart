@@ -126,6 +126,15 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
     }
   }
 
+  Future<void> _editSigner(Signer? existing) async {
+    final result = await showDialog<Signer>(context: context, builder: (_) => _SignerDialog(locale: widget.locale, existing: existing));
+    if (result == null || !mounted) return;
+    setState(() => _style = _style!.copyWith(signers: [
+          for (final s in _style!.signers) if (s.id != result.id) s,
+          result,
+        ]));
+  }
+
   Future<void> _pickLogo() async {
     final messenger = ScaffoldMessenger.of(context);
     final bytes = await LogoFiles.pick();
@@ -326,6 +335,74 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                       ),
                     ],
                   ),
+                  _section(t('signers_title')),
+                  Text(t('signers_hint'), style: Theme.of(context).textTheme.bodySmall),
+                  for (final signer in style.signers)
+                    Card(
+                      child: ListTile(
+                        key: Key('signer_${signer.id}'),
+                        leading: Container(
+                          width: 72,
+                          height: 36,
+                          color: Colors.white,
+                          alignment: Alignment.center,
+                          child: signer.png == null
+                              ? Text(t('signer_blank_short'), style: const TextStyle(color: Colors.black54, fontSize: 11))
+                              : Image.memory(signer.png!, fit: BoxFit.contain),
+                        ),
+                        title: Text(signer.name),
+                        subtitle: signer.title == null ? null : Text(signer.title!),
+                        onTap: () => _editSigner(signer),
+                        trailing: IconButton(
+                          tooltip: t('document_logo_remove'),
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => setState(() => _style = _style!.copyWith(
+                                signers: _style!.signers.where((x) => x.id != signer.id).toList(),
+                                slots: {for (final e in _style!.slots.entries) if (e.value != signer.id) e.key: e.value},
+                              )),
+                        ),
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('signer_add'),
+                      onPressed: () => _editSigner(null),
+                      icon: const Icon(Icons.person_add_alt_outlined),
+                      label: Text(t('signer_add')),
+                    ),
+                  ),
+                  _section(t('signature_slots_title')),
+                  Text(t('signature_slots_hint'), style: Theme.of(context).textTheme.bodySmall),
+                  for (final role in signatureRoles)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.sm),
+                      child: Row(children: [
+                        Expanded(child: Text(t(role))),
+                        const SizedBox(width: Space.sm),
+                        SizedBox(
+                          width: 170,
+                          child: DropdownButton<String>(
+                            key: Key('slot_$role'),
+                            isExpanded: true,
+                            value: style.slots[role] == signatureBlank || style.signerById(style.slots[role] ?? '') != null
+                                ? style.slots[role]!
+                                : '',
+                            items: [
+                              DropdownMenuItem(value: '', child: Text(t('signature_slot_default'), overflow: TextOverflow.ellipsis)),
+                              DropdownMenuItem(value: signatureBlank, child: Text(t('signature_slot_blank'), overflow: TextOverflow.ellipsis)),
+                              for (final signer in style.signers)
+                                DropdownMenuItem(value: signer.id, child: Text(signer.name, overflow: TextOverflow.ellipsis)),
+                            ],
+                            onChanged: (v) => setState(() {
+                              final slots = {..._style!.slots}..remove(role);
+                              if (v != null && v.isNotEmpty) slots[role] = v;
+                              _style = _style!.copyWith(slots: slots);
+                            }),
+                          ),
+                        ),
+                      ]),
+                    ),
                   _section(t('receipt_paper')),
                   SegmentedButton<ReceiptPaper>(
                     segments: [
@@ -368,4 +445,94 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
             ),
     );
   }
+}
+
+class _SignerDialog extends StatefulWidget {
+  const _SignerDialog({required this.locale, this.existing});
+
+  final AppLocale locale;
+  final Signer? existing;
+
+  @override
+  State<_SignerDialog> createState() => _SignerDialogState();
+}
+
+class _SignerDialogState extends State<_SignerDialog> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _title = TextEditingController(text: widget.existing?.title ?? '');
+  late Uint8List? _png = widget.existing?.png;
+  bool _failed = false;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final bytes = await LogoFiles.pick();
+    if (bytes == null) return;
+    try {
+      final png = await shrinkLogo(bytes, maxSide: 480);
+      if (mounted) setState(() => _png = png);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.existing == null ? t('signer_add') : t('edit_details')),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextField(key: const Key('signer_name'), controller: _name, decoration: InputDecoration(labelText: t('signer_name'))),
+            TextField(
+              key: const Key('signer_title'),
+              controller: _title,
+              decoration: InputDecoration(labelText: t('signer_title'), hintText: t('signer_title_hint')),
+            ),
+            const SizedBox(height: Space.md),
+            Container(
+              height: 64,
+              decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Theme.of(context).dividerColor)),
+              alignment: Alignment.center,
+              child: _png == null
+                  ? Text(t('signer_blank_hint'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54, fontSize: 12))
+                  : Image.memory(_png!, fit: BoxFit.contain),
+            ),
+            if (_failed) Text(t('document_logo_failed'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Wrap(spacing: Space.sm, children: [
+              TextButton.icon(
+                key: const Key('signer_pick'),
+                onPressed: _pick,
+                icon: const Icon(Icons.draw_outlined),
+                label: Text(t('document_signature_pick')),
+              ),
+              if (_png != null) TextButton(onPressed: () => setState(() => _png = null), child: Text(t('signer_use_blank'))),
+            ]),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+          FilledButton(
+            key: const Key('signer_save'),
+            onPressed: () {
+              if (_name.text.trim().isEmpty) return;
+              Navigator.pop(
+                context,
+                Signer(
+                  id: widget.existing?.id ?? 'sig-${DateTime.now().microsecondsSinceEpoch}',
+                  name: _name.text.trim(),
+                  title: _title.text.trim().isEmpty ? null : _title.text.trim(),
+                  png: _png,
+                ),
+              );
+            },
+            child: Text(t('save')),
+          ),
+        ],
+      );
 }

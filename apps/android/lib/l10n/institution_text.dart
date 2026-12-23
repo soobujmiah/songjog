@@ -1655,6 +1655,19 @@ class InstitutionText {
     'pcat_gift': 'উপহার',
     'pcat_other_income': 'অন্যান্য আয়',
     'entity_money_entry': 'ব্যক্তিগত লেনদেন',
+    'signers_title': 'স্বাক্ষরকারীরা',
+    'signers_hint': 'প্রধান শিক্ষক, শ্রেণি শিক্ষক, হিসাবরক্ষক বা ডাক্তারের মতো যাঁরা কাগজে সই করেন তাঁদের একবার যোগ করুন। স্বাক্ষরের ছবি না দিলে ছাপা কাগজে ফাঁকা দাগ থাকবে, হাতে সই করার জন্য।',
+    'signer_blank_short': 'হাতে সই',
+    'signer_add': 'স্বাক্ষরকারী যোগ করুন',
+    'signer_name': 'নাম',
+    'signer_title': 'পদবি',
+    'signer_title_hint': 'যেমন প্রধান শিক্ষক',
+    'signer_blank_hint': 'স্বাক্ষরের ছবি নেই, কাগজে ফাঁকা দাগ থাকবে',
+    'signer_use_blank': 'ছবি বাদ দিন',
+    'signature_slots_title': 'কোন কাগজে কার স্বাক্ষর',
+    'signature_slots_hint': 'রসিদ, সনদ, ফলাফল পত্র, ব্যবস্থাপত্র ও অন্য কাগজের প্রতিটি স্বাক্ষরের জায়গায় কে সই করবেন বেছে নিন। ফাঁকা বেছে নিলে হাতে সই করার জায়গা থাকবে।',
+    'signature_slot_default': 'আগের মতো',
+    'signature_slot_blank': 'ফাঁকা, হাতে সই',
   };
 
   static const Map<String, String> english = {
@@ -3308,5 +3321,18 @@ class InstitutionText {
     'pcat_gift': 'Gift',
     'pcat_other_income': 'Other income',
     'entity_money_entry': 'Personal entry',
+    'signers_title': 'Signatories',
+    'signers_hint': 'Add everyone who signs papers once, such as the principal, a class teacher, the accountant or a doctor. Without a signature image, the printed page shows a blank line to sign by hand.',
+    'signer_blank_short': 'Hand sign',
+    'signer_add': 'Add signatory',
+    'signer_name': 'Name',
+    'signer_title': 'Title',
+    'signer_title_hint': 'For example Principal',
+    'signer_blank_hint': 'No signature image; the page shows a blank line',
+    'signer_use_blank': 'Remove image',
+    'signature_slots_title': 'Who signs where',
+    'signature_slots_hint': 'Choose who signs each spot on receipts, certificates, result sheets, prescriptions and other papers. Choose blank to leave room for a hand signature.',
+    'signature_slot_default': 'Default',
+    'signature_slot_blank': 'Blank, sign by hand',
   };
 }
