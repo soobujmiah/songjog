@@ -255,7 +255,8 @@ void main() {
 
     await tester.tap(find.text('Tuition'));
     await tester.pumpAndSettle();
-    expect(find.text(t('money_receipt')), findsOneWidget);
+    // The title shows in the app bar and on the page itself.
+    expect(find.text(t('money_receipt')), findsNWidgets(2));
     expect(find.textContaining('Rahim Uddin'), findsWidgets);
   });
 }
