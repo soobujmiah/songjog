@@ -67,6 +67,15 @@ void main() {
 
   String t(String key) => AppText.get(locale, key);
 
+  setUp(() {
+    // The dashboard's figures are tiles now; a phone-height screen keeps the
+    // recent list in view.
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(1080, 3600);
+    view.devicePixelRatio = 2;
+    addTearDown(view.reset);
+  });
+
   late InMemoryStore store;
   late AppServices services;
 
@@ -203,7 +212,9 @@ void main() {
         await tester.pumpAndSettle();
         final label = AppText.get(testLocale, 'products');
         final productLabel = find.text(label);
-        await tester.ensureVisible(productLabel);
+        // The figures sit in tiles above the actions; on a small, enlarged
+        // screen the actions are further down and built only when scrolled to.
+        await tester.scrollUntilVisible(productLabel, 200, scrollable: find.byType(Scrollable).first);
         await tester.pumpAndSettle();
         final action = find.ancestor(of: productLabel, matching: find.byType(InkWell)).first;
         // Bring the whole button into view, not just its label, so the tap
