@@ -151,47 +151,14 @@ class _RenameTermsScreenState extends State<RenameTermsScreen> {
   Future<void> _edit(String key) async {
     final names = _names!;
     final original = AppText.original(widget.locale, key);
-    final controller = TextEditingController(text: names[widget.locale]![key] ?? original);
-    String? problem;
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialog) => AlertDialog(
-          title: Text(t('rename_title')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${t('rename_original')}: $original', style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: Space.sm),
-              TextField(
-                key: const Key('rename_field'),
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(border: const OutlineInputBorder(), errorText: problem == null ? null : t(problem!)),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(t('rename_reset'))),
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
-            FilledButton(
-              key: const Key('rename_save'),
-              onPressed: () {
-                final issue = TermOverrides.purityProblem(widget.locale, controller.text);
-                if (issue != null) {
-                  setDialog(() => problem = issue);
-                  return;
-                }
-                Navigator.pop(context, controller.text.trim());
-              },
-              child: Text(t('save')),
-            ),
-          ],
-        ),
+      builder: (_) => _RenameDialog(
+        locale: widget.locale,
+        original: original,
+        current: names[widget.locale]![key] ?? original,
       ),
     );
-    controller.dispose();
     if (result == null || !mounted) return;
     final updated = {for (final e in names.entries) e.key: Map<String, String>.of(e.value)};
     if (result.isEmpty || result == original) {
@@ -245,6 +212,68 @@ class _RenameTermsScreenState extends State<RenameTermsScreen> {
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// Asks for a new name; owns its text field so it is disposed with the dialog.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.locale, required this.original, required this.current});
+
+  final AppLocale locale;
+  final String original;
+  final String current;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.current);
+  String? _problem;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(t('rename_title')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${t('rename_original')}: ${widget.original}', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: Space.sm),
+          TextField(
+            key: const Key('rename_field'),
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(border: const OutlineInputBorder(), errorText: _problem == null ? null : t(_problem!)),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(t('rename_reset'))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+        FilledButton(
+          key: const Key('rename_save'),
+          onPressed: () {
+            final issue = TermOverrides.purityProblem(widget.locale, _controller.text);
+            if (issue != null) {
+              setState(() => _problem = issue);
+              return;
+            }
+            Navigator.pop(context, _controller.text.trim());
+          },
+          child: Text(t('save')),
+        ),
+      ],
     );
   }
 }

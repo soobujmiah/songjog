@@ -184,6 +184,12 @@ void main() {
   }
 
   setUp(() async {
+    // Settings now open with the account and organization parts; a tall
+    // screen keeps the app part in view without scrolling.
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(1080, 4800);
+    view.devicePixelRatio = 2;
+    addTearDown(view.reset);
     await buildServices();
   });
 
