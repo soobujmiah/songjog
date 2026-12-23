@@ -12,7 +12,8 @@ import {
   MaxLength,
 } from 'class-validator';
 
-const UUID_OR_EMPTY = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i;
+const UUID_OR_EMPTY =
+  /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i;
 
 export class UpdateOrganizationPageDto {
   @IsOptional()
