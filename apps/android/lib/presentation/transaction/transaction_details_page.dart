@@ -245,7 +245,9 @@ class _ReturnsSectionState extends State<_ReturnsSection> {
                   builder: (_) => SaleReturnScreen(services: widget.services, sale: widget.sale, locale: widget.locale),
                 ));
                 if (saved == true && mounted) {
-                  setState(() => _returns = _load());
+                  setState(() {
+                    _returns = _load();
+                  });
                   messenger.showSnackBar(SnackBar(content: Text(t('return_saved'))));
                 }
               },
