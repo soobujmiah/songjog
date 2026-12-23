@@ -6,6 +6,7 @@ import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
 import '../institution/institution_dashboard_page.dart';
+import '../member/member_home_screen.dart';
 import '../personal/personal_home_screen.dart';
 import 'module_picker_screen.dart';
 import 'workspace_home_page.dart';
@@ -69,6 +70,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
               ),
             ),
           );
+        }
+        if (profile.businessType == BusinessType.member) {
+          return MemberHomeScreen(services: widget.services, locale: widget.locale, onLocaleChanged: widget.onLocaleChanged);
         }
         if (profile.businessType == BusinessType.personal) {
           return PersonalHomeScreen(services: widget.services, locale: widget.locale, onLocaleChanged: widget.onLocaleChanged);

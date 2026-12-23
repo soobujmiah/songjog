@@ -13,6 +13,7 @@ import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
 import 'l10n/term_overrides.dart';
 import 'presentation/security/lock_screen.dart';
+import 'presentation/welcome/brand_splash.dart';
 import 'presentation/welcome/welcome_page.dart';
 import 'presentation/workspace/workspace_picker_screen.dart';
 import 'presentation/workspace/workspace_shell.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
   runApp(
     SongjogBootstrap(
       locale: initialLocale,
+      splash: const Duration(milliseconds: 1600),
       createServices: () async {
         final directory = await WorkspaceDirectory.load();
         final entry = directory.active;
@@ -107,10 +109,14 @@ class SongjogBootstrap extends StatefulWidget {
     super.key,
     required this.locale,
     required this.createServices,
+    this.splash = Duration.zero,
   });
 
   final AppLocale locale;
   final Future<AppServices> Function() createServices;
+
+  /// How long the opening screen with the logo and name stays at the least.
+  final Duration splash;
 
   @override
   State<SongjogBootstrap> createState() => _SongjogBootstrapState();
@@ -118,11 +124,17 @@ class SongjogBootstrap extends StatefulWidget {
 
 class _SongjogBootstrapState extends State<SongjogBootstrap> {
   late Future<AppServices> _services;
+  late bool _splashing = widget.splash > Duration.zero;
 
   @override
   void initState() {
     super.initState();
     _services = widget.createServices();
+    if (_splashing) {
+      Future<void>.delayed(widget.splash, () {
+        if (mounted) setState(() => _splashing = false);
+      });
+    }
     AppRestart.requests.addListener(_restart);
   }
 
@@ -152,9 +164,10 @@ class _SongjogBootstrapState extends State<SongjogBootstrap> {
     return FutureBuilder<AppServices>(
       future: _services,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const MaterialApp(
-            home: Scaffold(body: Center(child: CircularProgressIndicator())),
+        if (_splashing || snapshot.connectionState != ConnectionState.done) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: BrandSplash(locale: widget.locale),
           );
         }
         if (snapshot.error is NoActiveWorkspace) {

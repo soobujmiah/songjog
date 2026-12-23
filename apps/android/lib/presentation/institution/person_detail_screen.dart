@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../application/member/member_pass_builder.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/class_setup.dart';
 import '../../domain/models/fee_heads.dart';
@@ -13,6 +15,7 @@ import '../../l10n/app_text.dart';
 import '../../domain/models/change_entry.dart';
 import '../common/change_history_screen.dart';
 import '../common/document_kit.dart';
+import '../common/document_output.dart';
 import '../documents/member_card.dart';
 import '../documents/receipt_documents.dart';
 import '../settings/document_style_screen.dart';
@@ -464,6 +467,36 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     if (!opened) messenger.showSnackBar(SnackBar(content: Text(t('page_link_failed'))));
   }
 
+  /// Sends this person their own copy of what the organization shares with
+  /// them, as a file they open in their own Songjog app.
+  Future<void> _sharePass() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('member_pass_send')),
+        content: Text(t('member_pass_send_body_${_kind.name}')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(key: const Key('member_pass_send_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('member_pass_send_go'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final pass = await buildMemberPass(widget.services, _person!.id);
+      if (pass == null) return;
+      final path = await DocumentOutput.save(
+        'songjog-pass-${toLatinDigits(_person!.identifier ?? _person!.id).replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')}.songjog',
+        Uint8List.fromList(utf8.encode(pass.encode())),
+      );
+      final shared = await widget.services.shareService.shareFile(path: path, mimeType: 'application/json', title: t('member_pass_send'));
+      if (!shared) messenger.showSnackBar(SnackBar(content: Text(t('share_failed'))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t('document_failed'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -482,6 +515,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               tooltip: t('id_card_${_kind.name}'),
               icon: const Icon(Icons.badge_outlined),
               onPressed: _idCard,
+            ),
+            IconButton(
+              key: const Key('person_share_pass'),
+              tooltip: t('member_pass_send'),
+              icon: const Icon(Icons.send_to_mobile_outlined),
+              onPressed: _sharePass,
             ),
             IconButton(
               key: const Key('person_history'),

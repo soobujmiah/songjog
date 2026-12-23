@@ -30,6 +30,10 @@ enum BusinessType {
 
   /// One person's own money: income, spending, budgets, debts and goals.
   personal,
+
+  /// Someone who receives services: a student, guardian, patient, member or
+  /// customer who sees what their organizations share with them.
+  member,
 }
 
 class BusinessProfile {

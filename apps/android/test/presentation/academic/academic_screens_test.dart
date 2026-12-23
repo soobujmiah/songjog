@@ -28,6 +28,7 @@ import 'package:songjog/presentation/institution/dues_list_screen.dart';
 import 'package:songjog/presentation/institution/bulk_charge_screen.dart';
 import 'package:songjog/presentation/academic/calendar_screen.dart';
 import 'package:songjog/domain/models/holidays.dart';
+import 'package:songjog/application/member/member_pass_builder.dart';
 import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
@@ -380,5 +381,20 @@ void main() {
     expect(find.text('গণিত'), findsNothing);
     expect(find.text(t('calendar_no_classes')), findsOneWidget);
   });
-}
 
+  test('a student pass carries their fees, payments, routine and notices', () async {
+    await institution.addCharge(Charge(id: 'c1', personId: 'rima', amountMinor: 200000, purpose: 'ভর্তি ফি', createdAt: DateTime(2026, 1, 2)));
+    await institution.addCollection(Collection(
+      id: 'p1', personId: 'rima', amountMinor: 50000, purpose: 'ভর্তি ফি', method: CollectionMethod.cash, createdAt: DateTime(2026, 1, 2)));
+    await academic.saveRoutineSlot(const RoutineSlot(
+      id: 'r1', groupId: 'g6', weekday: DateTime.saturday, startMinute: 600, endMinute: 645, subject: 'গণিত'));
+    await academic.saveNotice(Notice(id: 'n1', title: 'অভিভাবক সভা', body: 'শনিবার সকাল ১০টা', publishedAt: DateTime(2026, 12, 20)));
+    final pass = (await buildMemberPass(services, 'rima', now: DateTime(2026, 12, 23)))!;
+    expect(pass.orgName, 'আলোর পাঠশালা');
+    expect(pass.groupName, 'ষষ্ঠ শ্রেণি');
+    expect(pass.dueMinor(DateTime(2026, 12, 23)), 150000);
+    expect(pass.payments.single.receiptNo, 'p1');
+    expect(pass.routine.single.subject, 'গণিত');
+    expect(pass.notices.single.title, 'অভিভাবক সভা');
+  });
+}
