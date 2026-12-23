@@ -5,6 +5,8 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/product.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/customer.dart';
+import '../../domain/models/loyalty.dart';
 import '../common/ui_kit.dart';
 import 'receipt_screen.dart';
 
@@ -43,6 +45,10 @@ class _PosScreenState extends State<PosScreen> {
   PaymentMethod _method = PaymentMethod.cash;
   bool _loading = true;
   bool _saving = false;
+  Customer? _customer;
+  int _points = 0;
+  bool _usePoints = false;
+  LoyaltyRule _rule = const LoyaltyRule();
 
   String t(String key) => AppText.get(widget.locale, key);
 
@@ -66,8 +72,10 @@ class _PosScreenState extends State<PosScreen> {
   Future<void> _load() async {
     final products = await widget.services.repository.getProducts();
     final stock = await widget.services.inventory.getStock();
+    final rule = await widget.services.loyaltyRule();
     if (!mounted) return;
     setState(() {
+      _rule = rule;
       _products = [...products]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       _stock = stock;
       _loading = false;
@@ -93,7 +101,32 @@ class _PosScreenState extends State<PosScreen> {
     }
   }
 
-  int get _totalMinor => _subtotalMinor - (_discountMinor < 0 ? 0 : _discountMinor);
+  int get _afterDiscountMinor => _subtotalMinor - (_discountMinor < 0 ? 0 : _discountMinor);
+
+  /// Money off from the customer's points, never more than the bill.
+  int get _pointsOffMinor {
+    if (!_usePoints || _customer == null || !_rule.enabled || _points <= 0) return 0;
+    final value = _rule.valueOf(_points);
+    return value < _afterDiscountMinor ? value : _afterDiscountMinor;
+  }
+
+  int get _totalMinor => _afterDiscountMinor - _pointsOffMinor;
+
+  Future<void> _pickCustomer() async {
+    final picked = await showModalBottomSheet<Customer>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _CustomerPicker(services: widget.services, locale: widget.locale),
+    );
+    if (picked == null || !mounted) return;
+    final points = await widget.services.loyalty.balance(picked.id);
+    if (!mounted) return;
+    setState(() {
+      _customer = picked;
+      _points = points;
+      _usePoints = false;
+    });
+  }
 
   /// A scanner types the barcode and presses Enter: add that product.
   void _scan(String raw) {
@@ -160,6 +193,7 @@ class _PosScreenState extends State<PosScreen> {
     final entered = _paidMinor ?? total;
     if (_cart.isEmpty || entered < 0 || _saving || _discountMinor < 0) return;
     final discount = _discountMinor;
+    final pointsOff = _pointsOffMinor;
     setState(() => _saving = true);
     try {
       final record = await SaleEntryService(widget.services.repository, widget.services.diagnostics).saveSale(
@@ -169,10 +203,39 @@ class _PosScreenState extends State<PosScreen> {
           // A discount is its own line with no cost, so the total and the
           // profit both come down by it.
           if (discount > 0) (description: t('pos_discount_line'), quantity: 1.0, priceMinor: -discount, costMinor: 0),
+          if (pointsOff > 0) (description: t('pos_points_line'), quantity: 1.0, priceMinor: -pointsOff, costMinor: 0),
         ],
         paidMinor: clampPaid(entered, total),
         paymentMethod: _method,
+        customerId: _customer?.id,
       );
+      final customer = _customer;
+      if (customer != null && _rule.enabled) {
+        try {
+          final used = _rule.pointsForValue(pointsOff);
+          if (used > 0) {
+            await widget.services.loyalty.add(LoyaltyEntry(
+              id: 'redeem:${record.id}',
+              customerId: customer.id,
+              points: -used,
+              at: record.createdAt,
+              transactionId: record.id,
+            ));
+          }
+          final earned = _rule.pointsFor(record.totalMinor);
+          if (earned > 0) {
+            await widget.services.loyalty.add(LoyaltyEntry(
+              id: 'earn:${record.id}',
+              customerId: customer.id,
+              points: earned,
+              at: record.createdAt,
+              transactionId: record.id,
+            ));
+          }
+        } catch (_) {
+          widget.services.diagnostics.record(level: 'error', category: 'loyalty', operation: 'points', message: 'Points not recorded for sale');
+        }
+      }
       final quantities = <String, double>{};
       for (final l in _cart) {
         if (l.product != null) quantities[l.product!.id] = (quantities[l.product!.id] ?? 0) + l.quantity;
@@ -204,6 +267,9 @@ class _PosScreenState extends State<PosScreen> {
         _discount.clear();
         _discountPercent = false;
         _method = PaymentMethod.cash;
+        _customer = null;
+        _points = 0;
+        _usePoints = false;
         _saving = false;
       });
       await _load();
@@ -347,6 +413,41 @@ class _PosScreenState extends State<PosScreen> {
                     ),
                     const SizedBox(height: Space.sm),
                   ],
+                  ListTile(
+                    key: const Key('pos_customer'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(_customer?.name ?? t('pos_customer_pick')),
+                    subtitle: _customer == null
+                        ? Text(t('pos_customer_hint'))
+                        : (_rule.enabled
+                            ? Text(t('pos_points_balance')
+                                .replaceFirst('{points}', formatCount(_points, widget.locale))
+                                .replaceFirst('{value}', formatMoney(_rule.valueOf(_points), widget.locale)))
+                            : null),
+                    trailing: _customer == null
+                        ? const Icon(Icons.chevron_right)
+                        : IconButton(
+                            tooltip: t('pos_customer_clear'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(() {
+                              _customer = null;
+                              _points = 0;
+                              _usePoints = false;
+                            }),
+                          ),
+                    onTap: _pickCustomer,
+                  ),
+                  if (_customer != null && _rule.enabled && _points > 0 && _cart.isNotEmpty)
+                    SwitchListTile(
+                      key: const Key('pos_use_points'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t('pos_use_points')),
+                      subtitle: _usePoints ? Text('− ${formatMoney(_pointsOffMinor, widget.locale)}') : null,
+                      value: _usePoints,
+                      onChanged: (v) => setState(() => _usePoints = v),
+                    ),
+                  const SizedBox(height: Space.sm),
                   Row(
                     children: [
                       Expanded(child: Text(t('total'), style: text.titleLarge)),
@@ -384,6 +485,7 @@ class _PosScreenState extends State<PosScreen> {
                     const SizedBox(height: Space.sm),
                     Text('${t('due')}: ${formatMoney(due, widget.locale)}',
                         style: text.titleMedium?.copyWith(color: Theme.of(context).colorScheme.error)),
+                    if (_customer == null) Text(t('pos_due_needs_customer'), style: text.bodySmall),
                   ],
                   const SizedBox(height: Space.lg),
                   FilledButton.icon(
@@ -466,6 +568,110 @@ class _CustomItemDialogState extends State<_CustomItemDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t('cancel'))),
         FilledButton(onPressed: _submit, child: Text(t('pos_add_to_cart'))),
       ],
+    );
+  }
+}
+
+/// Pick a customer for the sale, or add one on the spot.
+class _CustomerPicker extends StatefulWidget {
+  const _CustomerPicker({required this.services, required this.locale});
+
+  final AppServices services;
+  final AppLocale locale;
+
+  @override
+  State<_CustomerPicker> createState() => _CustomerPickerState();
+}
+
+class _CustomerPickerState extends State<_CustomerPicker> {
+  List<Customer> _all = const [];
+  final _query = TextEditingController();
+  final _phone = TextEditingController();
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.repository.getCustomers().then((c) {
+      if (mounted) setState(() => _all = c);
+    });
+    _query.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addNew() async {
+    final name = _query.text.trim();
+    if (name.isEmpty) return;
+    final customer = Customer(
+      id: newLocalId('customer'),
+      name: name,
+      phone: _phone.text.trim().isEmpty ? null : toLatinDigits(_phone.text.trim()),
+    );
+    await widget.services.repository.saveCustomer(customer);
+    await widget.services.changes.added('customer', customer.id, label: customer.name, fields: {'customer_name': customer.name});
+    if (mounted) Navigator.of(context).pop(customer);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = toLatinDigits(_query.text.trim().toLowerCase());
+    final matches = [
+      for (final c in _all)
+        if (q.isEmpty || c.name.toLowerCase().contains(q) || (c.phone ?? '').contains(q)) c,
+    ];
+    final exact = _all.any((c) => c.name.toLowerCase() == q);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(t('pos_customer_pick'), style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: Space.sm),
+          TextField(
+            key: const Key('customer_picker_query'),
+            controller: _query,
+            autofocus: true,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('customer_picker_hint')),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final c in matches.take(30))
+                  ListTile(
+                    title: Text(c.name),
+                    subtitle: c.phone == null ? null : Text(c.phone!),
+                    onTap: () => Navigator.of(context).pop(c),
+                  ),
+              ],
+            ),
+          ),
+          if (q.isNotEmpty && !exact) ...[
+            TextField(
+              key: const Key('customer_picker_phone'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: t('customer_phone')),
+            ),
+            const SizedBox(height: Space.sm),
+            FilledButton.icon(
+              key: const Key('customer_picker_add'),
+              onPressed: _addNew,
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(t('customer_picker_add').replaceFirst('{name}', _query.text.trim())),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

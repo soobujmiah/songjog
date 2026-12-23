@@ -181,6 +181,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _push(RenameTermsScreen(services: widget.services, workspace: workspace, locale: _locale)),
           ),
+          if (!workspace.isInstitution) ...[
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('open_loyalty'),
+              leading: const Icon(Icons.loyalty_outlined),
+              title: Text(t('loyalty_title')),
+              subtitle: Text(t('loyalty_short')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(LoyaltySettingsScreen(services: widget.services, locale: _locale)),
+            ),
+          ],
           const Divider(height: 1),
           ListTile(
             key: const Key('open_change_log'),

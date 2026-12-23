@@ -27,7 +27,9 @@ import '../data/local/workspace_settings.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
+import '../data/loyalty/loyalty_repository.dart';
 import '../data/settings/change_log.dart';
+import '../domain/models/loyalty.dart';
 import '../data/settings/key_value_settings.dart';
 import '../domain/models/document_style.dart';
 import '../data/cash/cash_close_repository.dart';
@@ -69,6 +71,7 @@ class AppServices {
     CashCloseRepository? cashCloses,
     KeyValueSettings? keyValues,
     ChangeLog? changeLog,
+    LoyaltyRepository? loyalty,
     AppLock? appLock,
     WorkspaceSettings? settings,
     ApiClient? api,
@@ -81,6 +84,7 @@ class AppServices {
         cashCloses = cashCloses ?? InMemoryCashCloseRepository(),
         keyValues = keyValues ?? InMemoryKeyValueSettings(),
         changeLog = changeLog ?? InMemoryChangeLog(),
+        loyalty = loyalty ?? InMemoryLoyaltyRepository(),
         appLock = appLock ?? AppLock(auth: _NoDeviceAuth(), storage: MemoryLockFlagStorage()),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
@@ -110,6 +114,12 @@ class AppServices {
 
   /// Named settings kept with the business data (and in its backup).
   final KeyValueSettings keyValues;
+
+  /// Customer points.
+  final LoyaltyRepository loyalty;
+
+  Future<LoyaltyRule> loyaltyRule() async => LoyaltyRule.decode(await keyValues.read(LoyaltyRule.storageKey));
+  Future<void> saveLoyaltyRule(LoyaltyRule rule) => keyValues.write(LoyaltyRule.storageKey, rule.encode());
 
   /// Every change to records, newest first.
   final ChangeLog changeLog;
@@ -337,6 +347,7 @@ class AppServices {
       cashCloses: dataStore is SqliteStore ? SqliteCashCloseRepository(dataStore.database) : null,
       keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
       changeLog: dataStore is SqliteStore ? SqliteChangeLog(dataStore.database) : null,
+      loyalty: dataStore is SqliteStore ? SqliteLoyaltyRepository(dataStore.database) : null,
       appLock: AppLock(auth: LocalDeviceAuth(), storage: PreferencesLockFlagStorage()),
       settings: PreferencesWorkspaceSettings(),
       api: api,

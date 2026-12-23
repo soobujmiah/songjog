@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_services.dart';
 import '../../data/inventory/inventory_repository.dart';
 import '../../domain/models/change_entry.dart';
+import '../../domain/models/loyalty.dart';
 import '../../domain/models/transaction.dart';
 import '../../domain/services/sale_returns.dart';
 import '../../l10n/app_text.dart';
@@ -99,6 +100,22 @@ class _SaleReturnScreenState extends State<SaleReturnScreen> {
             ));
             break;
           }
+        }
+      }
+      final customerId = widget.sale.customerId;
+      if (customerId != null) {
+        final rule = await widget.services.loyaltyRule();
+        final undo = rule.pointsFor(plan.valueMinor);
+        final balance = await widget.services.loyalty.balance(customerId);
+        final take = undo < balance ? undo : balance;
+        if (take > 0) {
+          await widget.services.loyalty.add(LoyaltyEntry(
+            id: 'return:${record.id}',
+            customerId: customerId,
+            points: -take,
+            at: now,
+            transactionId: record.id,
+          ));
         }
       }
       await widget.services.changes.added('return', record.id,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
+import '../../domain/models/loyalty.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../../l10n/term_overrides.dart';
@@ -274,6 +276,122 @@ class _RenameDialogState extends State<_RenameDialog> {
           child: Text(t('save')),
         ),
       ],
+    );
+  }
+}
+
+/// The shop's points rule: on or off, taka per point and what a point is worth.
+class LoyaltySettingsScreen extends StatefulWidget {
+  const LoyaltySettingsScreen({super.key, required this.services, this.locale = AppLocale.bangla});
+
+  final AppServices services;
+  final AppLocale locale;
+
+  @override
+  State<LoyaltySettingsScreen> createState() => _LoyaltySettingsScreenState();
+}
+
+class _LoyaltySettingsScreenState extends State<LoyaltySettingsScreen> {
+  LoyaltyRule? _rule;
+  final _taka = TextEditingController();
+  final _value = TextEditingController();
+  String? _error;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.loyaltyRule().then((rule) {
+      if (!mounted) return;
+      _taka.text = '${rule.takaPerPoint}';
+      _value.text = minorToTaka(rule.pointValueMinor);
+      setState(() => _rule = rule);
+    });
+  }
+
+  @override
+  void dispose() {
+    _taka.dispose();
+    _value.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final taka = int.tryParse(toLatinDigits(_taka.text.trim()));
+    int? value;
+    try {
+      value = takaToMinor(_value.text.trim());
+    } on FormatException {
+      value = null;
+    }
+    if (taka == null || taka <= 0 || value == null || value <= 0) {
+      setState(() => _error = t('loyalty_invalid'));
+      return;
+    }
+    final old = _rule!;
+    final rule = LoyaltyRule(enabled: old.enabled, takaPerPoint: taka, pointValueMinor: value);
+    await widget.services.saveLoyaltyRule(rule);
+    Map<String, String> fields(LoyaltyRule r) => {
+          'loyalty_enabled': t(r.enabled ? 'on' : 'off'),
+          'loyalty_taka_per_point': '${r.takaPerPoint}',
+          'loyalty_point_value': minorToTaka(r.pointValueMinor),
+        };
+    await widget.services.changes.edited('loyalty', 'rule', label: t('loyalty_title'), before: fields(old), after: fields(rule));
+    if (!mounted) return;
+    setState(() {
+      _rule = rule;
+      _error = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('loyalty_saved'))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rule = _rule;
+    return Scaffold(
+      appBar: AppBar(title: Text(t('loyalty_title'))),
+      body: rule == null
+          ? const Center(child: CircularProgressIndicator())
+          : SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.all(Space.md),
+                children: [
+                  Text(t('loyalty_hint')),
+                  const SizedBox(height: Space.md),
+                  SwitchListTile(
+                    key: const Key('loyalty_enabled'),
+                    title: Text(t('loyalty_enabled')),
+                    value: rule.enabled,
+                    onChanged: (v) => setState(() => _rule = LoyaltyRule(
+                          enabled: v,
+                          takaPerPoint: rule.takaPerPoint,
+                          pointValueMinor: rule.pointValueMinor,
+                        )),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    key: const Key('loyalty_taka'),
+                    controller: _taka,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: t('loyalty_taka_per_point')),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  TextField(
+                    key: const Key('loyalty_value'),
+                    controller: _value,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: t('loyalty_point_value')),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ],
+                  const SizedBox(height: Space.lg),
+                  FilledButton(key: const Key('loyalty_save'), onPressed: _save, child: Text(t('save'))),
+                ],
+              ),
+            ),
     );
   }
 }

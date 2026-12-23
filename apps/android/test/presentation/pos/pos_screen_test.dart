@@ -7,6 +7,8 @@ import 'package:songjog/data/inventory/inventory_repository.dart';
 import 'package:songjog/data/local/in_memory_store.dart';
 import 'package:songjog/data/repositories/business_repository.dart';
 import 'package:songjog/domain/models/business_profile.dart';
+import 'package:songjog/domain/models/customer.dart';
+import 'package:songjog/domain/models/loyalty.dart';
 import 'package:songjog/domain/models/product.dart';
 import 'package:songjog/domain/models/transaction.dart';
 import 'package:songjog/domain/services/diagnostic_collector.dart';
@@ -194,5 +196,51 @@ void main() {
     final discount = sale.lines.singleWhere((l) => l.description == t('pos_discount_line'));
     expect(discount.sellingPriceMinor, -700);
     expect(discount.actualCostMinor, 0);
+  });
+
+  testWidgets('a chosen customer uses points at the counter and earns new ones', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await services.saveLoyaltyRule(const LoyaltyRule(enabled: true, takaPerPoint: 50, pointValueMinor: 100));
+    await repository.saveCustomer(const Customer(id: 'c1', name: 'করিম', phone: '01711000000'));
+    await services.loyalty.add(LoyaltyEntry(id: 'seed', customerId: 'c1', points: 20, at: DateTime(2026, 12, 1)));
+
+    await tester.pumpWidget(MaterialApp(home: PosScreen(services: services, locale: locale)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('চাল ·'));
+    await tester.tap(find.textContaining('চাল ·'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pos_customer')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('customer_picker_query')), 'করি');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('করিম'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pos_use_points')));
+    await tester.pumpAndSettle();
+    // 2 × ৳70 = ৳140, less 20 points (৳20) = ৳120.
+    expect(find.text(formatMoney(12000, locale)), findsWidgets);
+    final complete = find.byKey(const Key('pos_complete'));
+    await tester.ensureVisible(complete);
+    await tester.tap(complete);
+    await tester.pumpAndSettle();
+
+    final sale = (await repository.getTransactions()).single;
+    expect(sale.customerId, 'c1');
+    expect(sale.totalMinor, 12000);
+    expect(sale.lines.last.description, t('pos_points_line'));
+    // 20 used, then ৳120 / ৳50 = 2 earned.
+    expect(await services.loyalty.balance('c1'), 2);
+  });
+
+  test('the points rule earns, values and survives storage', () {
+    const rule = LoyaltyRule(enabled: true, takaPerPoint: 100, pointValueMinor: 50);
+    expect(rule.pointsFor(25000), 2);
+    expect(rule.valueOf(3), 150);
+    expect(rule.pointsForValue(120), 3);
+    expect(LoyaltyRule.decode(rule.encode()).pointValueMinor, 50);
+    expect(const LoyaltyRule().pointsFor(100000), 0);
+    expect(LoyaltyRule.decode('broken').enabled, isFalse);
   });
 }

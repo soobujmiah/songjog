@@ -6,7 +6,9 @@ import '../../domain/models/customer.dart';
 import '../../domain/models/transaction.dart';
 import '../../domain/models/change_entry.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/loyalty.dart';
 import '../common/change_history_screen.dart';
+import '../common/ui_kit.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   const CustomerDetailScreen({super.key, required this.customer, required this.services, this.locale = AppLocale.bangla});
@@ -129,6 +131,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                         if (_customer.phone != null)
                           Text('${t('customer_phone')}: ${_customer.phone}', style: Theme.of(context).textTheme.bodyLarge),
                         const SizedBox(height: 8),
+                        FutureBuilder<(LoyaltyRule, int)>(
+                          future: () async {
+                            final rule = await widget.services.loyaltyRule();
+                            return (rule, await widget.services.loyalty.balance(widget.customer.id));
+                          }(),
+                          builder: (ctx, snap) {
+                            final data = snap.data;
+                            if (data == null || !data.$1.enabled) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                t('customer_points').replaceFirst('{points}', formatCount(data.$2, widget.locale)).replaceFirst(
+                                    '{value}', formatMoney(data.$1.valueOf(data.$2), widget.locale)),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            );
+                          },
+                        ),
                         FutureBuilder<int>(
                           future: widget.services.repository.getCustomerOpenBalance(widget.customer.id),
                           builder: (ctx, snap) {
