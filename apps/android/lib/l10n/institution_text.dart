@@ -1431,6 +1431,11 @@ class InstitutionText {
     'ward_move': 'অন্য শয্যায় নিন',
     'ward_move_to': 'কোন শয্যায় নেবেন?',
     'ward_no_free_bed': 'কোনো খালি শয্যা নেই',
+    'person_photo': 'ছবি',
+    'person_photo_add': 'ছবি দিন',
+    'person_photo_change': 'ছবি বদলান',
+    'person_photo_old': 'আগের ছবি',
+    'person_photo_new': 'নতুন ছবি',
   };
 
   static const Map<String, String> english = {
@@ -2860,5 +2865,10 @@ class InstitutionText {
     'ward_move': 'Move to another bed',
     'ward_move_to': 'Move to which bed?',
     'ward_no_free_bed': 'No free bed',
+    'person_photo': 'Photo',
+    'person_photo_add': 'Add photo',
+    'person_photo_change': 'Change photo',
+    'person_photo_old': 'Earlier photo',
+    'person_photo_new': 'New photo',
   };
 }

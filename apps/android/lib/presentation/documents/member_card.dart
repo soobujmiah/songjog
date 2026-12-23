@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/models/institution_records.dart';
@@ -17,7 +19,11 @@ class MemberCardPage extends StatelessWidget {
     this.numberLabel,
     this.extra = const [],
     this.sinceLabel,
+    this.photo,
   });
+
+  /// The person's photo; their initial is shown without one.
+  final Uint8List? photo;
 
   /// What the join date is called, such as admitted on.
   final String? sinceLabel;
@@ -73,8 +79,11 @@ class MemberCardPage extends StatelessWidget {
                   height: 54,
                   decoration: BoxDecoration(border: Border.all(color: paperLine), borderRadius: BorderRadius.circular(4)),
                   alignment: Alignment.center,
-                  child: Text(person.name.isEmpty ? '?' : person.name.characters.first,
-                      style: paperText(20, weight: FontWeight.w700, color: accent)),
+                  clipBehavior: Clip.antiAlias,
+                  child: photo != null
+                      ? Image.memory(photo!, fit: BoxFit.cover, width: 44, height: 54)
+                      : Text(person.name.isEmpty ? '?' : person.name.characters.first,
+                          style: paperText(20, weight: FontWeight.w700, color: accent)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
@@ -11,6 +13,7 @@ import '../common/change_history_screen.dart';
 import '../common/document_kit.dart';
 import '../documents/member_card.dart';
 import '../documents/receipt_documents.dart';
+import '../settings/document_style_screen.dart';
 import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 import '../common/ui_kit.dart';
@@ -99,12 +102,14 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           if (p.id == person!.programId) program = p;
         }
       }
+      final photo = await widget.services.personPhoto(widget.personId);
       if (!mounted) return;
       setState(() {
         _person = person;
         _ledger = ledger;
         _groupName = groupName;
         _program = program;
+        _photo = photo;
         _loading = false;
       });
       if (widget.startWithCollection && !_autoOpened && person != null && person.active) {
@@ -197,6 +202,23 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     );
   }
 
+  Uint8List? _photo;
+
+  Future<void> _pickPhoto() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bytes = await LogoFiles.pick();
+    if (bytes == null) return;
+    try {
+      final photo = await shrinkLogo(bytes, maxSide: 320);
+      await widget.services.savePersonPhoto(widget.personId, photo);
+      await widget.services.changes.edited('person', widget.personId,
+          label: _person?.name, before: {'person_photo': _photo == null ? '—' : t('person_photo_old')}, after: {'person_photo': t('person_photo_new')});
+      if (mounted) setState(() => _photo = photo);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t('document_logo_failed'))));
+    }
+  }
+
   Future<void> _idCard() async {
     final person = _person!;
     String? group;
@@ -205,6 +227,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         if (g.id == person.groupId) group = g.name;
       }
     }
+    final photo = await widget.services.personPhoto(person.id);
     if (!mounted) return;
     final kind = _kind.name;
     await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -220,6 +243,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
           title: doc.t('id_card_$kind'),
           numberLabel: doc.t('identifier_$kind'),
           sinceLabel: doc.t('id_card_since_$kind'),
+          photo: photo,
           extra: [
             if (group != null) (doc.t('group_$kind'), group),
             if (person.guardianName != null && _kind != PersonKind.member) (doc.t('guardian_$kind'), person.guardianName!),
@@ -458,6 +482,23 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             padding: const EdgeInsets.all(Space.md),
             child: Column(
               children: [
+                Row(children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundImage: _photo == null ? null : MemoryImage(_photo!),
+                    child: _photo == null ? Text(person.name.isEmpty ? '?' : person.name.characters.first, style: text.titleLarge) : null,
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(child: Text(person.name, style: text.titleMedium)),
+                  if (widget.services.session.canEdit)
+                    TextButton.icon(
+                      key: const Key('person_photo'),
+                      onPressed: _pickPhoto,
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: Text(_photo == null ? t('person_photo_add') : t('person_photo_change')),
+                    ),
+                ]),
+                const Divider(height: Space.lg),
                 for (final (label, value) in info)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: Space.xs),

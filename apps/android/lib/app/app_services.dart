@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -157,6 +159,20 @@ class AppServices {
   /// Courses taught on this phone and each learner's progress.
   Future<CourseBook> courses() async => CourseBook.decode(await keyValues.read(CourseBook.storageKey));
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
+
+  /// A person's photo for ID cards, kept small on the phone.
+  Future<Uint8List?> personPhoto(String personId) async {
+    final raw = await keyValues.read('person_photo_$personId');
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return base64Decode(raw);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> savePersonPhoto(String personId, Uint8List? png) =>
+      keyValues.write('person_photo_$personId', png == null ? '' : base64Encode(png));
 
   /// Hospital beds, stays and ambulance trips.
   Future<WardBook> ward() async => WardBook.decode(await keyValues.read(WardBook.storageKey));
