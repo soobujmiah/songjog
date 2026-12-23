@@ -161,9 +161,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ward_discharge')));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ward_summary_diagnosis')), 'টাইফয়েড জ্বর');
     await tester.tap(find.byKey(const Key('ward_discharge_yes')));
     await tester.pumpAndSettle();
     expect((await services.ward()).occupied, 0);
+    expect(find.text('টাইফয়েড জ্বর'), findsOneWidget);
     final ledger = await institution.getLedger('patient');
     expect(ledger.charges.single.amountMinor, 3 * 50000);
   });

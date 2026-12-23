@@ -8,7 +8,9 @@ import '../../domain/models/institution_records.dart';
 import '../../domain/models/ward.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
+import '../common/document_kit.dart';
 import '../common/ui_kit.dart';
+import '../documents/statement_documents.dart';
 import '../institution/person_detail_screen.dart';
 
 String _newId(String prefix) => '$prefix-${DateTime.now().microsecondsSinceEpoch}';
@@ -176,20 +178,54 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
     final days = stayDays(a.admittedAt, now);
     final amount = days * a.dailyMinor;
     final name = _names[a.personId] ?? '';
+    final diagnosis = TextEditingController();
+    final advice = TextEditingController();
+    var summary = true;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('ward_discharge_title').replaceFirst('{name}', name)),
-        content: Text(t('ward_discharge_message')
-            .replaceFirst('{days}', formatCount(days, widget.locale))
-            .replaceFirst('{rate}', formatMoney(a.dailyMinor, widget.locale))
-            .replaceFirst('{total}', formatMoney(amount, widget.locale))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
-          FilledButton(key: const Key('ward_discharge_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('ward_discharge'))),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setInner) => AlertDialog(
+          title: Text(t('ward_discharge_title').replaceFirst('{name}', name)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('ward_discharge_message')
+                  .replaceFirst('{days}', formatCount(days, widget.locale))
+                  .replaceFirst('{rate}', formatMoney(a.dailyMinor, widget.locale))
+                  .replaceFirst('{total}', formatMoney(amount, widget.locale))),
+              CheckboxListTile(
+                key: const Key('ward_summary_toggle'),
+                contentPadding: EdgeInsets.zero,
+                value: summary,
+                title: Text(t('discharge_summary_make')),
+                onChanged: (v) => setInner(() => summary = v ?? false),
+              ),
+              if (summary) ...[
+                TextField(
+                  key: const Key('ward_summary_diagnosis'),
+                  controller: diagnosis,
+                  maxLines: 2,
+                  decoration: InputDecoration(labelText: t('discharge_diagnosis')),
+                ),
+                TextField(
+                  key: const Key('ward_summary_advice'),
+                  controller: advice,
+                  maxLines: 3,
+                  decoration: InputDecoration(labelText: t('discharge_advice'), hintText: t('discharge_advice_hint')),
+                ),
+              ],
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+            FilledButton(key: const Key('ward_discharge_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('ward_discharge'))),
+          ],
+        ),
       ),
     );
+    final diagnosisText = diagnosis.text.trim();
+    final adviceText = advice.text.trim();
+    diagnosis.dispose();
+    advice.dispose();
     if (ok != true) return;
     final book = await widget.services.ward();
     final current = book.admissions.where((x) => x.id == a.id && x.open).firstOrNull;
@@ -219,6 +255,48 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
         label: '$name · ${bed.label}', fields: {'ward_charged': formatMoney(amount, widget.locale)});
     await _load();
     if (!mounted) return;
+    if (summary) {
+      final person = await widget.services.institution.getPerson(a.personId);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+        builder: (_) => PrintableScreen(
+          services: widget.services,
+          locale: widget.locale,
+          title: t('discharge_summary'),
+          filename: 'discharge_${safeFilename(a.id)}',
+          build: (doc) => StatementPage(
+            doc: doc,
+            title: t('discharge_summary'),
+            facts: [
+              (t('discharge_patient'), name),
+              if (person?.identifier != null) (t('identifier_patient'), person!.identifier!),
+              if (person?.phone != null) (t('phone'), person!.phone!),
+              (t('discharge_bed'), '${bed.ward} · ${bed.label}'),
+              (t('discharge_admitted'), '${formatDate(a.admittedAt, widget.locale)}, ${formatTime(a.admittedAt, widget.locale)}'),
+              (t('discharge_released'), '${formatDate(now, widget.locale)}, ${formatTime(now, widget.locale)}'),
+              (t('discharge_days'), formatCount(days, widget.locale)),
+            ],
+            headers: [t('discharge_item'), t('discharge_rate'), t('receipt_amount')],
+            numeric: const {1, 2},
+            flex: const [5, 3, 3],
+            rows: [
+              [
+                t('ward_charge_purpose').replaceFirst('{bed}', bed.label).replaceFirst('{days}', formatCount(days, widget.locale)),
+                formatMoney(a.dailyMinor, widget.locale),
+                formatMoney(amount, widget.locale),
+              ],
+            ],
+            total: (t('discharge_bed_total'), formatMoney(amount, widget.locale)),
+            sections: [
+              if (diagnosisText.isNotEmpty) (t('discharge_diagnosis'), diagnosisText),
+              if (adviceText.isNotEmpty) (t('discharge_advice'), adviceText),
+            ],
+            signatures: const ['rx_doctor_signature', 'receipt_received_by'],
+          ),
+        ),
+      ));
+      if (!mounted) return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(t('ward_discharged').replaceFirst('{total}', formatMoney(amount, widget.locale))),
       action: SnackBarAction(

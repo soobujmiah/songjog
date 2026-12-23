@@ -4,6 +4,9 @@ import '../../app/app_services.dart';
 import '../../domain/models/org_records.dart';
 import '../../l10n/app_text.dart';
 import '../common/change_history_screen.dart';
+import '../common/document_kit.dart';
+import '../documents/receipt_documents.dart';
+import '../documents/statement_documents.dart';
 import '../common/ui_kit.dart';
 import 'org_form.dart';
 import 'org_support.dart';
@@ -150,12 +153,68 @@ class _DonationsScreenState extends State<DonationsScreen> {
     );
   }
 
+  /// Everything one donor gave in the year of [d], as a statement they can
+  /// keep for their records or tax.
+  Future<void> _statement(OrgRecord d) async {
+    final year = d.at.year;
+    final person = d.maybe('person_id');
+    bool same(OrgRecord r) => person != null
+        ? r.maybe('person_id') == person
+        : r.text('name').trim() == d.text('name').trim() && r.text('phone') == d.text('phone');
+    final gifts = [for (final r in _donations ?? const <OrgRecord>[]) if (r.at.year == year && same(r)) r]..sort((a, b) => a.at.compareTo(b.at));
+    final total = gifts.fold<int>(0, (s, r) => s + r.incomeMinor);
+    final yearText = formatCount(year, widget.locale).replaceAll(RegExp(r'[,،]'), '');
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('donor_statement'),
+        filename: 'donor_statement_${year}_${safeFilename(d.id)}',
+        build: (doc) => StatementPage(
+          doc: doc,
+          title: t('donor_statement_title').replaceFirst('{year}', yearText),
+          facts: [
+            (t('donation_donor'), d.text('name')),
+            if (d.maybe('phone') != null) (t('donation_phone'), d.text('phone')),
+            (t('donor_statement_period'), t('donor_statement_period_value').replaceFirst('{year}', yearText)),
+            (t('donor_statement_issued'), formatDate(DateTime.now(), widget.locale)),
+          ],
+          headers: [t('cert_date'), t('receipt_no'), t('donation_project'), t('receipt_method'), t('receipt_amount')],
+          flex: const [3, 3, 4, 3, 3],
+          numeric: const {4},
+          rows: [
+            for (final g in gifts)
+              [
+                formatDate(g.at, widget.locale),
+                receiptNumberText(g.id, widget.locale),
+                _projects[g.text('project_id')] ?? t('donation_general'),
+                methodLabel(g.text('method'), widget.locale),
+                formatMoney(g.incomeMinor, widget.locale),
+              ],
+          ],
+          total: (t('donor_statement_total'), formatMoney(total, widget.locale)),
+          closing: t('donor_statement_closing')
+              .replaceFirst('{name}', d.text('name'))
+              .replaceFirst('{year}', yearText)
+              .replaceFirst('{total}', formatMoney(total, widget.locale)),
+          signatures: const ['receipt_received_by', 'head_signature'],
+        ),
+      ),
+    ));
+  }
+
   Future<void> _menu(OrgRecord d) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.receipt_long_outlined), title: Text(t('receipt_open')), onTap: () => Navigator.pop(ctx, 'receipt')),
+          ListTile(
+            key: const Key('donation_statement'),
+            leading: const Icon(Icons.summarize_outlined),
+            title: Text(t('donor_statement')),
+            onTap: () => Navigator.pop(ctx, 'statement'),
+          ),
           ListTile(leading: const Icon(Icons.edit_outlined), title: Text(t('edit_details')), onTap: () => Navigator.pop(ctx, 'edit')),
           ListTile(leading: const Icon(Icons.history), title: Text(t('change_history')), onTap: () => Navigator.pop(ctx, 'history')),
         ]),
@@ -165,6 +224,8 @@ class _DonationsScreenState extends State<DonationsScreen> {
     switch (choice) {
       case 'receipt':
         _receipt(d);
+      case 'statement':
+        await _statement(d);
       case 'edit':
         await _edit(d);
       case 'history':
