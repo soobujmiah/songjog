@@ -35,7 +35,7 @@ Legend: **Agreed** means the owner approved the list; "+" items are additions th
 | 9 | Agriculture and farming | Land/shed and season accounts, livestock counts and events, feed and vaccine reminders, daily milk/egg/crop output, sales to wholesalers. + daily retail selling. |
 | 10 | Service | Service list with price and duration, booking and assignment, job orders (tailor measurements, laundry lists), advance and due, staff commission, reminders. Fully customizable. |
 | 11 | Professional service | Clients and cases or projects, time tracking and hourly billing, agreements and stage-based invoices, appointments, document links. + more, at the most professional standard. |
-| 12 | Computer and mobile service | Not reviewed yet. |
+| 12 | Computer and mobile service | **Agreed.** Repair job cards (device, model, IMEI or serial, fault, accessories taken in), estimate and customer consent before work, parts drawn from stock onto the bill, technician assignment and commission, job status (received, in progress, waiting for parts, ready, returned) with an SMS or WhatsApp note when ready, repair warranty and lookup of the earlier job, delivery receipt, reminders for devices not collected, accessory sales through the POS. Device passwords and patterns are never stored. |
 | 13 | Printing and digital | Not reviewed yet. |
 | 14 | Institution (general) | Not reviewed yet. |
 | 15 | School | Not reviewed yet. |
