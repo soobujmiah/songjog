@@ -66,6 +66,7 @@ class StatTile extends StatelessWidget {
     required this.value,
     this.caption,
     this.emphasis = false,
+    this.valueColor,
   });
 
   final IconData icon;
@@ -73,6 +74,9 @@ class StatTile extends StatelessWidget {
   final String value;
   final String? caption;
   final bool emphasis;
+
+  /// Colour for the figure, such as money in or out; the label still says it.
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +113,7 @@ class StatTile extends StatelessWidget {
                 value,
                 style: text.titleLarge?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: emphasis ? scheme.onPrimaryContainer : scheme.onSurface,
+                  color: valueColor ?? (emphasis ? scheme.onPrimaryContainer : scheme.onSurface),
                 ),
               ),
               if (caption != null) ...[

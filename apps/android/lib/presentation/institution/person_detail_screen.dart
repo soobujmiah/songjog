@@ -472,7 +472,16 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                 subtitle: Text(
                   '${t(row.isCollection ? 'entry_collection' : 'entry_charge')} · ${formatDate(row.at, widget.locale)}',
                 ),
-                trailing: Text(formatMoney(row.amountMinor, widget.locale), style: text.titleSmall),
+                trailing: row.collection == null
+                    ? Text(formatMoney(row.amountMinor, widget.locale), style: text.titleSmall)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(formatMoney(row.amountMinor, widget.locale), style: text.titleSmall),
+                          const SizedBox(width: Space.sm),
+                          Icon(Icons.receipt_long_outlined, size: 20, semanticLabel: t('receipt')),
+                        ],
+                      ),
                 onTap: row.collection == null ? null : () => _receipt(row.collection!),
               ),
           const SizedBox(height: Space.sm),

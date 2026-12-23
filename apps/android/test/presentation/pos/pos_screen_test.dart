@@ -130,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SaleReceiptPage), findsOneWidget);
     expect(find.text('রহিম স্টোর'), findsOneWidget);
-    expect(find.textContaining(receiptNumber(sale)), findsOneWidget);
+    expect(find.textContaining(receiptNumberText(sale.id, locale)), findsOneWidget);
     expect(find.byKey(const Key('document_share_pdf')), findsOneWidget);
   });
 

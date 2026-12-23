@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
+import '../common/ui_kit.dart';
 
 import '../pos/inventory_screen.dart';
 import '../reports/accounts_report_screen.dart';
@@ -288,78 +289,43 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
     final dues = _summary['outstandingDues'] ?? 0;
     final payables = (_summary['payables'] as int?) ?? 0;
 
+    final status = StatusColors.of(context);
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: ResponsiveGrid(
         children: [
-          Text(t('dashboard_sales_today'), style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 4),
-          Text(money(sales), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: StatusColors.of(context).positive)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t('dashboard_expenses_today'), style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 4),
-                    Text(money(expenses), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: StatusColors.of(context).negative)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t('dashboard_profit'), style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      profit == null
-                          ? t('profit_cost_missing')
-                          : sales == 0 ? t('no_financial_data') : money(profit),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: profit == null ? null : profit > 0 ? StatusColors.of(context).positive : profit < 0 ? StatusColors.of(context).negative : null,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          StatTile(
+            icon: Icons.point_of_sale_outlined,
+            label: t('dashboard_sales_today'),
+            value: money(sales),
+            emphasis: true,
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t('dashboard_outstanding_dues'), style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      dues > 0 ? money(dues) : t('no_financial_data'),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: dues > 0 ? StatusColors.of(context).attention : null),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t('dashboard_payables'), style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      payables > 0 ? money(payables) : t('no_financial_data'),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          StatTile(
+            icon: Icons.trending_up,
+            label: t('dashboard_profit'),
+            value: profit == null
+                ? t('profit_cost_missing')
+                : sales == 0 ? t('no_financial_data') : money(profit),
+            valueColor: profit == null || sales == 0
+                ? null
+                : profit > 0 ? status.positive : profit < 0 ? status.negative : null,
+          ),
+          StatTile(
+            icon: Icons.receipt_long_outlined,
+            label: t('dashboard_expenses_today'),
+            value: money(expenses),
+            valueColor: expenses > 0 ? status.negative : null,
+          ),
+          StatTile(
+            icon: Icons.pending_actions_outlined,
+            label: t('dashboard_outstanding_dues'),
+            value: dues > 0 ? money(dues) : t('no_financial_data'),
+            valueColor: dues > 0 ? status.attention : null,
+          ),
+          StatTile(
+            icon: Icons.local_shipping_outlined,
+            label: t('dashboard_payables'),
+            value: payables > 0 ? money(payables) : t('no_financial_data'),
           ),
         ],
       ),
@@ -475,7 +441,7 @@ class _WorkspaceHomePageState extends State<WorkspaceHomePage> {
                   ),
                   if (transaction.lines.length > 1)
                     Text(
-                      t('more_lines').replaceFirst('{count}', '${transaction.lines.length - 1}'),
+                      t('more_lines').replaceFirst('{count}', formatCount(transaction.lines.length - 1, _locale)),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                 ],

@@ -49,7 +49,13 @@ class DocumentContext {
 }
 
 TextStyle paperText(double size, {FontWeight weight = FontWeight.normal, Color color = paperInk, double height = 1.45}) =>
-    TextStyle(fontSize: size, fontWeight: weight, color: color, height: height);
+    TextStyle(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      fontFamilyFallback: const ['Noto Sans Bengali'],
+    );
 
 Widget _logo(DocumentContext doc, double size) {
   final png = doc.style.logoPng;

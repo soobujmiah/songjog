@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
 import '../../domain/models/document_style.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/models/transaction.dart';
@@ -10,8 +11,19 @@ import '../common/document_kit.dart';
 import '../common/document_output.dart';
 import '../common/ui_kit.dart';
 
-/// Short receipt number from a record id, easy to read out at the counter.
-String shortReceiptNumber(String id) => id.length <= 8 ? id : id.substring(id.length - 8);
+/// Short receipt number from a record id: its last eight digits, easy to
+/// read out at the counter.
+String shortReceiptNumber(String id) {
+  final digits = id.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return id.length <= 8 ? id : id.substring(id.length - 8);
+  return digits.length <= 8 ? digits : digits.substring(digits.length - 8);
+}
+
+/// The receipt number as shown, in the language's own digits.
+String receiptNumberText(String id, AppLocale locale) {
+  final number = shortReceiptNumber(id);
+  return locale == AppLocale.bangla ? toBanglaDigits(number) : number;
+}
 
 /// Page size for a counter receipt in the chosen paper.
 Size receiptPageSize(DocumentStyle style) => switch (style.receiptPaper) {
@@ -39,7 +51,7 @@ class SaleReceiptPage extends StatelessWidget {
   final int changeMinor;
   final String? customerName;
 
-  String get _number => shortReceiptNumber(record.id);
+  String get _number => receiptNumberText(record.id, doc.locale);
 
   List<(String, int)> get _totals => [
         (doc.t('total'), record.totalMinor),
@@ -230,7 +242,7 @@ class MoneyReceiptPage extends StatelessWidget {
                 DocumentTitle(doc, doc.t(refund ? 'refund_receipt' : 'money_receipt')),
                 const SizedBox(height: 14),
                 DocumentFacts([
-                  (doc.t('receipt_no'), shortReceiptNumber(collection.id)),
+                  (doc.t('receipt_no'), receiptNumberText(collection.id, doc.locale)),
                   (doc.t('date'), '${formatDate(collection.createdAt, doc.locale)} ${formatTime(collection.createdAt, doc.locale)}'),
                   (doc.t(refund ? 'receipt_paid_to' : 'receipt_received_from'), person.name),
                   ...details,

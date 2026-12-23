@@ -43,7 +43,7 @@ class ReceiptScreen extends StatelessWidget {
             Icon(Icons.check_circle, size: 48, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: Space.sm),
             Text(t('sale_saved'), style: text.titleLarge, textAlign: TextAlign.center),
-            Text('${t('receipt_no')}: ${receiptNumber(record)}', textAlign: TextAlign.center),
+            Text('${t('receipt_no')}: ${receiptNumberText(record.id, locale)}', textAlign: TextAlign.center),
             const SizedBox(height: Space.md),
             for (final l in record.lines)
               ListTile(

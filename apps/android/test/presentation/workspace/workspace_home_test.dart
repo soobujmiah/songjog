@@ -155,7 +155,7 @@ void main() {
 
     expect(find.text('Mouse'), findsOneWidget);
     expect(
-      find.text(t('more_lines').replaceFirst('{count}', '1')),
+      find.text(t('more_lines').replaceFirst('{count}', '১')),
       findsOneWidget,
     );
     // Total ৳১৪০০, due ৳১১০০ in Bangla mode (Bangla numerals).

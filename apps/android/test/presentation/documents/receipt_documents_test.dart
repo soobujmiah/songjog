@@ -73,7 +73,7 @@ void main() {
     expect(find.text('${t('receipt_in_words')}: এক হাজার পাঁচ শত টাকা মাত্র'), findsOneWidget);
     expect(find.text('${t('receipt_still_due')}: ${formatMoney(50000, locale)}'), findsOneWidget);
     expect(find.text('হিসাবরক্ষক'), findsOneWidget);
-    expect(find.textContaining(shortReceiptNumber(collection.id)), findsOneWidget);
+    expect(find.textContaining(receiptNumberText(collection.id, locale)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

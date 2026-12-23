@@ -40,7 +40,7 @@ class AppText {
       'save': 'সংরক্ষণ করুন',
       'onboarding_saved': 'প্রতিষ্ঠান সংরক্ষণ হয়েছে',
       // Export & diagnostics
-      'export_section': 'এক্সপোর্ট',
+      'export_section': 'ব্যাকআপ ও সাহায্য',
       'export_my_data': 'সব তথ্যের ব্যাকআপ নিন',
       'export_my_data_hint': 'বিক্রি, পণ্য, স্টক, কর্মচারী, শিক্ষার্থী, রোগী সবকিছু এক ফাইলে',
       'support_report_title': 'সাপোর্ট রিপোর্ট',
@@ -204,7 +204,7 @@ class AppText {
       'save': 'Save',
       'onboarding_saved': 'Onboarding saved',
       // Export & diagnostics
-      'export_section': 'Export',
+      'export_section': 'Backup and help',
       'export_my_data': 'Back up all my data',
       'export_my_data_hint': 'Sales, products, stock, staff, students, patients and everything else in one file',
       'support_report_title': 'Support report',

@@ -894,6 +894,16 @@ class InstitutionText {
     'appointment_reschedule': 'সময় বদলান',
     'appointment_status': 'অবস্থা',
     'appointment_time': 'সময়',
+    'tour_skip': 'বাদ দিন',
+    'tour_next': 'পরের পাতা',
+    'tour_1_title': 'যেকোনো ব্যবসার হিসাব',
+    'tour_1_body': 'বিক্রি, কেনা, খরচ, বাকি, মজুত আর দিনের ক্যাশ; দোকান, পাইকারি, রেস্তোরাঁ বা সেবা, যে ধরনেরই হোক।',
+    'tour_2_title': 'প্রতিষ্ঠান চালানো সহজ',
+    'tour_2_body': 'শিক্ষার্থী, রোগী বা সদস্য; হাজিরা, ফি, পরীক্ষা, রুটিন, প্রেসক্রিপশন আর অ্যাপয়েন্টমেন্ট এক জায়গায়।',
+    'tour_3_title': 'রসিদ আর সনদ নিজের নকশায়',
+    'tour_3_body': 'লোগো আর রং দিয়ে রসিদ, প্রত্যয়নপত্র, মার্কশিট তৈরি করে পিডিএফ বা ছবি হিসেবে প্রিন্ট করুন বা পাঠান।',
+    'tour_4_title': 'আপনার তথ্য আপনার ফোনে',
+    'tour_4_body': 'ইন্টারনেট ছাড়াও চলে। অ্যাপ লক, সব তথ্যের ব্যাকআপ আর প্রতিটা বদলের রেকর্ড থাকে।',
   };
 
   static const Map<String, String> english = {
@@ -1786,5 +1796,15 @@ class InstitutionText {
     'appointment_reschedule': 'Reschedule',
     'appointment_status': 'Status',
     'appointment_time': 'Time',
+    'tour_skip': 'Skip',
+    'tour_next': 'Next',
+    'tour_1_title': 'Accounts for any business',
+    'tour_1_body': 'Sales, purchases, expenses, dues, stock and the day\'s cash, for a shop, wholesaler, restaurant or service.',
+    'tour_2_title': 'Run your institution with ease',
+    'tour_2_body': 'Students, patients or members, with attendance, fees, exams, routines, prescriptions and appointments in one place.',
+    'tour_3_title': 'Receipts and certificates in your own design',
+    'tour_3_body': 'Make receipts, certificates and marksheets with your logo and colour, and print or send them as PDF or pictures.',
+    'tour_4_title': 'Your records stay on your phone',
+    'tour_4_body': 'Works without internet, with app lock, full backup and a record of every change.',
   };
 }

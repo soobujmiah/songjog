@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../l10n/app_text.dart';
+import '../auth/sign_in_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import 'intro_tour_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workspace/workspace_shell.dart';
 
@@ -76,7 +78,17 @@ class WelcomePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              const Icon(Icons.account_balance_wallet_rounded, size: 72),
+              Center(
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Icon(Icons.hub_outlined, size: 56, color: Theme.of(context).colorScheme.onPrimary),
+                ),
+              ),
               const SizedBox(height: 24),
               Text(
                 t('app_name'),
@@ -106,10 +118,11 @@ class WelcomePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // Authentication and the product tour are later release gates;
-              // shown as intentionally disabled in this milestone.
               OutlinedButton(
-                onPressed: null,
+                key: const Key('welcome_login'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => SignInScreen(services: services, locale: locale),
+                )),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Text(t('login')),
@@ -117,7 +130,13 @@ class WelcomePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               TextButton(
-                onPressed: null,
+                key: const Key('welcome_tour'),
+                onPressed: () async {
+                  final start = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+                    builder: (_) => IntroTourScreen(locale: locale),
+                  ));
+                  if (start == true && context.mounted) await _startOnboarding(context);
+                },
                 child: Text(t('take_tour')),
               ),
             ],
