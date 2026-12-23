@@ -8,6 +8,8 @@ import 'app/app_services.dart';
 import 'app/app_theme.dart';
 import 'app/workspace_directory.dart';
 import 'data/local/sqlite_store.dart';
+import 'app/theme_backdrop.dart';
+import 'app/theme_design.dart';
 import 'app/theme_preference.dart';
 import 'domain/models/business_profile.dart';
 import 'l10n/app_text.dart';
@@ -42,6 +44,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final initialLocale = await loadSavedLocale();
   final initialTheme = await ThemePreference.load();
+  final initialDesign = await ThemeDesignStore.load();
 
   runApp(
     SongjogBootstrap(
@@ -62,6 +65,7 @@ Future<void> main() async {
           await directory.save();
         }
         services.setThemeMode(initialTheme);
+        services.setThemeDesign(initialDesign);
         await TermOverrides.apply(services.keyValues);
         await services.appLock.load();
         await services.session.load();
@@ -299,17 +303,19 @@ class _SongjogAppState extends State<SongjogApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
+    return ValueListenableBuilder<ThemeDesign>(
+      valueListenable: widget.services.themeDesign,
+      builder: (context, design, _) => ValueListenableBuilder<ThemeMode>(
       valueListenable: widget.services.themeChanges,
       builder: (context, mode, _) => MaterialApp(
       key: ValueKey(_generation),
       title: AppText.get(_locale, 'app_name'),
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(design),
+      darkTheme: AppTheme.dark(design),
       themeMode: mode,
       // While locked, the phone's screen lock stands in front of every screen.
-      builder: (context, child) => ValueListenableBuilder<bool>(
+      builder: (context, child) => ThemeBackdrop(design: design, child: ValueListenableBuilder<bool>(
         valueListenable: widget.services.appLock.locked,
         // The screens stay underneath, so unlocking returns to the same place.
         builder: (context, locked, _) => Stack(
@@ -328,7 +334,7 @@ class _SongjogAppState extends State<SongjogApp> with WidgetsBindingObserver {
               ),
           ],
         ),
-      ),
+      )),
       home: FutureBuilder<BusinessProfile?>(
         future: _profile,
         builder: (context, snapshot) {
@@ -359,6 +365,7 @@ class _SongjogAppState extends State<SongjogApp> with WidgetsBindingObserver {
                   onLocaleChanged: _setLocale,
                 );
         },
+      ),
       ),
       ),
     );

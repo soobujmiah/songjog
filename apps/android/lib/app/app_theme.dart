@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme_design.dart';
+
 /// Colours for meaning (money in, money out, waiting), tuned for light and
 /// dark. Always paired with words or icons, never colour alone.
 @immutable
@@ -50,11 +52,13 @@ class AppTheme {
 
   static const brand = Color(0xFF0B6E63);
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData light([ThemeDesign design = const ThemeDesign()]) => _build(Brightness.light, design);
+  static ThemeData dark([ThemeDesign design = const ThemeDesign()]) => _build(Brightness.dark, design);
 
-  static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: brightness);
+  static ThemeData _build(Brightness brightness, ThemeDesign design) {
+    final scheme = ColorScheme.fromSeed(seedColor: Color(design.seed), brightness: brightness);
+    final r = design.radius;
+    final withPicture = design.background != null;
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
     // The phone's Bangla font is used as is; the named fallback lets the
     // screen tour draw Bangla in tests, where no system fonts exist.
@@ -76,17 +80,19 @@ class AppTheme {
       bodySmall: tall(text.bodySmall)?.copyWith(color: scheme.onSurfaceVariant),
       labelLarge: tall(text.labelLarge, weight: FontWeight.w600),
     );
-    final rounded12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final rounded12 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
     OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(r),
           borderSide: BorderSide(color: color, width: width),
         );
     return base.copyWith(
       textTheme: textTheme,
-      scaffoldBackgroundColor: scheme.surface,
+      // With a background picture the screens are see-through and the
+      // picture is painted behind them; cards stay solid for reading.
+      scaffoldBackgroundColor: withPicture ? Colors.transparent : scheme.surface,
       extensions: [brightness == Brightness.light ? StatusColors.light : StatusColors.dark],
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: withPicture ? scheme.surface.withValues(alpha: 0.85) : scheme.surface,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 1,
@@ -99,8 +105,8 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.symmetric(vertical: 4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          borderRadius: BorderRadius.circular(r + 4),
+          side: design.cardBorders ? BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)) : BorderSide.none,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -131,7 +137,7 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r + 4)),
         extendedTextStyle: textTheme.labelLarge,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -139,14 +145,14 @@ class AppTheme {
         shape: rounded12,
       ),
       dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r + 8)),
         titleTextStyle: textTheme.titleLarge,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         showDragHandle: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),
-      chipTheme: ChipThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      chipTheme: ChipThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r - 2 < 2 ? 2 : r - 2))),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.6), space: 1),
       navigationBarTheme: NavigationBarThemeData(
         indicatorColor: scheme.secondaryContainer,

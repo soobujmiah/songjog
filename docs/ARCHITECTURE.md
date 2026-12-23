@@ -1,187 +1,45 @@
-# Songjog Architecture
+# Architecture
 
-## Goals
+## The app (`apps/android`)
 
-- Android-first performance and UX
-- deterministic financial domain logic
-- offline-first operation
-- testable modules
-- business-type configuration without branching the codebase per industry
-- replaceable infrastructure
-- future cloud sync and AI without coupling the core domain to either
+Flutter 3.47 (Dart 3.8+), Android first. Layers inside `lib/`:
 
-## Recommended stack
+| Layer | Holds |
+|---|---|
+| `domain/` | Plain Dart models and rules: money, fees and payment heads, class setup, exams and grades, ward and beds, personal book, member pass, document style, workspace profiles |
+| `application/` | Use cases: onboarding, sales, staff access, member pass building |
+| `data/` | SQLite stores and repositories, the change log, settings, export and sharing adapters |
+| `presentation/` | Screens by area (`pos`, `academic`, `clinic`, `org`, `lms`, `personal`, `member`, `documents`, `settings`, `welcome`, `workspace`) |
+| `l10n/` | Bangla and English text |
+| `app/` | `AppServices`, the composition root that wires stores to screens; theme |
 
-### App
+### Organization types
 
-Flutter is the preferred initial client direction because it supports a polished Android-first UI while retaining a path to additional platforms. Keep platform-specific integrations behind interfaces.
+`BusinessType` lists every type. `WorkspaceProfileRegistry.forType` maps each one to exactly one dashboard family (commerce, service, education, healthcare, organization, custom) and its modules, in an exhaustive switch, so a new type cannot compile without a dashboard. `WorkspaceShell` opens the right home: the sales dashboard, the institution dashboard, the personal wallet (`personal`) or the member home (`member`).
 
-### Layers
+### Where data lives
 
-```text
-Presentation
-  ├── Screens
-  ├── Widgets
-  ├── Design system
-  └── View models / controllers
+- Each organization has its own SQLite database on the phone (schema version 14). A directory of organizations lets one phone hold several and switch between them.
+- Operational records (sales, stock, people, fees, attendance, exams, notices, routine, appointments, prescriptions, organization records) have their own tables.
+- Settings and smaller lists (class setup, courses and progress, beds and admissions, payment heads and prices, holidays, signatories, personal book, member passes) are kept as versioned JSON in the organization's key-value settings table through `services.keyValues`. Each model has its own `encode`/`decode` that turns damaged data away instead of failing.
+- Every add, edit, archive and removal goes through the change recorder into the change log, with the fields before and after.
 
-Application
-  ├── Use cases
-  ├── Commands / queries
-  └── Business workflows
+### Money
 
-Domain
-  ├── Entities
-  ├── Value objects
-  ├── Invariants
-  ├── Policies
-  └── Domain services
+Amounts are whole poisha (`int`). Text input is parsed by `takaToMinor`, and no floating point touches money. A finished money entry is never edited or deleted; refunds and corrections are new entries.
 
-Data
-  ├── Local database
-  ├── Repositories
-  ├── Sync engine
-  ├── Remote API
-  └── Serialization
+### Documents
 
-Infrastructure
-  ├── Authentication
-  ├── Notifications
-  ├── File/PDF generation
-  ├── Barcode/scanner
-  └── Platform integrations
-```
+Printed pages are Flutter widgets drawn at paper size (A4, half A4, receipt roll, ID card), then saved as PNG or as a PDF holding the picture, so Bangla prints exactly as on screen. `DocumentContext` carries the organization's profile and `DocumentStyle` (template, colour, logo, signatories, signature spots). `DocumentSignatures` picks the chosen signer for each spot or leaves a blank line.
 
-## Domain modules
+### Ready for the server
 
-- identity
-- business
-- catalog
-- customers
-- suppliers
-- sales
-- purchases
-- inventory
-- money
-- expenses
-- documents
-- reports
-- team
-- notifications
-- subscription
-- sync
-- education
-- healthcare
+The server is paused until paid hosting. The app is built so that it can be connected without changing screens:
 
-Each module should have explicit public interfaces and avoid reaching directly into another module's storage implementation.
+- **Member pass:** `MemberPass` is a versioned record (`songjog.member_pass`, version 1) of what an organization shares with one person. Today it travels as a file; later the same record comes from the server after joining with a code.
+- **Repositories** are interfaces (`InstitutionRepository`, `AcademicRepository` and others) with in-memory and SQLite implementations, so a synced implementation can replace them.
+- **Payments, SMS and Google sign-in** have places in the app but call nothing until the server and the owner's sandbox keys exist; the app says they are not available yet.
 
-## Financial integrity
+## The server (`backend/`)
 
-Money should not be represented as floating-point values in the domain. Use integer minor units or a decimal representation with explicit currency precision.
-
-Transactions should have stable IDs, timestamps, actor identity, source, and references to related business objects. Corrections should preferably be modeled as reversing/adjusting transactions rather than destructive edits to posted financial history.
-
-Reports should derive from deterministic domain data and expose their calculation basis.
-
-## Offline-first data flow
-
-```text
-User action
-   ↓
-Use case
-   ↓
-Domain validation
-   ↓
-Local transaction
-   ↓
-UI state update
-   ↓
-Sync queue
-   ↓
-Remote API
-   ↓
-Server acknowledgement / conflict
-```
-
-The local database is the immediate operational source for offline-supported workflows. The sync engine must retain operation identity and idempotency keys so retries do not duplicate sales or payments.
-
-## Sync requirements
-
-- per-operation unique ID
-- idempotent server writes
-- version/revision metadata
-- retry with backoff
-- explicit conflict policy
-- tombstones for deletes where necessary
-- observable sync state
-- safe recovery after app termination
-
-For financial records, silent last-write-wins is not acceptable as the only conflict strategy.
-
-## Business-type configuration
-
-Use a configuration model such as:
-
-```text
-BusinessProfile
-  type
-  enabledModules
-  terminology
-  dashboardPreset
-  productSchema
-  defaultUnits
-  recommendedReports
-  featureFlags
-```
-
-Business type must never alter core accounting invariants.
-
-## Security boundaries
-
-Authentication proves identity. Authorization proves access to a business and its resources. Every remote business operation must enforce tenant/business ownership server-side.
-
-Local secrets/tokens must use platform secure storage. Sensitive data should not be written to logs.
-
-## Documents
-
-PDF/document generation must be deterministic and tested with Bangla text, mixed numerals, long names, long addresses, and different paper sizes.
-
-## Observability
-
-Use structured error categories rather than arbitrary strings. Capture non-sensitive diagnostics for crashes, sync failures, and critical workflow failures. Provide a way to correlate a user-visible failure with an internal operation ID without exposing private data.
-
-## Testing strategy
-
-### Domain
-- unit tests for all monetary calculations
-- property/invariant tests where useful
-- ledger balance tests
-- inventory movement tests
-
-### Application
-- use-case tests
-- permission tests
-- workflow tests
-
-### UI
-- widget tests for critical components
-- golden tests for stable visual surfaces where practical
-- integration tests for onboarding, sale, payment, inventory, and offline recovery
-
-### Release
-- static analysis
-- formatting
-- unit tests
-- integration smoke tests
-- APK build
-- install/launch smoke test on representative Android devices
-
-### Export and diagnostics
-- user-data export must be versioned and deterministic
-- diagnostic export must redact credentials and secrets
-- exported files must have stable MIME types and filenames
-- save/share operations must be exercised on Android before release
-
-## Dependency discipline
-
-Prefer stable, well-maintained packages. Pin or constrain versions intentionally. Avoid adding a package for a trivial capability that can be implemented locally without maintenance cost.
+NestJS 11 modular monolith on PostgreSQL 16 with PostGIS, imported from Sobkichu with its history kept there. It has identity (phone OTP, sessions, roles), organizations, catalog, orders, payment settlement through a licensed aggregator, a notification outbox and an LMS module, with its own CI. It is not deployed. See [`backend/README.md`](../backend/README.md) and [ADR 0004](adr/0004-unified-platform-sobkichu-consolidation.md).

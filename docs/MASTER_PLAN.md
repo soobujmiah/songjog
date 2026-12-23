@@ -1,4 +1,4 @@
-# Songjog master plan (Dec 23, 2026)
+# Songjog master plan (updated Dec 23, 2026)
 
 What each kind of organization has in v1, and what to add next, from the
 owner's feedback and a comparison with established software (Fedena school
@@ -16,8 +16,7 @@ dashboard parts can be switched on and off; app lock.
 
 | Priority | Item |
 |---|---|
-| A | Income report by payment head (how much admission, tuition, exam fee) |
-| A | Own expense heads (add and rename) |
+| Done | Income report by payment head; own expense heads; saved signatories with a signer per spot |
 | A | Backup file to Google Drive with one tap; restore on a new phone |
 | B | Daily cash book and bank book pages |
 | C | Cloud sync, online staff sign-in, SMS gateway |
@@ -36,11 +35,10 @@ lessons, quizzes, progress and completion certificate.
 
 | Priority | Item |
 |---|---|
-| A | Fee structure per class (each head's amount) so a month's fees are added in one tap |
+| Done | Monthly fee per class added in one tap; fixed prices for payment heads; fuller student profile; printable admission form |
 | A | Standing discount or scholarship per student |
-| A | Fuller student profile: father, mother, birth date, blood group, address, admission date |
-| A | Printable admission form and fee book |
 | A | Grading scale editor (GPA bands, pass marks) and combined term results |
+| A | Printable fee book |
 | B | Sections inside a class; subject teachers |
 | B | Subject-wise attendance; monthly attendance sheet |
 | B | Assignments and homework in the LMS; question bank and timed quizzes |
@@ -56,8 +54,7 @@ list; calendar of appointments.
 
 | Priority | Item |
 |---|---|
-| A | Service price list (doctor fees, tests, procedures) and itemised bills |
-| A | Discharge summary page |
+| Done | Service price list; discharge summary with diagnosis and advice |
 | A | Doctor list with visit days; token or serial number for the day |
 | B | Lab test orders and report printing |
 | B | Medicine batches with expiry warnings |
@@ -85,9 +82,36 @@ fees; calendar of meetings and events.
 
 | Priority | Item |
 |---|---|
-| A | Yearly donor statement |
+| Done | Yearly donor statement |
 | B | Fund-wise accounts (zakat, general, project) |
 | C | Online donations and membership renewal, online voting |
+
+## Course academy (sells paid courses)
+Have: learning centre first; courses on sale with admission and course fees;
+learners and progress; completion certificates.
+
+| Priority | Item |
+|---|---|
+| B | Course catalogue page to share; coupons |
+| C | Online checkout and self sign-up (*needs server*) |
+
+## People who use services (students, parents, patients, members)
+Have: their own home with the organizations they belong to, filled from the
+Songjog pass file the organization sends: dues, receipts, results,
+timetable, appointments and notices; the personal wallet.
+
+| Priority | Item |
+|---|---|
+| C | Join with an organization code; live updates; online fee payment (*needs server*) |
+
+## Personal wallet
+Have: cash, mobile, bank and card accounts; income, spending and transfers;
+budgets; monthly bills; loans; savings goals.
+
+| Priority | Item |
+|---|---|
+| B | Own categories; monthly report and export |
+| C | Backup to the cloud (*needs server*) |
 
 ## Later phase
 Skill-learning section for each category (owner's plan), filled over time.

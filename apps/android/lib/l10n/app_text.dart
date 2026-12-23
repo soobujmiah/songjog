@@ -3,7 +3,7 @@ import 'institution_text.dart';
 enum AppLocale { bangla, english }
 
 /// UI copy contract. The presentation layer must select one locale and never
-/// mix scripts on the same screen (see docs/LOCALIZATION_POLICY.md).
+/// mix scripts on the same screen (see docs/LOCALIZATION.md).
 ///
 /// Script purity: in `bangla` mode only Bengali-script UI text is rendered;
 /// in `english` mode only Latin-script UI text. Transliterated words are

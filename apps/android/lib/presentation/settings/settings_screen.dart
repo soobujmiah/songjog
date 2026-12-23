@@ -21,6 +21,7 @@ import 'backup_restore_flow.dart';
 import 'document_style_screen.dart';
 import 'fee_heads_screen.dart';
 import 'support_report_page.dart';
+import 'theme_designer_screen.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
 /// points (user data and diagnostics) plus debug-only diagnostics controls
@@ -501,6 +502,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              key: const Key('open_theme_designer'),
+              leading: const Icon(Icons.palette_outlined),
+              title: Text(t('theme_designer')),
+              subtitle: Text(t('theme_designer_sub')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ThemeDesignerScreen(services: widget.services, locale: _locale),
+              )),
             ),
           ),
           if (kDebugMode) ...[

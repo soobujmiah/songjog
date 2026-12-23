@@ -37,6 +37,7 @@ import '../domain/models/local_course.dart';
 import '../domain/models/ward.dart';
 import '../domain/models/fee_heads.dart';
 import '../domain/models/holidays.dart';
+import 'theme_design.dart';
 import '../domain/models/person_extra.dart';
 import '../domain/models/personal_book.dart';
 import '../domain/workspace/workspace_profile.dart';
@@ -259,6 +260,10 @@ class AppServices {
 
   final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.system);
   ValueListenable<ThemeMode> get themeChanges => _themeMode;
+
+  final ValueNotifier<ThemeDesign> _themeDesign = ValueNotifier(const ThemeDesign());
+  ValueListenable<ThemeDesign> get themeDesign => _themeDesign;
+  void setThemeDesign(ThemeDesign design) => _themeDesign.value = design;
 
   /// Bumped after a backup is restored, so the app reloads everything from
   /// the replaced records.

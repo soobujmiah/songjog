@@ -2,7 +2,7 @@
 
 This directory is the server side of Songjog (সংযোগ): the trusted backend that
 Songjog's own plans require before any connected, multi-user workflow can ship
-(see [backend and synchronization plan](../docs/implementation/BACKEND_AND_SYNCHRONIZATION_PLAN.md)
+(see [architecture](../docs/ARCHITECTURE.md)
 and [ADR 0004](../docs/adr/0004-unified-platform-sobkichu-consolidation.md)).
 
 It was imported from the `soobujmiah/sobkichu` repository at commit
@@ -44,4 +44,4 @@ A Codespaces environment is defined in [`.devcontainer/backend/`](../.devcontain
 No hosting, SMS, push, payment aggregator, NID verification or object storage
 provider is configured. Gateways log loudly when unconfigured. Any production
 deployment needs the owner's decision on providers, hosting, data residency and
-cost, plus the release gates in [`docs/RELEASE_GATES.md`](../docs/RELEASE_GATES.md).
+cost, plus the security checklist in [`docs/SECURITY.md`](../docs/SECURITY.md).
