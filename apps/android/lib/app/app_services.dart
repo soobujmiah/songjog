@@ -146,6 +146,10 @@ class AppServices {
 
   final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.system);
   ValueListenable<ThemeMode> get themeChanges => _themeMode;
+
+  /// Bumped after a backup is restored, so the app reloads everything from
+  /// the replaced records.
+  final ValueNotifier<int> dataReloads = ValueNotifier(0);
   void setThemeMode(ThemeMode mode) => _themeMode.value = mode;
 
   static Future<AppServices> create({

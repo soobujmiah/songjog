@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
 import '../../app/theme_preference.dart';
+import '../../data/local/sqlite_store.dart';
 import '../../domain/services/export_payload.dart';
 import '../../domain/services/export_type.dart';
 import '../../l10n/app_text.dart';
+import 'backup_restore_flow.dart';
 import 'support_report_page.dart';
 
 /// Settings & tools surface. Hosts the mandatory user-facing export entry
@@ -186,6 +188,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : null,
                   onTap: busy ? null : () => _runExport(ExportType.userData),
                 ),
+                if (widget.services.store is SqliteStore) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const Key('restore_backup'),
+                    leading: const Icon(Icons.settings_backup_restore),
+                    title: Text(t('restore_backup')),
+                    subtitle: Text(t('restore_backup_hint')),
+                    onTap: busy ? null : () => runBackupRestore(context, widget.services, _locale),
+                  ),
+                ],
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.monitor_heart),

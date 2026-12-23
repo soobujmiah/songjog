@@ -765,6 +765,18 @@ class InstitutionText {
     'pos_discount_taka': 'টাকা',
     'pos_discount_invalid': 'ছাড় মোট দামের চেয়ে বেশি বা ভুল',
     'pos_discount_line': 'ছাড়',
+    'restore_backup': 'ব্যাকআপ থেকে ফেরত আনুন',
+    'restore_backup_hint': 'নতুন ফোনে বা হারানো তথ্য ফেরত আনতে আগে নেওয়া ব্যাকআপ ফাইল বেছে নিন',
+    'restore_not_a_backup': 'এটা সংযোগের ব্যাকআপ ফাইল নয়, বা পড়া যাচ্ছে না',
+    'restore_no_tables': 'এই ফাইলে শুধু লেনদেনের রিপোর্ট আছে, পুরো ব্যাকআপ নয়',
+    'restore_newer_app': 'ব্যাকআপটা নতুন সংস্করণের অ্যাপে নেওয়া; আগে অ্যাপ আপডেট করুন',
+    'restore_confirm_title': 'ব্যাকআপ ফেরত আনবেন?',
+    'restore_made_on': 'ব্যাকআপ নেওয়া হয়েছিল {date} {time}-এ',
+    'restore_counts': 'এতে আছে {transactions}টি লেনদেন, {products}টি পণ্য, {customers} জন গ্রাহক',
+    'restore_warning': 'এই ফোনে এখন যা আছে সব মুছে ব্যাকআপের তথ্য বসবে। এখনকার তথ্য রাখতে চাইলে আগে একটা ব্যাকআপ নিন।',
+    'restore_replace': 'মুছে ফেরত আনুন',
+    'restore_failed': 'ফেরত আনা যায়নি; ফোনের তথ্য আগের মতোই আছে',
+    'restore_done': 'ব্যাকআপের সব তথ্য ফেরত এসেছে',
   };
 
   static const Map<String, String> english = {
@@ -1528,5 +1540,17 @@ class InstitutionText {
     'pos_discount_taka': 'Taka',
     'pos_discount_invalid': 'The discount is more than the subtotal or not valid',
     'pos_discount_line': 'Discount',
+    'restore_backup': 'Restore from a backup',
+    'restore_backup_hint': 'Pick a backup file you saved earlier, for a new phone or lost records',
+    'restore_not_a_backup': 'This is not a Songjog backup file, or it cannot be read',
+    'restore_no_tables': 'This file is a report of transactions, not a full backup',
+    'restore_newer_app': 'This backup comes from a newer version of the app; update the app first',
+    'restore_confirm_title': 'Restore this backup?',
+    'restore_made_on': 'Backed up on {date} at {time}',
+    'restore_counts': 'It holds {transactions} transactions, {products} products and {customers} customers',
+    'restore_warning': 'Everything on this phone now is replaced by the backup. Take a backup first if you want to keep what is here.',
+    'restore_replace': 'Replace and restore',
+    'restore_failed': 'The restore did not finish; the records on this phone are unchanged',
+    'restore_done': 'The backup has been restored',
   };
 }

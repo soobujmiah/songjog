@@ -191,11 +191,28 @@ class _SongjogAppState extends State<SongjogApp> {
   late Future<BusinessProfile?> _profile =
       widget.services.repository.getProfile();
   late AppLocale _locale = widget.locale;
+  int _generation = 0;
 
   @override
   void initState() {
     super.initState();
     widget.services.setLocale(_locale);
+    widget.services.dataReloads.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    widget.services.dataReloads.removeListener(_reload);
+    super.dispose();
+  }
+
+  /// After a restore every screen starts again from the restored records.
+  void _reload() {
+    if (!mounted) return;
+    setState(() {
+      _generation++;
+      _profile = widget.services.repository.getProfile();
+    });
   }
 
   void _setLocale(AppLocale locale) {
@@ -218,6 +235,7 @@ class _SongjogAppState extends State<SongjogApp> {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: widget.services.themeChanges,
       builder: (context, mode, _) => MaterialApp(
+      key: ValueKey(_generation),
       title: AppText.get(_locale, 'app_name'),
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
