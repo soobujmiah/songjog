@@ -30,7 +30,10 @@ These are observations and risks, not a comprehensive defect list. See [reposito
 | High | The app keeps the session token in shared preferences. | Move to Android Keystore-backed storage before a connected release. |
 | High | Payment gateways (bKash, Nagad, SSLCommerz), SMS gateway and NID verification are not integrated; paid LMS enrollment answers `payment_required`. | Sandbox adapters need the owner's sandbox credentials; live credentials need owner authorization. |
 | Medium | Quick sale saves the sale and then takes stock in a second step; if the stock step fails, the sale stays and the failure is logged. | Move sale and stock into one transaction when the transaction store gains a shared unit of work. |
-| Medium | Printable marksheets, certificates, prescriptions and receipts are shared as HTML pages (print or save as PDF from a browser); no direct PDF or Bluetooth printer support. | Add PDF generation or printer support after device testing. |
-| Medium | `pubspec.lock` was not regenerated locally after adding `google_sign_in`; CI resolves it with `flutter pub get`. | Commit an updated lock file from a supported toolchain. |
+| Medium | Printed pages are drawn by the app and saved as a PDF holding one picture per page (text is not selectable); no Bluetooth receipt printer support. | Test printing on devices; add a Bluetooth printer path if owners need it. |
+| Medium | `pubspec.lock` was not regenerated locally after adding `google_sign_in`, `local_auth` and `crypto`; CI resolves it with `flutter pub get`. | Commit an updated lock file from a supported toolchain. |
+| Medium | Staff PINs on the counter phone are 4 to 6 digits, stored as salted SHA-256 hashes in the app's database; someone with the phone's files could try every PIN. Wrong tries wait 30 seconds after 5. | Treat the PIN as a counter lock, not account security; move staff sign-in to the server when it runs. |
+| Medium | The organization's own page, photos and staff access live on one phone; they reach other phones only through a backup. | Sync them once the server runs. |
+| Low | The dues reminder opens the phone's messages app with a ready text; the owner sends it. No SMS gateway is used. | Add an SMS gateway with the owner's account when the server runs. |
 
 The initial documentation audit is complete but release and security verification are not; absence from this table does not mean a capability is secure or functional.
