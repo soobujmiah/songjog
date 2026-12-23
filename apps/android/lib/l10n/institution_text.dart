@@ -777,6 +777,10 @@ class InstitutionText {
     'restore_replace': 'মুছে ফেরত আনুন',
     'restore_failed': 'ফেরত আনা যায়নি; ফোনের তথ্য আগের মতোই আছে',
     'restore_done': 'ব্যাকআপের সব তথ্য ফেরত এসেছে',
+    'document_pdf': 'পিডিএফ (প্রিন্ট বা পাঠান)',
+    'document_image': 'ছবি হিসেবে পাঠান',
+    'document_failed': 'ফাইলটা তৈরি করা যায়নি, আবার চেষ্টা করুন',
+    'cert_prepared_by': 'প্রস্তুতকারী',
   };
 
   static const Map<String, String> english = {
@@ -1552,5 +1556,9 @@ class InstitutionText {
     'restore_replace': 'Replace and restore',
     'restore_failed': 'The restore did not finish; the records on this phone are unchanged',
     'restore_done': 'The backup has been restored',
+    'document_pdf': 'PDF (print or send)',
+    'document_image': 'Send as picture',
+    'document_failed': 'The file could not be made; try again',
+    'cert_prepared_by': 'Prepared by',
   };
 }
