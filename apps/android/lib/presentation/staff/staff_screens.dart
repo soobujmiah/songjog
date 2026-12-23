@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../domain/models/change_entry.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
@@ -58,6 +60,7 @@ class _StaffListScreenState extends State<StaffListScreen> {
     );
     if (saved == null) return;
     await widget.services.staff.saveStaff(saved);
+    await widget.services.changes.added('staff', saved.id, label: saved.name, fields: staffSnapshot(saved));
     _reload();
   }
 
@@ -126,6 +129,14 @@ class _StaffListScreenState extends State<StaffListScreen> {
     );
   }
 }
+
+/// A staff member's fields for the change log.
+Map<String, String> staffSnapshot(StaffMember m) => snapshot({
+      'staff_name': m.name,
+      'staff_position': m.position,
+      'phone': m.phone,
+      'staff_monthly_salary': minorToTaka(m.monthlySalaryMinor),
+    });
 
 /// Add or edit a staff member.
 class StaffForm extends StatefulWidget {
@@ -322,6 +333,8 @@ class _StaffDetailScreenState extends State<StaffDetailScreen> {
     );
     if (saved == null) return;
     await widget.services.staff.saveStaff(saved);
+    await widget.services.changes.edited('staff', saved.id,
+        label: saved.name, before: staffSnapshot(member), after: staffSnapshot(saved));
     _reload();
   }
 

@@ -27,6 +27,7 @@ import '../data/local/workspace_settings.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/google_sign_in_identity.dart';
 import '../data/repositories/business_repository.dart';
+import '../data/settings/change_log.dart';
 import '../data/settings/key_value_settings.dart';
 import '../domain/models/document_style.dart';
 import '../data/cash/cash_close_repository.dart';
@@ -67,6 +68,7 @@ class AppServices {
     StaffRepository? staff,
     CashCloseRepository? cashCloses,
     KeyValueSettings? keyValues,
+    ChangeLog? changeLog,
     AppLock? appLock,
     WorkspaceSettings? settings,
     ApiClient? api,
@@ -78,6 +80,7 @@ class AppServices {
         staff = staff ?? InMemoryStaffRepository(),
         cashCloses = cashCloses ?? InMemoryCashCloseRepository(),
         keyValues = keyValues ?? InMemoryKeyValueSettings(),
+        changeLog = changeLog ?? InMemoryChangeLog(),
         appLock = appLock ?? AppLock(auth: _NoDeviceAuth(), storage: MemoryLockFlagStorage()),
         settings = settings ?? InMemoryWorkspaceSettings(),
         api = api ?? auth?.api ?? ApiClient.unconfigured(),
@@ -107,6 +110,10 @@ class AppServices {
 
   /// Named settings kept with the business data (and in its backup).
   final KeyValueSettings keyValues;
+
+  /// Every change to records, newest first.
+  final ChangeLog changeLog;
+  late final ChangeRecorder changes = ChangeRecorder(changeLog);
 
   /// Locks the app behind the phone's own screen lock.
   final AppLock appLock;
@@ -329,6 +336,7 @@ class AppServices {
       staff: dataStore is SqliteStore ? SqliteStaffRepository(dataStore.database) : null,
       cashCloses: dataStore is SqliteStore ? SqliteCashCloseRepository(dataStore.database) : null,
       keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
+      changeLog: dataStore is SqliteStore ? SqliteChangeLog(dataStore.database) : null,
       appLock: AppLock(auth: LocalDeviceAuth(), storage: PreferencesLockFlagStorage()),
       settings: PreferencesWorkspaceSettings(),
       api: api,

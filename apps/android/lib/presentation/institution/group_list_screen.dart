@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../common/change_history_screen.dart';
+
 import '../../app/app_services.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
@@ -68,26 +70,25 @@ class _GroupListScreenState extends State<GroupListScreen> {
     }
   }
 
+  Future<String?> _askName(String title, [String initial = '']) => showDialog<String>(
+        context: context,
+        builder: (_) => _GroupNameDialog(locale: widget.locale, title: title, initial: initial),
+      );
+
   Future<void> _add() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t('add_group_${_kind.name}')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: t('group_name')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(t('save'))),
-        ],
-      ),
-    );
-    controller.dispose();
+    final name = await _askName(t('add_group_${_kind.name}'));
     if (name == null || name.isEmpty) return;
-    await widget.services.institution.saveGroup(PersonGroup(id: newLocalId('group'), name: name));
+    final group = PersonGroup(id: newLocalId('group'), name: name);
+    await widget.services.institution.saveGroup(group);
+    await widget.services.changes.added('group', group.id, label: name, fields: {'group_name': name});
+    await _load();
+  }
+
+  Future<void> _rename(PersonGroup g) async {
+    final name = await _askName(t('edit_details'), g.name);
+    if (name == null || name.isEmpty || name == g.name) return;
+    await widget.services.institution.saveGroup(PersonGroup(id: g.id, name: name, note: g.note));
+    await widget.services.changes.edited('group', g.id, label: name, before: {'group_name': g.name}, after: {'group_name': name});
     await _load();
   }
 
@@ -118,7 +119,24 @@ class _GroupListScreenState extends State<GroupListScreen> {
                             title: Text(g.name),
                             subtitle: Text(t('people_count_${_kind.name}')
                                 .replaceFirst('{count}', formatCount(_counts[g.id] ?? 0, widget.locale))),
-                            trailing: const Icon(Icons.chevron_right),
+                            trailing: PopupMenuButton<String>(
+                              key: Key('group_menu_${g.id}'),
+                              onSelected: (value) => value == 'edit'
+                                  ? _rename(g)
+                                  : Navigator.of(context).push(MaterialPageRoute<void>(
+                                      builder: (_) => ChangeHistoryScreen(
+                                        services: widget.services,
+                                        locale: widget.locale,
+                                        entity: 'group',
+                                        entityId: g.id,
+                                        title: g.name,
+                                      ),
+                                    )),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
+                                PopupMenuItem(value: 'history', child: Text(t('change_history'))),
+                              ],
+                            ),
                             onTap: () async {
                               await Navigator.of(context).push(MaterialPageRoute<void>(
                                 builder: (_) => PeopleListScreen(
@@ -136,4 +154,46 @@ class _GroupListScreenState extends State<GroupListScreen> {
       ),
     );
   }
+}
+
+class _GroupNameDialog extends StatefulWidget {
+  const _GroupNameDialog({required this.locale, required this.title, required this.initial});
+
+  final AppLocale locale;
+  final String title;
+  final String initial;
+
+  @override
+  State<_GroupNameDialog> createState() => _GroupNameDialogState();
+}
+
+class _GroupNameDialogState extends State<_GroupNameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+          key: const Key('group_name_field'),
+          controller: _controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: t('group_name')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+          FilledButton(
+            key: const Key('group_name_save'),
+            onPressed: () => Navigator.pop(context, _controller.text.trim()),
+            child: Text(t('save')),
+          ),
+        ],
+      );
 }

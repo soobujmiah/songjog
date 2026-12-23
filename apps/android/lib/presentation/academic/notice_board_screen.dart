@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/institution_records.dart';
@@ -85,6 +87,8 @@ class _NoticeBoardScreenState extends State<NoticeBoardScreen> {
     );
     if (confirmed != true) return;
     await widget.services.academic.removeNotice(notice.id);
+    await widget.services.changes.action('notice', notice.id, ChangeAction.removed,
+        label: notice.title, fields: snapshot({'notice_title': notice.title, 'notice_body': notice.body}));
     await _load();
   }
 
@@ -199,14 +203,22 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
     if (!_valid || _saving) return;
     setState(() => _saving = true);
     try {
-      await widget.services.academic.saveNotice(Notice(
+      final notice = Notice(
         id: widget.existing?.id ?? newLocalId('notice'),
         title: _title.text.trim(),
         body: _body.text.trim(),
         publishedAt: widget.existing?.publishedAt ?? DateTime.now(),
         groupId: _groupId,
         pinned: _pinned,
-      ));
+      );
+      await widget.services.academic.saveNotice(notice);
+      Map<String, String> fields(Notice n) => snapshot({'notice_title': n.title, 'notice_body': n.body});
+      final old = widget.existing;
+      if (old == null) {
+        await widget.services.changes.added('notice', notice.id, label: notice.title, fields: fields(notice));
+      } else {
+        await widget.services.changes.edited('notice', notice.id, label: notice.title, before: fields(old), after: fields(notice));
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {

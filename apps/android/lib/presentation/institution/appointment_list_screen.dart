@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../data/institution/institution_repository.dart';
 import '../../domain/models/institution_records.dart';
@@ -15,12 +17,13 @@ Future<bool> showAppointmentForm({
   required AppLocale locale,
   required Person person,
   DateTime? day,
+  Appointment? existing,
 }) async {
   final saved = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _AppointmentForm(services: services, locale: locale, person: person, day: day),
+    builder: (_) => _AppointmentForm(services: services, locale: locale, person: person, day: day, existing: existing),
   );
   return saved ?? false;
 }
@@ -113,7 +116,27 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
 
   Future<void> _setStatus(Appointment appointment, AppointmentStatus status) async {
     await widget.services.institution.saveAppointment(appointment.withStatus(status));
+    await widget.services.changes.edited(
+      'appointment',
+      appointment.id,
+      label: _names[appointment.personId],
+      before: {'appointment_status': t('appointment_${appointment.status.name}')},
+      after: {'appointment_status': t('appointment_${status.name}')},
+    );
     await _load();
+  }
+
+  Future<void> _reschedule(Appointment appointment) async {
+    final person = await widget.services.institution.getPerson(appointment.personId);
+    if (person == null || !mounted) return;
+    final saved = await showAppointmentForm(
+      context: context,
+      services: widget.services,
+      locale: widget.locale,
+      person: person,
+      existing: appointment,
+    );
+    if (saved) await _load();
   }
 
   @override
@@ -179,16 +202,19 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
             if (a.note != null && a.note!.isNotEmpty) a.note!,
           ].join(' · ')),
           trailing: a.status == AppointmentStatus.scheduled
-              ? PopupMenuButton<AppointmentStatus>(
+              ? PopupMenuButton<String>(
                   tooltip: t('update_status'),
-                  onSelected: (status) => _setStatus(a, status),
+                  onSelected: (value) => value == 'reschedule'
+                      ? _reschedule(a)
+                      : _setStatus(a, AppointmentStatus.values.byName(value)),
                   itemBuilder: (_) => [
+                    PopupMenuItem(value: 'reschedule', child: Text(t('appointment_reschedule'))),
                     for (final s in [
                       AppointmentStatus.completed,
                       AppointmentStatus.missed,
                       AppointmentStatus.cancelled,
                     ])
-                      PopupMenuItem(value: s, child: Text(t('mark_${s.name}'))),
+                      PopupMenuItem(value: s.name, child: Text(t('mark_${s.name}'))),
                   ],
                 )
               : null,
@@ -199,21 +225,24 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
 }
 
 class _AppointmentForm extends StatefulWidget {
-  const _AppointmentForm({required this.services, required this.locale, required this.person, this.day});
+  const _AppointmentForm({required this.services, required this.locale, required this.person, this.day, this.existing});
 
   final AppServices services;
   final AppLocale locale;
   final Person person;
   final DateTime? day;
+  final Appointment? existing;
 
   @override
   State<_AppointmentForm> createState() => _AppointmentFormState();
 }
 
 class _AppointmentFormState extends State<_AppointmentForm> {
-  late DateTime _day = dayOf(widget.day ?? DateTime.now());
-  TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
-  final _note = TextEditingController();
+  late DateTime _day = dayOf(widget.existing?.scheduledAt ?? widget.day ?? DateTime.now());
+  late TimeOfDay _time = widget.existing == null
+      ? const TimeOfDay(hour: 10, minute: 0)
+      : TimeOfDay.fromDateTime(widget.existing!.scheduledAt);
+  late final _note = TextEditingController(text: widget.existing?.note ?? '');
   bool _saving = false;
 
   String t(String key) => AppText.get(widget.locale, key);
@@ -229,13 +258,25 @@ class _AppointmentFormState extends State<_AppointmentForm> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await widget.services.institution.saveAppointment(Appointment(
-        id: newLocalId('appointment'),
+      final appointment = Appointment(
+        id: widget.existing?.id ?? newLocalId('appointment'),
         personId: widget.person.id,
         scheduledAt: _at,
         status: AppointmentStatus.scheduled,
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-      ));
+      );
+      await widget.services.institution.saveAppointment(appointment);
+      Map<String, String> fields(Appointment a) => snapshot({
+            'appointment_time': '${formatDate(a.scheduledAt, widget.locale)} ${formatTime(a.scheduledAt, widget.locale)}',
+            'note': a.note,
+          });
+      final old = widget.existing;
+      if (old == null) {
+        await widget.services.changes.added('appointment', appointment.id, label: widget.person.name, fields: fields(appointment));
+      } else {
+        await widget.services.changes.edited('appointment', appointment.id,
+            label: widget.person.name, before: fields(old), after: fields(appointment));
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
@@ -258,7 +299,7 @@ class _AppointmentFormState extends State<_AppointmentForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('new_appointment'), style: Theme.of(context).textTheme.titleLarge),
+            Text(t(widget.existing == null ? 'new_appointment' : 'appointment_reschedule'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: Space.xs),
             Text(widget.person.name),
             const SizedBox(height: Space.md),

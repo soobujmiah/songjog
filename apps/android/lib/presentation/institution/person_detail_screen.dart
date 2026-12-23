@@ -5,7 +5,10 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/change_entry.dart';
+import '../common/change_history_screen.dart';
 import '../documents/receipt_documents.dart';
+import 'people_list_screen.dart';
 import '../common/ui_kit.dart';
 import 'appointment_list_screen.dart';
 import 'program_list_screen.dart';
@@ -241,6 +244,20 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    final person = _person;
+    if (person == null) return;
+    final saved = await Navigator.of(context).push<Person>(MaterialPageRoute<Person>(
+      builder: (_) => PersonFormScreen(
+        services: widget.services,
+        workspace: widget.workspace,
+        locale: widget.locale,
+        existing: person,
+      ),
+    ));
+    if (saved != null) await _load();
+  }
+
   Future<void> _toggleArchive() async {
     final person = _person;
     if (person == null) return;
@@ -259,6 +276,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       if (confirmed != true) return;
     }
     await widget.services.institution.setPersonActive(person.id, !person.active);
+    await widget.services.changes.action(
+      'person',
+      person.id,
+      person.active ? ChangeAction.archived : ChangeAction.restored,
+      label: person.name,
+    );
     await _load();
   }
 
@@ -268,6 +291,28 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       appBar: AppBar(
         title: Text(_person?.name ?? t('people_${_kind.name}')),
         actions: [
+          if (_person != null) ...[
+            IconButton(
+              key: const Key('person_edit'),
+              tooltip: t('edit_details'),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _edit,
+            ),
+            IconButton(
+              key: const Key('person_history'),
+              tooltip: t('change_history'),
+              icon: const Icon(Icons.history),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ChangeHistoryScreen(
+                  services: widget.services,
+                  locale: widget.locale,
+                  entity: 'person',
+                  entityId: _person!.id,
+                  title: _person!.name,
+                ),
+              )),
+            ),
+          ],
           if (_person != null)
             IconButton(
               tooltip: _person!.active ? t('archive') : t('restore'),

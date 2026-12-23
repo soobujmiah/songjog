@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/clinical_records.dart';
@@ -179,7 +181,7 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
       _error = null;
     });
     try {
-      await widget.services.clinical.saveMedicine(Medicine(
+      final medicine = Medicine(
         id: widget.existing?.id ?? newLocalId('med'),
         name: _name.text.trim(),
         strength: _strength.text.trim().isEmpty ? null : _strength.text.trim(),
@@ -187,7 +189,20 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
         unitPriceMinor: price,
         reorderLevel: reorder,
         active: widget.existing?.active ?? true,
-      ));
+      );
+      await widget.services.clinical.saveMedicine(medicine);
+      Map<String, String> fields(Medicine m) => snapshot({
+            'medicine_name': m.name,
+            'medicine_strength': m.strength,
+            'medicine_unit_price': minorToTaka(m.unitPriceMinor),
+            'medicine_reorder': '${m.reorderLevel}',
+          });
+      final old = widget.existing;
+      if (old == null) {
+        await widget.services.changes.added('medicine', medicine.id, label: medicine.name, fields: fields(medicine));
+      } else {
+        await widget.services.changes.edited('medicine', medicine.id, label: medicine.name, before: fields(old), after: fields(medicine));
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {

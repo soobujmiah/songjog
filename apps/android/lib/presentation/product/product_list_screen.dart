@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/product.dart';
@@ -52,6 +54,18 @@ class _ProductListScreenState extends State<ProductListScreen> {
     );
     if (result != null && mounted) {
       await widget.services.repository.saveProduct(result);
+      Map<String, String> fields(Product p) => snapshot({
+            'product_name': p.name,
+            'product_price': minorToTaka(p.sellingPriceMinor),
+            'product_cost': p.costPriceMinor == null ? null : minorToTaka(p.costPriceMinor!),
+            'product_category': p.category,
+            'product_barcode': p.barcode,
+          });
+      if (product == null) {
+        await widget.services.changes.added('product', result.id, label: result.name, fields: fields(result));
+      } else {
+        await widget.services.changes.edited('product', result.id, label: result.name, before: fields(product), after: fields(result));
+      }
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('product_saved'))));
     }
@@ -78,6 +92,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   Future<void> _delete(Product product) async {
     await widget.services.repository.deleteProduct(product.id);
+    await widget.services.changes.action('product', product.id, ChangeAction.removed, label: product.name);
     await _load();
   }
 

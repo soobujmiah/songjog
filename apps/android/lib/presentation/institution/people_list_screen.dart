@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
@@ -231,12 +233,16 @@ class PersonFormScreen extends StatefulWidget {
     required this.workspace,
     this.locale = AppLocale.bangla,
     this.initialGroupId,
+    this.existing,
   });
 
   final AppServices services;
   final WorkspaceProfile workspace;
   final AppLocale locale;
   final String? initialGroupId;
+
+  /// When given, the form edits this person instead of adding one.
+  final Person? existing;
 
   @override
   State<PersonFormScreen> createState() => _PersonFormScreenState();
@@ -259,7 +265,15 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
   @override
   void initState() {
     super.initState();
-    _groupId = widget.initialGroupId;
+    final p = widget.existing;
+    _groupId = p?.groupId ?? widget.initialGroupId;
+    if (p != null) {
+      _name.text = p.name;
+      _phone.text = p.phone ?? '';
+      _identifier.text = p.identifier ?? '';
+      _guardian.text = p.guardianName ?? '';
+      _note.text = p.note ?? '';
+    }
     _name.addListener(() => setState(() {}));
     if (_usesGroups) {
       widget.services.institution.getGroups().then((groups) {
@@ -281,22 +295,47 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
     return value.isEmpty ? null : value;
   }
 
+  Map<String, String> _snapshot(Person p) {
+    final kind = _kind.name;
+    String? group;
+    for (final g in _groups) {
+      if (g.id == p.groupId) group = g.name;
+    }
+    return snapshot({
+      'person_name': p.name,
+      'identifier_$kind': p.identifier,
+      'phone': p.phone,
+      'guardian_$kind': p.guardianName,
+      'group_$kind': group ?? p.groupId,
+      'note': p.note,
+    });
+  }
+
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty || _saving) return;
     setState(() => _saving = true);
+    final old = widget.existing;
     final person = Person(
-      id: newLocalId('person'),
+      id: old?.id ?? newLocalId('person'),
       name: name,
-      createdAt: DateTime.now(),
+      createdAt: old?.createdAt ?? DateTime.now(),
       phone: _clean(_phone),
       identifier: _clean(_identifier),
       guardianName: _clean(_guardian),
       groupId: _groupId,
       note: _clean(_note),
+      active: old?.active ?? true,
+      programId: old?.programId,
     );
     try {
       await widget.services.institution.savePerson(person);
+      final changes = widget.services.changes;
+      if (old == null) {
+        await changes.added('person', person.id, label: person.name, fields: _snapshot(person));
+      } else {
+        await changes.edited('person', person.id, label: person.name, before: _snapshot(old), after: _snapshot(person));
+      }
       if (mounted) Navigator.of(context).pop(person);
     } catch (_) {
       widget.services.diagnostics.record(
@@ -316,12 +355,13 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
   Widget build(BuildContext context) {
     final kind = _kind.name;
     return Scaffold(
-      appBar: AppBar(title: Text(t('add_$kind'))),
+      appBar: AppBar(title: Text(widget.existing == null ? t('add_$kind') : t('edit_details'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),
           children: [
             TextField(
+              key: const Key('person_form_name'),
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
@@ -331,6 +371,7 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
             ),
             const SizedBox(height: Space.md),
             TextField(
+              key: const Key('person_form_identifier'),
               controller: _identifier,
               decoration: InputDecoration(labelText: t('identifier_$kind'), border: const OutlineInputBorder()),
             ),
@@ -367,6 +408,7 @@ class _PersonFormScreenState extends State<PersonFormScreen> {
             ),
             const SizedBox(height: Space.lg),
             FilledButton(
+              key: const Key('person_form_save'),
               onPressed: _name.text.trim().isEmpty || _saving ? null : _save,
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
               child: Text(t('save')),

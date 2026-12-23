@@ -206,4 +206,56 @@ void main() {
     });
     expect(find.text(t('attendance_saved')), findsOneWidget);
   });
+
+  testWidgets('a student is edited, the change shows in their history, and a fee receipt opens', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await build(BusinessType.school);
+    await institution.savePerson(Person(id: 's1', name: 'Rahim', createdAt: DateTime(2026, 12, 1), identifier: '7'));
+    await institution.addCollection(Collection(
+      id: 'col1',
+      personId: 's1',
+      amountMinor: 50000,
+      purpose: 'Tuition',
+      method: CollectionMethod.cash,
+      createdAt: DateTime(2026, 12, 2),
+    ));
+
+    await tester.pumpWidget(MaterialApp(
+      home: PersonDetailScreen(
+        services: services,
+        workspace: WorkspaceProfileRegistry.education,
+        personId: 's1',
+        locale: locale,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('person_edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('person_form_name')), 'Rahim Uddin');
+    await tester.enterText(find.byKey(const Key('person_form_identifier')), '12');
+    await tester.tap(find.byKey(const Key('person_form_save')));
+    await tester.pumpAndSettle();
+
+    final saved = await institution.getPerson('s1');
+    expect(saved!.name, 'Rahim Uddin');
+    expect(saved.identifier, '12');
+    expect(saved.createdAt, DateTime(2026, 12, 1));
+    expect(find.text('Rahim Uddin'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('person_history')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('change_edited')), findsOneWidget);
+    expect(find.text('${t('person_name')}: Rahim → Rahim Uddin'), findsOneWidget);
+    expect(find.text('${t('identifier_student')}: 7 → 12'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tuition'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('money_receipt')), findsOneWidget);
+    expect(find.textContaining('Rahim Uddin'), findsWidgets);
+  });
 }

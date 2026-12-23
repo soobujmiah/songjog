@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+import '../common/change_history_screen.dart';
+
 import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/institution_records.dart';
@@ -51,7 +54,8 @@ class _ProgramListScreenState extends State<ProgramListScreen> {
     });
     try {
       final repo = widget.services.institution;
-      final programs = await repo.getPrograms();
+      // Stopped programs stay listed for the owner so they can be reopened.
+      final programs = await repo.getPrograms(includeInactive: !widget.pickMode);
       final people = await repo.getPeople();
       final counts = <String, int>{};
       for (final p in people) {
@@ -80,6 +84,44 @@ class _ProgramListScreenState extends State<ProgramListScreen> {
       ),
     );
     if (created != null) await _load();
+  }
+
+  Future<void> _menu(String value, Program p) async {
+    switch (value) {
+      case 'edit':
+        final saved = await Navigator.of(context).push<Program>(MaterialPageRoute<Program>(
+          builder: (_) => ProgramFormScreen(services: widget.services, locale: widget.locale, existing: p),
+        ));
+        if (saved != null) await _load();
+      case 'history':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ChangeHistoryScreen(
+            services: widget.services,
+            locale: widget.locale,
+            entity: 'program',
+            entityId: p.id,
+            title: p.name,
+          ),
+        ));
+      case 'toggle':
+        await widget.services.institution.saveProgram(Program(
+          id: p.id,
+          name: p.name,
+          durationMonths: p.durationMonths,
+          courseFeeMinor: p.courseFeeMinor,
+          installments: p.installments,
+          admissionFeeMinor: p.admissionFeeMinor,
+          note: p.note,
+          active: !p.active,
+        ));
+        await widget.services.changes.action(
+          'program',
+          p.id,
+          p.active ? ChangeAction.archived : ChangeAction.restored,
+          label: p.name,
+        );
+        await _load();
+    }
   }
 
   String _plan(Program p) => t('program_plan')
@@ -115,12 +157,25 @@ class _ProgramListScreenState extends State<ProgramListScreen> {
                           final p = _programs[index];
                           return ListTile(
                             leading: const Icon(Icons.menu_book_outlined),
-                            title: Text(p.name),
+                            title: Text(p.active ? p.name : '${p.name} · ${t('program_admission_stopped')}'),
                             subtitle: Text(
                               '${_plan(p)}\n${t('people_count_student').replaceFirst('{count}', formatCount(_counts[p.id] ?? 0, widget.locale))}',
                             ),
                             isThreeLine: true,
-                            trailing: widget.pickMode ? null : const Icon(Icons.chevron_right),
+                            trailing: widget.pickMode
+                                ? null
+                                : PopupMenuButton<String>(
+                                    key: Key('program_menu_${p.id}'),
+                                    onSelected: (value) => _menu(value, p),
+                                    itemBuilder: (_) => [
+                                      PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
+                                      PopupMenuItem(value: 'history', child: Text(t('change_history'))),
+                                      PopupMenuItem(
+                                        value: 'toggle',
+                                        child: Text(t(p.active ? 'program_stop_admission' : 'program_open_admission')),
+                                      ),
+                                    ],
+                                  ),
                             onTap: () async {
                               if (widget.pickMode) {
                                 Navigator.of(context).pop(p);
@@ -145,12 +200,26 @@ class _ProgramListScreenState extends State<ProgramListScreen> {
   }
 }
 
+/// A program's fields for the change log.
+Map<String, String> programSnapshot(Program p) => snapshot({
+      'program_name': p.name,
+      'program_duration_months': '${p.durationMonths}',
+      'program_admission_fee': minorToTaka(p.admissionFeeMinor),
+      'program_course_fee': minorToTaka(p.courseFeeMinor),
+      'program_installments': '${p.installments}',
+      'note': p.note,
+    });
+
 /// Defines a program and its fee plan.
 class ProgramFormScreen extends StatefulWidget {
-  const ProgramFormScreen({super.key, required this.services, this.locale = AppLocale.bangla});
+  const ProgramFormScreen({super.key, required this.services, this.locale = AppLocale.bangla, this.existing});
 
   final AppServices services;
   final AppLocale locale;
+
+  /// When given, the form edits this program. Fees already charged to
+  /// admitted students stay as they were.
+  final Program? existing;
 
   @override
   State<ProgramFormScreen> createState() => _ProgramFormScreenState();
@@ -170,6 +239,15 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
   @override
   void initState() {
     super.initState();
+    final p = widget.existing;
+    if (p != null) {
+      _name.text = p.name;
+      _months.text = '${p.durationMonths}';
+      _admission.text = minorToTaka(p.admissionFeeMinor);
+      _courseFee.text = minorToTaka(p.courseFeeMinor);
+      _installments.text = '${p.installments}';
+      _note.text = p.note ?? '';
+    }
     for (final c in [_name, _months, _admission, _courseFee, _installments]) {
       c.addListener(() => setState(() {}));
     }
@@ -208,7 +286,8 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
     }
     if (installments > months) return null;
     return Program(
-      id: newLocalId('program'),
+      id: widget.existing?.id ?? newLocalId('program'),
+      active: widget.existing?.active ?? true,
       name: name,
       durationMonths: months,
       courseFeeMinor: fee,
@@ -224,6 +303,18 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
     setState(() => _saving = true);
     try {
       await widget.services.institution.saveProgram(program);
+      final old = widget.existing;
+      if (old == null) {
+        await widget.services.changes.added('program', program.id, label: program.name, fields: programSnapshot(program));
+      } else {
+        await widget.services.changes.edited(
+          'program',
+          program.id,
+          label: program.name,
+          before: programSnapshot(old),
+          after: programSnapshot(program),
+        );
+      }
       if (mounted) Navigator.of(context).pop(program);
     } catch (_) {
       if (mounted) {
@@ -242,12 +333,17 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
         (_whole(_installments) == null ||
             (_whole(_months) != null && (_whole(_installments) ?? 0) > _whole(_months)!));
     return Scaffold(
-      appBar: AppBar(title: Text(t('add_program'))),
+      appBar: AppBar(title: Text(widget.existing == null ? t('add_program') : t('edit_details'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),
           children: [
+            if (widget.existing != null) ...[
+              Text(t('program_edit_note'), style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Space.md),
+            ],
             TextField(
+              key: const Key('program_form_name'),
               controller: _name,
               decoration: InputDecoration(labelText: '${t('program_name')} *', border: const OutlineInputBorder()),
             ),
@@ -315,6 +411,7 @@ class _ProgramFormScreenState extends State<ProgramFormScreen> {
             ],
             const SizedBox(height: Space.lg),
             FilledButton(
+              key: const Key('program_form_save'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Space.touch)),
               onPressed: draft == null || _saving ? null : _save,
               child: Text(t('save')),

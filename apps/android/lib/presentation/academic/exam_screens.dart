@@ -5,6 +5,8 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/institution_records.dart';
 import '../../l10n/app_text.dart';
+import '../../domain/models/change_entry.dart';
+import '../common/change_history_screen.dart';
 import '../common/document_kit.dart';
 import '../documents/academic_documents.dart';
 import '../common/ui_kit.dart';
@@ -69,6 +71,25 @@ class _ExamListScreenState extends State<ExamListScreen> {
     if (saved == true) await _load();
   }
 
+  Future<void> _edit(Exam exam) async {
+    final groups = await widget.services.institution.getGroups();
+    if (!mounted) return;
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+      builder: (_) => ExamFormScreen(services: widget.services, locale: widget.locale, groups: groups, existing: exam),
+    ));
+    if (saved == true) await _load();
+  }
+
+  Future<void> _history(Exam exam) => Navigator.of(context).push<void>(MaterialPageRoute<void>(
+        builder: (_) => ChangeHistoryScreen(
+          services: widget.services,
+          locale: widget.locale,
+          entity: 'exam',
+          entityId: exam.id,
+          title: exam.name,
+        ),
+      ));
+
   Future<void> _open(Exam exam) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -100,7 +121,14 @@ class _ExamListScreenState extends State<ExamListScreen> {
                   if (exam.groupId != null && _groupNames[exam.groupId] != null) _groupNames[exam.groupId]!,
                   t('exam_subject_count').replaceFirst('{count}', formatCount(exam.subjects.length, widget.locale)),
                 ].join(' · ')),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: PopupMenuButton<String>(
+                  key: Key('exam_menu_${exam.id}'),
+                  onSelected: (value) => value == 'edit' ? _edit(exam) : _history(exam),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'edit', child: Text(t('edit_details'))),
+                    PopupMenuItem(value: 'history', child: Text(t('change_history'))),
+                  ],
+                ),
                 onTap: () => _open(exam),
               ),
             ),
@@ -145,21 +173,37 @@ class _SubjectRow {
 }
 
 class ExamFormScreen extends StatefulWidget {
-  const ExamFormScreen({super.key, required this.services, required this.groups, this.locale = AppLocale.bangla});
+  const ExamFormScreen({
+    super.key,
+    required this.services,
+    required this.groups,
+    this.locale = AppLocale.bangla,
+    this.existing,
+  });
 
   final AppServices services;
   final List<PersonGroup> groups;
   final AppLocale locale;
+
+  /// When given, the form edits this exam. Marks stay with subjects whose
+  /// names are kept.
+  final Exam? existing;
 
   @override
   State<ExamFormScreen> createState() => _ExamFormScreenState();
 }
 
 class _ExamFormScreenState extends State<ExamFormScreen> {
-  final _name = TextEditingController();
-  final List<_SubjectRow> _rows = [_SubjectRow()];
-  late String? _groupId = widget.groups.isEmpty ? null : widget.groups.first.id;
-  DateTime _heldOn = DateTime.now();
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final List<_SubjectRow> _rows = widget.existing == null
+      ? [_SubjectRow()]
+      : [
+          for (final s in widget.existing!.subjects) _SubjectRow(name: s.name, full: s.fullMarks, pass: s.passMarks),
+        ];
+  late String? _groupId = widget.existing != null
+      ? widget.existing!.groupId
+      : (widget.groups.isEmpty ? null : widget.groups.first.id);
+  late DateTime _heldOn = widget.existing?.heldOn ?? DateTime.now();
   String? _error;
   bool _saving = false;
 
@@ -184,6 +228,20 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
     if (picked != null) setState(() => _heldOn = picked);
   }
 
+  Map<String, String> _snapshot(Exam e) {
+    String? group;
+    for (final g in widget.groups) {
+      if (g.id == e.groupId) group = g.name;
+    }
+    return snapshot({
+      'exam_name': e.name,
+      'date': formatDate(e.heldOn, widget.locale),
+      'group_student': group,
+      for (final s in e.subjects)
+        s.name: '${formatCount(s.fullMarks, widget.locale)} / ${formatCount(s.passMarks, widget.locale)}',
+    });
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final subjects = _rows.map((r) => r.toSubject()).toList();
@@ -205,13 +263,20 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
       _error = null;
     });
     try {
-      await widget.services.academic.saveExam(Exam(
-        id: newLocalId('exam'),
+      final exam = Exam(
+        id: widget.existing?.id ?? newLocalId('exam'),
         name: _name.text.trim(),
         heldOn: _heldOn,
         groupId: _groupId,
         subjects: subjects.whereType<ExamSubject>().toList(),
-      ));
+      );
+      await widget.services.academic.saveExam(exam);
+      final old = widget.existing;
+      if (old == null) {
+        await widget.services.changes.added('exam', exam.id, label: exam.name, fields: _snapshot(exam));
+      } else {
+        await widget.services.changes.edited('exam', exam.id, label: exam.name, before: _snapshot(old), after: _snapshot(exam));
+      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
@@ -226,11 +291,15 @@ class _ExamFormScreenState extends State<ExamFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('exam_new'))),
+      appBar: AppBar(title: Text(widget.existing == null ? t('exam_new') : t('edit_details'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),
           children: [
+            if (widget.existing != null) ...[
+              Text(t('exam_edit_note'), style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Space.md),
+            ],
             TextField(
               controller: _name,
               decoration: InputDecoration(

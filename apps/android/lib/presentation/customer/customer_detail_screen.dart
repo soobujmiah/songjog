@@ -4,7 +4,9 @@ import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/customer.dart';
 import '../../domain/models/transaction.dart';
+import '../../domain/models/change_entry.dart';
 import '../../l10n/app_text.dart';
+import '../common/change_history_screen.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   const CustomerDetailScreen({super.key, required this.customer, required this.services, this.locale = AppLocale.bangla});
@@ -19,6 +21,7 @@ class CustomerDetailScreen extends StatefulWidget {
 
 class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   List<TransactionRecord> _transactions = const [];
+  late Customer _customer = widget.customer;
   bool _loading = true;
   bool _deleting = false;
   String t(String key) => AppText.get(widget.locale, key);
@@ -41,7 +44,26 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (mounted) setState(() { _transactions = filtered; _loading = false; });
   }
 
+  Map<String, String> _snapshot(Customer c) => snapshot({'customer_name': c.name, 'customer_phone': c.phone});
+
+  Future<void> _edit() async {
+    final updated = await showDialog<Customer>(
+      context: context,
+      builder: (_) => _CustomerEditDialog(customer: _customer, locale: widget.locale),
+    );
+    if (updated == null || !mounted) return;
+    await widget.services.repository.saveCustomer(updated);
+    await widget.services.changes.edited('customer', updated.id,
+        label: updated.name, before: _snapshot(_customer), after: _snapshot(updated));
+    if (mounted) setState(() => _customer = updated);
+  }
+
   Future<void> _delete() async {
+    // A customer with sales or dues keeps their record, so the money history stays whole.
+    if (_transactions.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('customer_delete_blocked'))));
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -56,6 +78,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (confirmed == true && mounted) {
       setState(() => _deleting = true);
       await widget.services.repository.deleteCustomer(widget.customer.id);
+      await widget.services.changes.action('customer', _customer.id, ChangeAction.removed,
+          label: _customer.name, fields: _snapshot(_customer));
       if (mounted) Navigator.pop(context);
     }
   }
@@ -64,8 +88,27 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.customer.name),
+        title: Text(_customer.name),
         actions: [
+          IconButton(
+            key: const Key('customer_edit'),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: t('edit_details'),
+            onPressed: _edit,
+          ),
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: t('change_history'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ChangeHistoryScreen(
+                services: widget.services,
+                locale: widget.locale,
+                entity: 'customer',
+                entityId: _customer.id,
+                title: _customer.name,
+              ),
+            )),
+          ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: t('delete_customer'),
@@ -83,8 +126,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (widget.customer.phone != null)
-                          Text('${t('customer_phone')}: ${widget.customer.phone}', style: Theme.of(context).textTheme.bodyLarge),
+                        if (_customer.phone != null)
+                          Text('${t('customer_phone')}: ${_customer.phone}', style: Theme.of(context).textTheme.bodyLarge),
                         const SizedBox(height: 8),
                         FutureBuilder<int>(
                           future: widget.services.repository.getCustomerOpenBalance(widget.customer.id),
@@ -128,4 +171,64 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             ),
     );
   }
+}
+
+class _CustomerEditDialog extends StatefulWidget {
+  const _CustomerEditDialog({required this.customer, required this.locale});
+
+  final Customer customer;
+  final AppLocale locale;
+
+  @override
+  State<_CustomerEditDialog> createState() => _CustomerEditDialogState();
+}
+
+class _CustomerEditDialogState extends State<_CustomerEditDialog> {
+  late final _name = TextEditingController(text: widget.customer.name);
+  late final _phone = TextEditingController(text: widget.customer.phone ?? '');
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(t('edit_details')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('customer_edit_name'),
+              controller: _name,
+              decoration: InputDecoration(labelText: t('customer_name')),
+            ),
+            TextField(
+              key: const Key('customer_edit_phone'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: t('customer_phone')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+          FilledButton(
+            key: const Key('customer_edit_save'),
+            onPressed: () {
+              final name = _name.text.trim();
+              if (name.isEmpty) return;
+              Navigator.pop(
+                context,
+                Customer(id: widget.customer.id, name: name, phone: _phone.text.trim().isEmpty ? null : _phone.text.trim()),
+              );
+            },
+            child: Text(t('save')),
+          ),
+        ],
+      );
 }

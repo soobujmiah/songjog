@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/change_entry.dart';
+
 import '../../app/app_services.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/institution_records.dart';
@@ -73,21 +75,35 @@ class _RoutineScreenState extends State<RoutineScreen> {
     }
   }
 
-  Future<void> _addSlot() async {
+  Map<String, String> _snapshot(RoutineSlot s) => snapshot({
+        'routine_subject': s.subject,
+        'routine_day': t('weekday_${s.weekday}'),
+        'routine_time': '${minuteLabel(s.startMinute, widget.locale)} – ${minuteLabel(s.endMinute, widget.locale)}',
+        'routine_teacher': s.teacher,
+        'routine_room': s.room,
+      });
+
+  Future<void> _addSlot([RoutineSlot? editing]) async {
     final groupId = _groupId;
     if (groupId == null) return;
     final slot = await showModalBottomSheet<RoutineSlot>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _SlotSheet(locale: widget.locale, groupId: groupId, existing: _slots),
+      builder: (_) => _SlotSheet(locale: widget.locale, groupId: groupId, existing: _slots, editing: editing),
     );
     if (slot == null) return;
     await widget.services.academic.saveRoutineSlot(slot);
+    if (editing == null) {
+      await widget.services.changes.added('routine', slot.id, label: slot.subject, fields: _snapshot(slot));
+    } else {
+      await widget.services.changes.edited('routine', slot.id, label: slot.subject, before: _snapshot(editing), after: _snapshot(slot));
+    }
     await _load();
   }
 
   Future<void> _remove(RoutineSlot slot) async {
     await widget.services.academic.removeRoutineSlot(slot.id);
+    await widget.services.changes.action('routine', slot.id, ChangeAction.removed, label: slot.subject, fields: _snapshot(slot));
     await _load();
   }
 
@@ -126,6 +142,7 @@ class _RoutineScreenState extends State<RoutineScreen> {
               for (final slot in _slots.where((s) => s.weekday == day))
                 Card(
                   child: ListTile(
+                    onTap: () => _addSlot(slot),
                     title: Text(slot.subject),
                     subtitle: Text([
                       '${minuteLabel(slot.startMinute, widget.locale)} – ${minuteLabel(slot.endMinute, widget.locale)}',
@@ -158,11 +175,14 @@ class _RoutineScreenState extends State<RoutineScreen> {
 }
 
 class _SlotSheet extends StatefulWidget {
-  const _SlotSheet({required this.locale, required this.groupId, required this.existing});
+  const _SlotSheet({required this.locale, required this.groupId, required this.existing, this.editing});
 
   final AppLocale locale;
   final String groupId;
   final List<RoutineSlot> existing;
+
+  /// The period being edited, if any.
+  final RoutineSlot? editing;
 
   @override
   State<_SlotSheet> createState() => _SlotSheetState();
@@ -184,6 +204,15 @@ class _SlotSheetState extends State<_SlotSheet> {
   @override
   void initState() {
     super.initState();
+    final e = widget.editing;
+    if (e != null) {
+      _subject.text = e.subject;
+      _teacher.text = e.teacher ?? '';
+      _room.text = e.room ?? '';
+      _weekday = e.weekday;
+      _start = TimeOfDay(hour: e.startMinute ~/ 60, minute: e.startMinute % 60);
+      _end = TimeOfDay(hour: e.endMinute ~/ 60, minute: e.endMinute % 60);
+    }
     _subject.addListener(() => setState(() {}));
   }
 
@@ -215,7 +244,7 @@ class _SlotSheetState extends State<_SlotSheet> {
     }
     String? optional(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final slot = RoutineSlot(
-      id: newLocalId('slot'),
+      id: widget.editing?.id ?? newLocalId('slot'),
       groupId: widget.groupId,
       weekday: _weekday,
       startMinute: _minutes(_start),
@@ -224,7 +253,7 @@ class _SlotSheetState extends State<_SlotSheet> {
       teacher: optional(_teacher),
       room: optional(_room),
     );
-    final clash = widget.existing.where(slot.overlaps).firstOrNull;
+    final clash = widget.existing.where((o) => o.id != slot.id && slot.overlaps(o)).firstOrNull;
     if (clash != null) {
       setState(() => _error = t('routine_overlap').replaceFirst('{subject}', clash.subject));
       return;
@@ -241,7 +270,7 @@ class _SlotSheetState extends State<_SlotSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('routine_add'), style: Theme.of(context).textTheme.titleLarge),
+            Text(t(widget.editing == null ? 'routine_add' : 'edit_details'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: Space.md),
             DropdownButtonFormField<int>(
               initialValue: _weekday,
