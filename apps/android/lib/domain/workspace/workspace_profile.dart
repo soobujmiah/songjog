@@ -293,10 +293,13 @@ class WorkspaceProfileRegistry {
     if (profile.businessType == BusinessType.other && customModules != null && customModules.isNotEmpty) {
       return custom(customModules);
     }
-    if (profile.businessType == BusinessType.other &&
-        profile.workspaceKind == WorkspaceKind.institution) {
-      return organization;
+    final base = profile.businessType == BusinessType.other && profile.workspaceKind == WorkspaceKind.institution
+        ? organization
+        : forType(profile.businessType);
+    // An institution can switch its dashboard's parts on and off too.
+    if (base.isInstitution && customModules != null && customModules.isNotEmpty) {
+      return WorkspaceProfile(family: base.family, personKind: base.personKind, modules: customModules);
     }
-    return forType(profile.businessType);
+    return base;
   }
 }

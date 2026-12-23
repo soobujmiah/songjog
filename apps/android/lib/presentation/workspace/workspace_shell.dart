@@ -86,7 +86,7 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             workspace: workspace,
             locale: widget.locale,
             onLocaleChanged: widget.onLocaleChanged,
-            onModulesChanged: workspace.family == DashboardFamily.custom ? _reload : null,
+            onModulesChanged: _reload,
           );
         }
         return WorkspaceHomePage(

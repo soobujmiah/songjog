@@ -1400,6 +1400,9 @@ class InstitutionText {
     'ambulance_empty': 'এখনো কোনো যাত্রা নেই',
     'ambulance_invalid': 'কোথা থেকে, কোথায় ও সঠিক ভাড়া দিন',
     'ambulance_change_time': 'সময় বদলান',
+    'id_card_student': 'শিক্ষার্থী পরিচয়পত্র',
+    'id_card_patient': 'রোগীর কার্ড',
+    'id_card_member': 'সদস্য কার্ড',
   };
 
   static const Map<String, String> english = {
@@ -2798,5 +2801,8 @@ class InstitutionText {
     'ambulance_empty': 'No trips yet',
     'ambulance_invalid': 'Enter from, to and a valid fee',
     'ambulance_change_time': 'Change time',
+    'id_card_student': 'Student ID card',
+    'id_card_patient': 'Patient card',
+    'id_card_member': 'Member card',
   };
 }

@@ -271,8 +271,9 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
       ),
     );
     if (!mounted) return;
-    if (choice == 'discharge') await _discharge(bed, a);
-    if (choice == 'open') {
+    if (choice == 'discharge') {
+      await _discharge(bed, a);
+    } else if (choice == 'open') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => PersonDetailScreen(services: widget.services, workspace: widget.workspace, personId: a.personId, locale: widget.locale),
       ));

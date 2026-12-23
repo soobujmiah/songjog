@@ -197,6 +197,37 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     );
   }
 
+  Future<void> _idCard() async {
+    final person = _person!;
+    String? group;
+    if (person.groupId != null) {
+      for (final g in await widget.services.institution.getGroups()) {
+        if (g.id == person.groupId) group = g.name;
+      }
+    }
+    if (!mounted) return;
+    final kind = _kind.name;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('id_card_$kind'),
+        filename: 'id_card',
+        pageSize: (_) => memberCardSize,
+        build: (doc) => MemberCardPage(
+          doc: doc,
+          person: person,
+          title: doc.t('id_card_$kind'),
+          numberLabel: doc.t('identifier_$kind'),
+          extra: [
+            if (group != null) (doc.t('group_$kind'), group),
+            if (person.guardianName != null && _kind != PersonKind.member) (doc.t('guardian_$kind'), person.guardianName!),
+          ],
+        ),
+      ),
+    ));
+  }
+
   Future<void> _admit() async {
     final program = await Navigator.of(context).push<Program>(
       MaterialPageRoute<Program>(
@@ -347,22 +378,12 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: _edit,
             ),
-            if (_kind == PersonKind.member)
-              IconButton(
-                key: const Key('person_card'),
-                tooltip: t('member_card'),
-                icon: const Icon(Icons.badge_outlined),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => PrintableScreen(
-                    services: widget.services,
-                    locale: widget.locale,
-                    title: t('member_card'),
-                    filename: 'member_card',
-                    pageSize: (_) => memberCardSize,
-                    build: (doc) => MemberCardPage(doc: doc, person: _person!),
-                  ),
-                )),
-              ),
+            IconButton(
+              key: const Key('person_card'),
+              tooltip: t('id_card_${_kind.name}'),
+              icon: const Icon(Icons.badge_outlined),
+              onPressed: _idCard,
+            ),
             IconButton(
               key: const Key('person_history'),
               tooltip: t('change_history'),

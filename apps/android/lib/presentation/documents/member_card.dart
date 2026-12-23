@@ -8,11 +8,28 @@ import '../common/ui_kit.dart';
 const memberCardSize = Size(243, 153);
 
 class MemberCardPage extends StatelessWidget {
-  const MemberCardPage({super.key, required this.doc, required this.person, this.validUntil});
+  const MemberCardPage({
+    super.key,
+    required this.doc,
+    required this.person,
+    this.validUntil,
+    this.title,
+    this.numberLabel,
+    this.extra = const [],
+  });
 
   final DocumentContext doc;
   final Person person;
   final DateTime? validUntil;
+
+  /// The card's name, such as a student ID card; a member card by default.
+  final String? title;
+
+  /// What the person's number is called, such as roll or patient ID.
+  final String? numberLabel;
+
+  /// More lines, such as class and guardian.
+  final List<(String, String)> extra;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +57,7 @@ class MemberCardPage extends StatelessWidget {
                 child: Text(doc.name,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: paperText(9, weight: FontWeight.w700, color: Colors.white)),
               ),
-              Text(doc.t('member_card'), style: paperText(6.5, color: Colors.white)),
+              Text(title ?? doc.t('member_card'), style: paperText(6.5, color: Colors.white)),
             ]),
           ),
           Expanded(
@@ -60,7 +77,8 @@ class MemberCardPage extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(person.name, maxLines: 2, style: paperText(10.5, weight: FontWeight.w700, height: 1.2)),
                     const SizedBox(height: 3),
-                    if (person.identifier != null) _line(doc.t('member_card_number'), person.identifier!),
+                    if (person.identifier != null) _line(numberLabel ?? doc.t('member_card_number'), person.identifier!),
+                    for (final (label, value) in extra) _line(label, value),
                     if (person.phone != null) _line(doc.t('donation_phone'), person.phone!),
                     _line(doc.t('member_card_since'), formatDate(person.createdAt, doc.locale)),
                     if (validUntil != null) _line(doc.t('member_card_valid'), formatDate(validUntil!, doc.locale)),
@@ -74,6 +92,8 @@ class MemberCardPage extends StatelessWidget {
             child: Row(children: [
               Expanded(child: Text(doc.contact, maxLines: 1, overflow: TextOverflow.ellipsis, style: paperText(6, color: paperMuted))),
               Column(mainAxisSize: MainAxisSize.min, children: [
+                if (doc.style.signaturePng != null)
+                  SizedBox(height: 14, width: 56, child: Image.memory(doc.style.signaturePng!, fit: BoxFit.contain)),
                 Container(width: 56, height: 0.6, color: paperInk),
                 Text(doc.style.signatoryTitle ?? doc.t('head_signature'), style: paperText(5.5)),
               ]),

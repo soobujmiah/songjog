@@ -49,3 +49,32 @@ class PreferencesWorkspaceSettings implements WorkspaceSettings {
     await prefs.setStringList(_key, [for (final m in modules) m.name]);
   }
 }
+
+/// Keeps the picked modules inside the organization's own database, so each
+/// organization on the phone has its own dashboard.
+class KeyValueWorkspaceSettings implements WorkspaceSettings {
+  KeyValueWorkspaceSettings({required this.read, required this.write});
+
+  static const key = 'custom_modules';
+
+  final Future<String?> Function(String key) read;
+  final Future<void> Function(String key, String value) write;
+
+  @override
+  Future<List<WorkspaceModule>?> customModules() async {
+    final raw = await read(key);
+    if (raw == null) return null;
+    final modules = [
+      for (final name in raw.split(','))
+        for (final module in WorkspaceModule.values)
+          if (module.name == name) module,
+    ];
+    return modules.isEmpty ? null : modules;
+  }
+
+  @override
+  Future<void> saveCustomModules(List<WorkspaceModule> modules) async {
+    if (modules.isEmpty) throw ArgumentError('Pick at least one module.');
+    await write(key, [for (final m in modules) m.name].join(','));
+  }
+}

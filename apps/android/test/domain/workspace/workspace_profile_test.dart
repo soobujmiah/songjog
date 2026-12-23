@@ -67,14 +67,13 @@ void main() {
     expect(custom.family, DashboardFamily.custom);
     expect(custom.isInstitution, isTrue);
     expect(custom.modules, [WorkspaceModule.sales, WorkspaceModule.notices]);
-    // Picked modules apply only to "other"; a school keeps its own dashboard.
-    expect(
-      WorkspaceProfileRegistry.forProfile(
-        _profile(WorkspaceKind.institution, BusinessType.school),
-        customModules: const [WorkspaceModule.sales],
-      ).family,
-      DashboardFamily.education,
+    // A school keeps its own kind of dashboard, with the parts its owner picked.
+    final school = WorkspaceProfileRegistry.forProfile(
+      _profile(WorkspaceKind.institution, BusinessType.school),
+      customModules: const [WorkspaceModule.people, WorkspaceModule.exams],
     );
+    expect(school.family, DashboardFamily.education);
+    expect(school.modules, [WorkspaceModule.people, WorkspaceModule.exams]);
     expect(WorkspaceProfileRegistry.suggestedFor(WorkspaceKind.business), contains(WorkspaceModule.sales));
   });
 

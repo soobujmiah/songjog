@@ -135,7 +135,7 @@ void main() {
     addTearDown(tester.view.reset);
     var now = DateTime(2026, 12, 20, 10);
     await tester.pumpWidget(MaterialApp(
-      home: BedBoardScreen(services: services, workspace: WorkspaceProfile.healthcare, locale: locale, clock: () => now),
+      home: BedBoardScreen(services: services, workspace: WorkspaceProfileRegistry.healthcare, locale: locale, clock: () => now),
     ));
     await tester.pumpAndSettle();
     expect(find.text(t('ward_empty')), findsOneWidget);
@@ -172,7 +172,7 @@ void main() {
     tester.view.physicalSize = const Size(1080, 3000);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: AmbulanceScreen(services: services, workspace: WorkspaceProfile.healthcare, locale: locale)));
+    await tester.pumpWidget(MaterialApp(home: AmbulanceScreen(services: services, workspace: WorkspaceProfileRegistry.healthcare, locale: locale)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ambulance_add')));
     await tester.pumpAndSettle();

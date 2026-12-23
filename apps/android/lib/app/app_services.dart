@@ -354,6 +354,7 @@ class AppServices {
       runtimeMode: _runtimeMode(),
     );
 
+    final keyValues = dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null;
     return AppServices(
       store: dataStore,
       repository: repository,
@@ -379,12 +380,14 @@ class AppServices {
       inventory: dataStore is SqliteStore ? SqliteInventoryRepository(dataStore.database) : null,
       staff: dataStore is SqliteStore ? SqliteStaffRepository(dataStore.database) : null,
       cashCloses: dataStore is SqliteStore ? SqliteCashCloseRepository(dataStore.database) : null,
-      keyValues: dataStore is SqliteStore ? SqliteKeyValueSettings(dataStore.database) : null,
+      keyValues: keyValues,
       changeLog: dataStore is SqliteStore ? SqliteChangeLog(dataStore.database) : null,
       loyalty: dataStore is SqliteStore ? SqliteLoyaltyRepository(dataStore.database) : null,
       org: dataStore is SqliteStore ? SqliteOrgRepository(dataStore.database) : null,
       appLock: AppLock(auth: LocalDeviceAuth(), storage: PreferencesLockFlagStorage()),
-      settings: PreferencesWorkspaceSettings(),
+      settings: keyValues == null
+          ? PreferencesWorkspaceSettings()
+          : KeyValueWorkspaceSettings(read: keyValues.read, write: keyValues.write),
       api: api,
       auth: auth,
     );
