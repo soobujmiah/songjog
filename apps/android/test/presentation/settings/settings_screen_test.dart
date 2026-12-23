@@ -310,6 +310,9 @@ void main() {
 
   for (final locale in AppLocale.values) {
     testWidgets('appearance changes immediately and persists in ${locale.name}', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4800);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(SongjogApp(services: services, locale: locale));
       await tester.pumpAndSettle();

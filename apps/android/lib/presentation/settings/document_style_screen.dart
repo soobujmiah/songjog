@@ -217,7 +217,7 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                         ButtonSegment(value: v, label: Text(t('template_${v.name}'))),
                     ],
                     selected: {style.template},
-                    onSelectionChanged: (s) => setState(() => _style = style.copyWith(template: s.first)),
+                    onSelectionChanged: (s) => setState(() => _style = _style!.copyWith(template: s.first)),
                   ),
                   _section(t('document_colour')),
                   Wrap(
@@ -228,7 +228,7 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                         InkWell(
                           key: Key('document_colour_${c.toRadixString(16)}'),
                           customBorder: const CircleBorder(),
-                          onTap: () => setState(() => _style = style.copyWith(accent: c)),
+                          onTap: () => setState(() => _style = _style!.copyWith(accent: c)),
                           child: CircleAvatar(
                             radius: 20,
                             backgroundColor: Color(c),
@@ -264,7 +264,7 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                             ),
                             if (style.logoPng != null)
                               TextButton(
-                                onPressed: () => setState(() => _style = style.copyWith(logoPng: () => null)),
+                                onPressed: () => setState(() => _style = _style!.copyWith(logoPng: () => null)),
                                 child: Text(t('document_logo_remove')),
                               ),
                           ],
@@ -283,7 +283,7 @@ class _DocumentStyleScreenState extends State<DocumentStyleScreen> {
                       for (final v in ReceiptPaper.values) ButtonSegment(value: v, label: Text(t('paper_${v.name}'))),
                     ],
                     selected: {style.receiptPaper},
-                    onSelectionChanged: (s) => setState(() => _style = style.copyWith(receiptPaper: s.first)),
+                    onSelectionChanged: (s) => setState(() => _style = _style!.copyWith(receiptPaper: s.first)),
                   ),
                   _section(t('document_preview')),
                   Row(
