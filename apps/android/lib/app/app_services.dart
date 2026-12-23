@@ -172,6 +172,10 @@ class AppServices {
       FeeHeads.decode(await keyValues.read(FeeHeads.storageKey)) ??
       [for (final k in defaultFeeHeadKeys[kind]!) AppText.get(locale, k)];
 
+  /// Fixed amounts for some heads, by head name.
+  Future<Map<String, int>> feePrices() async => FeeHeads.decodePrices(await keyValues.read(FeeHeads.pricesKey));
+  Future<void> saveFeePrices(Map<String, int> prices) => keyValues.write(FeeHeads.pricesKey, FeeHeads.encodePrices(prices));
+
   /// Saves the organization's heads; null goes back to the standard list.
   Future<void> saveFeeHeads(List<String>? heads) =>
       keyValues.write(FeeHeads.storageKey, heads == null ? '' : FeeHeads.encode(heads));

@@ -245,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               key: const Key('open_fee_heads'),
               leading: const Icon(Icons.category_outlined),
               title: Text(t('fee_heads_title')),
-              subtitle: Text(t('fee_heads_short')),
+              subtitle: Text(t('fee_heads_short_${workspace.personKind!.name}')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _push(FeeHeadsScreen(services: widget.services, kind: workspace.personKind!, locale: _locale)),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../application/sale/sale_service.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
@@ -20,6 +21,7 @@ class FeeHeadsScreen extends StatefulWidget {
 
 class _FeeHeadsScreenState extends State<FeeHeadsScreen> {
   List<String>? _heads;
+  Map<String, int> _prices = const {};
   final _new = TextEditingController();
 
   String t(String key) => AppText.get(widget.locale, key);
@@ -27,9 +29,16 @@ class _FeeHeadsScreenState extends State<FeeHeadsScreen> {
   @override
   void initState() {
     super.initState();
-    widget.services.feeHeads(widget.kind, widget.locale).then((h) {
-      if (mounted) setState(() => _heads = [...h]);
-    });
+    () async {
+      final h = await widget.services.feeHeads(widget.kind, widget.locale);
+      final p = await widget.services.feePrices();
+      if (mounted) {
+        setState(() {
+          _heads = [...h];
+          _prices = p;
+        });
+      }
+    }();
   }
 
   @override
@@ -48,6 +57,45 @@ class _FeeHeadsScreenState extends State<FeeHeadsScreen> {
     final after = await widget.services.feeHeads(widget.kind, widget.locale);
     await widget.services.changes.edited('fee_heads', 'fee_heads', label: t('fee_heads_title'), before: {'fee_heads_title': before}, after: {'fee_heads_title': after.join(', ')});
     if (mounted) setState(() => _heads = [...after]);
+  }
+
+  Future<void> _price(String head) async {
+    final box = TextEditingController(text: _prices[head] == null ? '' : minorToTaka(_prices[head]!));
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(head),
+        content: TextField(
+          key: const Key('fee_head_price'),
+          controller: box,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: t('fee_heads_price'), helperText: t('fee_heads_price_hint')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('cancel'))),
+          FilledButton(key: const Key('fee_head_price_save'), onPressed: () => Navigator.pop(ctx, box.text.trim()), child: Text(t('save'))),
+        ],
+      ),
+    );
+    box.dispose();
+    if (value == null || !mounted) return;
+    int? amount;
+    if (value.isNotEmpty) {
+      try {
+        amount = takaToMinor(value);
+      } on FormatException {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('amount_invalid'))));
+        return;
+      }
+    }
+    final prices = {..._prices}..remove(head);
+    if (amount != null && amount > 0) prices[head] = amount;
+    await widget.services.saveFeePrices(prices);
+    await widget.services.changes.edited('fee_heads', 'fee_prices', label: head,
+        before: {'fee_heads_price': _prices[head] == null ? '' : formatMoney(_prices[head]!, widget.locale)},
+        after: {'fee_heads_price': prices[head] == null ? '' : formatMoney(prices[head]!, widget.locale)});
+    if (mounted) setState(() => _prices = prices);
   }
 
   void _add() {
@@ -102,6 +150,8 @@ class _FeeHeadsScreenState extends State<FeeHeadsScreen> {
                           key: ValueKey(h),
                           child: ListTile(
                             title: Text(h),
+                            subtitle: Text(_prices[h] == null ? t('fee_heads_no_price') : formatMoney(_prices[h]!, widget.locale)),
+                            onTap: () => _price(h),
                             trailing: IconButton(
                               tooltip: t('lms_remove'),
                               icon: const Icon(Icons.delete_outline),

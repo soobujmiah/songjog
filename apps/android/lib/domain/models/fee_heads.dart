@@ -60,6 +60,22 @@ class FeeHeads {
   }
 
   static String encode(List<String> heads) => jsonEncode(heads);
+
+  static const pricesKey = 'fee_prices';
+
+  /// Fixed amounts for some heads, such as a doctor's fee or the exam fee.
+  static Map<String, int> decodePrices(String? raw) {
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final m = jsonDecode(raw);
+      if (m is! Map) return const {};
+      return {for (final e in m.entries) if (e.key is String && e.value is int && (e.value as int) > 0) e.key as String: e.value as int};
+    } on FormatException {
+      return const {};
+    }
+  }
+
+  static String encodePrices(Map<String, int> prices) => jsonEncode(prices);
 }
 
 /// What is still owed under each head: charges due by now minus money taken

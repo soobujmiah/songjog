@@ -1554,6 +1554,12 @@ class InstitutionText {
     'extra_allergies': 'অ্যালার্জি',
     'extra_profession': 'পেশা',
     'extra_nominee': 'নমিনি',
+    'fee_heads_price': 'নির্দিষ্ট দাম',
+    'fee_heads_price_hint': 'খালি রাখলে প্রতিবার টাকা লিখতে হবে',
+    'fee_heads_no_price': 'দাম ঠিক করা নেই, চাপ দিয়ে দিন',
+    'fee_heads_short_student': 'ভর্তি ফি, বেতন, পরীক্ষার ফি ও তাদের দাম',
+    'fee_heads_short_patient': 'সেবার তালিকা ও দাম: ডাক্তারের ফি, পরীক্ষা, শয্যা',
+    'fee_heads_short_member': 'চাঁদা, ভর্তি ফি, অনুদান ও তাদের দাম',
   };
 
   static const Map<String, String> english = {
@@ -3106,5 +3112,11 @@ class InstitutionText {
     'extra_allergies': 'Allergies',
     'extra_profession': 'Profession',
     'extra_nominee': 'Nominee',
+    'fee_heads_price': 'Fixed amount',
+    'fee_heads_price_hint': 'Leave blank to type the amount each time',
+    'fee_heads_no_price': 'No fixed amount; tap to set one',
+    'fee_heads_short_student': 'Admission, tuition, exam fee and their amounts',
+    'fee_heads_short_patient': 'Service price list: consultation, tests, beds',
+    'fee_heads_short_member': 'Dues, membership fee, donations and amounts',
   };
 }

@@ -133,6 +133,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
 
   Future<void> _entry({required bool collection}) async {
     final heads = await widget.services.feeHeads(_kind, widget.locale);
+    final prices = await widget.services.feePrices();
     final ledger = _ledger;
     final now = DateTime.now();
     final dues = ledger == null
@@ -151,6 +152,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
         kind: _kind,
         collection: collection,
         heads: heads,
+        prices: prices,
         dues: collection ? dues : const {},
       ),
     );
@@ -734,7 +736,11 @@ class _EntrySheet extends StatefulWidget {
     required this.collection,
     this.heads = const [],
     this.dues = const {},
+    this.prices = const {},
   });
+
+  /// Fixed amounts for some heads; picking one fills in the amount.
+  final Map<String, int> prices;
 
   final AppLocale locale;
   final PersonKind kind;
@@ -840,9 +846,12 @@ class _EntrySheetState extends State<_EntrySheet> {
               for (final h in widget.heads)
                 ChoiceChip(
                   key: Key('entry_head_$h'),
-                  label: Text(h),
+                  label: Text(widget.prices[h] == null ? h : '$h · ${formatMoney(widget.prices[h]!, widget.locale)}'),
                   selected: _purpose.text.trim() == h,
-                  onSelected: (_) => setState(() => _purpose.text = h),
+                  onSelected: (_) => setState(() {
+                    _purpose.text = h;
+                    if (widget.prices[h] != null) _amount.text = minorToTaka(widget.prices[h]!);
+                  }),
                 ),
             ]),
             const SizedBox(height: Space.md),
