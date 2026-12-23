@@ -23,6 +23,7 @@ import '../auth/account_screen.dart';
 import '../expense/expense_entry_screen.dart';
 import '../lms/local_courses_screen.dart';
 import '../clinic/ward_screens.dart';
+import 'dues_list_screen.dart';
 import '../../domain/models/ward.dart';
 import '../pos/inventory_screen.dart';
 import '../pos/pos_screen.dart';
@@ -332,6 +333,7 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           value: formatMoney(s.outstandingMinor, _locale),
           caption: s.outstandingMinor > 0 ? null : t('nothing_outstanding'),
           valueColor: s.outstandingMinor > 0 ? StatusColors.of(context).attention : null,
+          onTap: () => _open(DuesListScreen(services: widget.services, workspace: widget.workspace, locale: _locale, clock: widget.clock)),
         ),
       if (w.has(WorkspaceModule.donations) || w.has(WorkspaceModule.events))
         StatTile(

@@ -236,6 +236,62 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
     ));
   }
 
+  /// Moves a patient to a free bed. The days in the old bed are charged at
+  /// its rent; the new bed's rent runs from now.
+  Future<void> _move(Bed from, Admission a) async {
+    final book = _book!;
+    final free = book.beds.where((b) => b.active && b.id != from.id && book.occupant(b.id) == null).toList();
+    if (free.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('ward_no_free_bed'))));
+      return;
+    }
+    final to = await showDialog<Bed>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(t('ward_move_to')),
+        children: [
+          for (final b in free)
+            SimpleDialogOption(
+              key: Key('ward_move_to_${b.id}'),
+              onPressed: () => Navigator.pop(ctx, b),
+              child: Text('${b.ward.isEmpty ? '' : '${b.ward} · '}${b.label} · ${formatMoney(b.dailyMinor, widget.locale)}'),
+            ),
+        ],
+      ),
+    );
+    if (to == null) return;
+    final now = _now();
+    final days = stayDays(a.admittedAt, now);
+    final amount = days * a.dailyMinor;
+    final current = await widget.services.ward();
+    if (current.admissions.where((x) => x.id == a.id && x.open).isEmpty || current.occupant(to.id) != null) return;
+    if (amount > 0) {
+      await widget.services.institution.addCharge(Charge(
+        id: 'bed-${a.id}',
+        personId: a.personId,
+        amountMinor: amount,
+        purpose: t('ward_charge_purpose').replaceFirst('{bed}', from.label).replaceFirst('{days}', formatCount(days, widget.locale)),
+        createdAt: now,
+      ));
+    }
+    final moved = Admission(id: _newId('adm'), bedId: to.id, personId: a.personId, admittedAt: now, dailyMinor: to.dailyMinor, note: a.note);
+    await widget.services.saveWard(current
+        .withAdmission(Admission(
+          id: a.id,
+          bedId: a.bedId,
+          personId: a.personId,
+          admittedAt: a.admittedAt,
+          dailyMinor: a.dailyMinor,
+          dischargedAt: now,
+          note: a.note,
+          chargedMinor: amount,
+        ))
+        .withAdmission(moved));
+    await widget.services.changes.edited('admission', moved.id,
+        label: _names[a.personId] ?? '', before: {'ward_bed_label': from.label}, after: {'ward_bed_label': to.label});
+    await _load();
+  }
+
   Future<void> _tap(Bed bed) async {
     final a = _book?.occupant(bed.id);
     if (a == null) {
@@ -262,6 +318,12 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
             onTap: () => Navigator.pop(ctx, 'open'),
           ),
           ListTile(
+            key: const Key('ward_move'),
+            leading: const Icon(Icons.swap_horiz),
+            title: Text(t('ward_move')),
+            onTap: () => Navigator.pop(ctx, 'move'),
+          ),
+          ListTile(
             key: const Key('ward_discharge'),
             leading: const Icon(Icons.logout),
             title: Text(t('ward_discharge')),
@@ -273,6 +335,8 @@ class _BedBoardScreenState extends State<BedBoardScreen> {
     if (!mounted) return;
     if (choice == 'discharge') {
       await _discharge(bed, a);
+    } else if (choice == 'move') {
+      await _move(bed, a);
     } else if (choice == 'open') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => PersonDetailScreen(services: widget.services, workspace: widget.workspace, personId: a.personId, locale: widget.locale),

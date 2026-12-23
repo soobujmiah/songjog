@@ -35,7 +35,7 @@ These are observations and risks, not a comprehensive defect list. See [reposito
 | Medium | Staff PINs on the counter phone are 4 to 6 digits, stored as salted SHA-256 hashes in the app's database; someone with the phone's files could try every PIN. Wrong tries wait 30 seconds after 5. | Treat the PIN as a counter lock, not account security; move staff sign-in to the server when it runs. |
 | Medium | The organization's own page, photos and staff access live on one phone; they reach other phones only through a backup. | Sync them once the server runs. |
 | Low | Courses, class setup, beds and ambulance trips are kept as JSON in the organization's settings table, not their own tables. | Move to tables if lists grow large (hundreds of courses or thousands of stays). |
-| Low | A bed move inside a stay is not built; discharge and admit again instead. | Add bed transfer with rent split by bed. |
+| Low | Moving a patient to another bed charges the days in the old bed (any part of a day counts), so a same-day move charges one day in each bed. | Let the owner waive a day on the charge if needed. |
 | Low | An "other" organization's dashboard pick saved by older test builds is not carried over; the picker asks again once. | None needed. |
 | Low | The dues reminder opens the phone's messages app with a ready text; the owner sends it. No SMS gateway is used. | Add an SMS gateway with the owner's account when the server runs. |
 

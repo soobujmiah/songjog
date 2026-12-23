@@ -23,6 +23,9 @@ import 'package:songjog/presentation/academic/notice_board_screen.dart';
 import 'package:songjog/presentation/academic/routine_screen.dart';
 import 'package:songjog/presentation/institution/group_setup_screen.dart';
 import 'package:songjog/presentation/lms/local_courses_screen.dart';
+import 'package:songjog/presentation/lms/lesson_media.dart';
+import 'package:songjog/presentation/institution/dues_list_screen.dart';
+import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
   final saved = <ExportPayload>[];
@@ -310,4 +313,27 @@ void main() {
     expect(find.text(t('lms_quiz_passed')), findsOneWidget);
     expect((await services.courses()).of(course.id, 'rima').completed(course), isTrue);
   });
+
+  testWidgets('the dues list shows who owes and opens one message for everyone', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(LessonMedia.resetForTests);
+    final opened = <Uri>[];
+    LessonMedia.openLink = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    await institution.savePerson(Person(id: 'rima', name: 'রিমা', createdAt: DateTime(2026, 1, 1), groupId: 'g6', phone: '০১৭১১০০০০০০'));
+    await institution.addCharge(Charge(id: 'c1', personId: 'rima', amountMinor: 50000, purpose: 'ফি', createdAt: DateTime(2026, 12, 1)));
+    await pump(tester, DuesListScreen(services: services, workspace: WorkspaceProfileRegistry.education, locale: locale));
+    expect(find.byKey(const Key('dues_rima')), findsOneWidget);
+    expect(find.byKey(const Key('dues_sakib')), findsNothing);
+    await tester.tap(find.byKey(const Key('dues_remind_all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dues_remind_all_yes')));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), startsWith('sms:01711000000?body='));
+  });
 }
+

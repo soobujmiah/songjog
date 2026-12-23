@@ -1421,6 +1421,16 @@ class InstitutionText {
     'id_card_since_student': 'ভর্তি',
     'id_card_since_patient': 'নিবন্ধন',
     'id_card_since_member': 'সদস্য হয়েছেন',
+    'dues_total': 'মোট বকেয়া',
+    'dues_people': 'যাদের বকেয়া',
+    'dues_no_phone': 'মোবাইল নম্বর নেই',
+    'dues_remind_all': 'সবাইকে মনে করিয়ে দিন',
+    'dues_remind_all_hint': '{count} জনের নম্বরসহ ফোনের মেসেজ খুলবে; আপনি দেখে পাঠাবেন। {missing} জনের নম্বর নেই।',
+    'dues_open_messages': 'মেসেজ খুলুন',
+    'dues_remind_all_text': '{org}: আপনার বকেয়া পরিশোধের অনুরোধ রইল। বিস্তারিত জানতে যোগাযোগ করুন। ধন্যবাদ।',
+    'ward_move': 'অন্য শয্যায় নিন',
+    'ward_move_to': 'কোন শয্যায় নেবেন?',
+    'ward_no_free_bed': 'কোনো খালি শয্যা নেই',
   };
 
   static const Map<String, String> english = {
@@ -2840,5 +2850,15 @@ class InstitutionText {
     'id_card_since_student': 'Admitted',
     'id_card_since_patient': 'Registered',
     'id_card_since_member': 'Member since',
+    'dues_total': 'Total dues',
+    'dues_people': 'People who owe',
+    'dues_no_phone': 'No mobile number',
+    'dues_remind_all': 'Remind everyone',
+    'dues_remind_all_hint': 'Your messages app opens with {count} numbers; you check and send. {missing} have no number.',
+    'dues_open_messages': 'Open messages',
+    'dues_remind_all_text': '{org}: a friendly reminder that a payment is due. Please contact us for details. Thank you.',
+    'ward_move': 'Move to another bed',
+    'ward_move_to': 'Move to which bed?',
+    'ward_no_free_bed': 'No free bed',
   };
 }
