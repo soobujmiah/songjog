@@ -78,6 +78,8 @@ Work toward the owner's single-product directive (Sobkichu consolidation, type-b
 | Order lists and status changes after checkout (customer and merchant) | TESTED | `f9febc2`, `643f8fb`; pure transition rules + PostgreSQL lifecycle test in Backend API CI run 51172015248. No app screen yet. |
 | One accounts engine and report for every workspace (expense heads; month, quarter, half year, year, July–June fiscal year) | TESTED | `e024ff2`–`2e66aaf`; Flutter CI run 51176608136. SQLite v8. |
 | Staff, attendance and pay for every workspace (pay recorded as salary expenses) | TESTED | `3efec14`, `b5fbc15`; Flutter CI run 51176608136. SQLite v9. Staff sign-in and role permissions are not built yet. |
+| Public page for every organization (owner edits and publishes; visitors search, call, WhatsApp, email, map) | TESTED | Server `997d344`, `45b9aaf` (migration 008; Backend API CI run on `33128ab` green). App `2fc6dd5`, `8f42c0a`: Flutter CI run 51262854142. Products, offers, gallery and reviews on the page are next. |
+| Test server on Google Cloud's free e2-micro (owner's choice) | TESTED (stack only) | `09f5a50`, `33128ab`: `backend/deploy` (PostGIS, Redis, API, Caddy HTTPS on `<ip>.sslip.io`, tracked migrations, `/health`). Deploy smoke test run 51180140031 green. Not running yet: billing and the machine are the owner's steps. |
 | Online marketplace client, shared payment layer (sandbox) | NOT_STARTED | Backend catalog/order/payment-webhook modules exist from Sobkichu; no gateway adapter. Live merchant keys are never used. |
 
 Member-facing dashboards (for example a student's view of an institute) are not built: the server holds memberships, but institution records still live on the owner's device.
