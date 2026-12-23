@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -22,15 +20,9 @@ class BackupFiles {
   static void resetForTests() => pick = _pickWithSystemChooser;
 
   static Future<String?> _pickWithSystemChooser() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
-      withData: true,
-    );
-    final file = result?.files.singleOrNull;
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['json']);
     if (file == null) return null;
-    final bytes = file.bytes ?? (file.path == null ? null : await File(file.path!).readAsBytes());
-    return bytes == null ? null : utf8.decode(bytes, allowMalformed: false);
+    return utf8.decode(await file.readAsBytes());
   }
 }
 
