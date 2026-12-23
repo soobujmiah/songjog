@@ -83,4 +83,13 @@ void main() {
       expect(profile.isInstitution, isTrue, reason: type.name);
     }
   });
+
+  test('a course academy puts the learning centre and paid courses first', () {
+    final p = WorkspaceProfileRegistry.forType(BusinessType.courseAcademy);
+    expect(p.modules.first, WorkspaceModule.onlineCourses);
+    expect(p.has(WorkspaceModule.programs), isTrue);
+    expect(p.personKind, PersonKind.student);
+    expect(WorkspaceCategories.institution, contains(BusinessType.courseAcademy));
+    expect(WorkspaceCategories.business, contains(BusinessType.personal));
+  });
 }

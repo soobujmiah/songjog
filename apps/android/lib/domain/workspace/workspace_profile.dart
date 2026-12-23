@@ -152,6 +152,23 @@ class WorkspaceProfileRegistry {
     ],
   );
 
+  /// Sells paid courses: the learning centre first, then the courses on
+  /// sale (with fees), learners, payments and completion certificates.
+  static const courseAcademy = WorkspaceProfile(
+    family: DashboardFamily.education,
+    personKind: PersonKind.student,
+    modules: [
+      WorkspaceModule.onlineCourses,
+      WorkspaceModule.programs,
+      WorkspaceModule.people,
+      WorkspaceModule.collections,
+      WorkspaceModule.certificates,
+      WorkspaceModule.notices,
+      WorkspaceModule.expenses,
+      WorkspaceModule.staff,
+    ],
+  );
+
   static const healthcare = WorkspaceProfile(
     family: DashboardFamily.healthcare,
     personKind: PersonKind.patient,
@@ -237,6 +254,8 @@ class WorkspaceProfileRegistry {
       case BusinessType.trainingCenter:
       case BusinessType.institute:
         return education;
+      case BusinessType.courseAcademy:
+        return courseAcademy;
       case BusinessType.healthcareInstitution:
         return healthcare;
       case BusinessType.nonprofit:

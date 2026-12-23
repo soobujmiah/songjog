@@ -34,6 +34,10 @@ enum BusinessType {
   /// Someone who receives services: a student, guardian, patient, member or
   /// customer who sees what their organizations share with them.
   member,
+
+  /// An academy that sells paid courses (computer, Linux, web design or any
+  /// subject), with the learning centre at the front.
+  courseAcademy,
 }
 
 class BusinessProfile {

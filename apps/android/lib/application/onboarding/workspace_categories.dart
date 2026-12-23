@@ -14,6 +14,7 @@ class WorkspaceCategories {
   static const institution = <BusinessType>[
     BusinessType.institution, BusinessType.school, BusinessType.college,
     BusinessType.institute, BusinessType.coaching, BusinessType.trainingCenter,
+    BusinessType.courseAcademy,
     BusinessType.nonprofit, BusinessType.association,
     BusinessType.healthcareInstitution, BusinessType.other,
   ];
