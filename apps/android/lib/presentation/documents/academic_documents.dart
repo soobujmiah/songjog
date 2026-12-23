@@ -320,7 +320,8 @@ class AdmitCardsPage extends StatelessWidget {
             _line(doc.t('subjects'), exam.subjects.map((x) => x.name).join(', ')),
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(doc.t('admit_card_note'), style: paperText(6.5, color: paperMuted)),
+              Expanded(child: Text(doc.t('admit_card_note'), style: paperText(6.5, color: paperMuted))),
+              const SizedBox(width: 6),
               Column(mainAxisSize: MainAxisSize.min, children: [
                 if (doc.style.signaturePng != null)
                   SizedBox(height: 18, width: 70, child: Image.memory(doc.style.signaturePng!, fit: BoxFit.contain)),
