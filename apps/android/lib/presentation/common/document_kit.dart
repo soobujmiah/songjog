@@ -54,7 +54,7 @@ TextStyle paperText(double size, {FontWeight weight = FontWeight.normal, Color c
       fontWeight: weight,
       color: color,
       height: height,
-      fontFamilyFallback: const ['Noto Sans Bengali'],
+      fontFamilyFallback: const ['Noto Sans Bengali', 'Roboto'],
     );
 
 Widget _logo(DocumentContext doc, double size) {

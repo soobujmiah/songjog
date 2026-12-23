@@ -13,6 +13,7 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/business_profile.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/models/transaction.dart';
+import '../../domain/models/org_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
@@ -73,6 +74,9 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
   bool _failed = false;
   InstitutionSummary? _summary;
   int _expensesMonth = 0;
+  int _donationsMonth = 0;
+  int _orgSpendMonth = 0;
+  int _committeeNow = 0;
   List<Collection> _recent = const [];
   Map<String, String> _names = const {};
 
@@ -112,9 +116,14 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
       final finance = await widget.services.repository.getFinancialSummary(from: monthStart);
       final collections = await repo.getCollections(from: monthStart);
       final people = await repo.getPeople(includeArchived: true);
+      final orgRecords = await widget.services.org.all();
+      final thisMonth = orgRecords.where((r) => !r.at.isBefore(monthStart));
       if (!mounted) return;
       setState(() {
         _summary = summary;
+        _donationsMonth = thisMonth.fold<int>(0, (s, r) => s + r.incomeMinor);
+        _orgSpendMonth = thisMonth.fold<int>(0, (s, r) => s + r.spendingMinor);
+        _committeeNow = currentCommittee(orgRecords, now).length;
         _expensesMonth = (finance['expenses'] as int?) ?? 0;
         _recent = collections.take(5).toList();
         _names = {for (final p in people) p.id: p.name};
@@ -304,11 +313,24 @@ class _InstitutionDashboardPageState extends State<InstitutionDashboardPage> {
           label: t('outstanding_${_kind.name}'),
           value: s.outstandingMinor > 0 ? formatMoney(s.outstandingMinor, _locale) : t('nothing_outstanding'),
         ),
+      if (w.has(WorkspaceModule.donations) || w.has(WorkspaceModule.events))
+        StatTile(
+          icon: Icons.volunteer_activism_outlined,
+          label: t(w.has(WorkspaceModule.donations) ? 'org_raised_this_month' : 'org_event_fees_this_month'),
+          value: formatMoney(_donationsMonth, _locale),
+          emphasis: !w.has(WorkspaceModule.collections),
+        ),
+      if (w.has(WorkspaceModule.committee))
+        StatTile(
+          icon: Icons.how_to_reg_outlined,
+          label: t('committee_current'),
+          value: t('committee_posts_count').replaceFirst('{count}', formatCount(_committeeNow, _locale)),
+        ),
       if (w.has(WorkspaceModule.expenses))
         StatTile(
           icon: Icons.receipt_long_outlined,
           label: t('expenses_this_month'),
-          value: formatMoney(_expensesMonth, _locale),
+          value: formatMoney(_expensesMonth + _orgSpendMonth, _locale),
         ),
     ];
     return ResponsiveGrid(children: tiles);

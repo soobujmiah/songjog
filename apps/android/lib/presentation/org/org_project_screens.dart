@@ -204,7 +204,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Widget build(BuildContext context) {
     final all = _all;
     final text = Theme.of(context).textTheme;
-    final mine = [for (final r in all ?? const <OrgRecord>[]) if (r.text('project_id') == _project.id) r];
+    final mine = [
+      for (final r in all ?? const <OrgRecord>[])
+        if (r.text('project_id') == _project.id && const {OrgKind.donation, OrgKind.projectSpend, OrgKind.help}.contains(r.kind)) r,
+    ];
     final totals = projectTotals(_project.id, mine);
     final goal = _project.whole('goal_minor');
     final names = {for (final r in all ?? const <OrgRecord>[]) if (r.kind == OrgKind.beneficiary) r.id: r.text('name')};

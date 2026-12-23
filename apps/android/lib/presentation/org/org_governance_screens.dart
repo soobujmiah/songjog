@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
+import '../../domain/models/document_style.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/models/org_records.dart';
 import '../../l10n/app_text.dart';
@@ -309,13 +310,9 @@ class MeetingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final on = meeting.date('on') ?? meeting.at;
     final decisions = meeting.text('decisions').split('\n').where((l) => l.trim().isNotEmpty).toList();
-    return DocumentFrame(
-      doc: doc,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DocumentLetterhead(doc),
-          const SizedBox(height: 12),
+    return _framedPage(
+      doc,
+      [
           DocumentTitle(doc, doc.t(minutes ? 'meeting_minutes' : 'meeting_notice')),
           const SizedBox(height: 12),
           DocumentFacts([
@@ -357,10 +354,32 @@ class MeetingPage extends StatelessWidget {
           const Spacer(),
           DocumentSignatures(doc, minutes ? [doc.t('meeting_chair'), doc.t('meeting_secretary')] : [doc.t('meeting_secretary')]),
           DocumentFooter(doc),
-        ],
-      ),
+      ],
     );
   }
+}
+
+/// A framed printed page: the letterhead, then [body] with page margins.
+Widget _framedPage(DocumentContext doc, List<Widget> body) {
+  final modern = doc.style.template == DocumentTemplate.modern;
+  return DocumentFrame(
+    doc: doc,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: modern ? EdgeInsets.zero : const EdgeInsets.fromLTRB(32, 26, 32, 0),
+          child: DocumentLetterhead(doc),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(36, 12, 36, 28),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Committee posts and who holds them, current and past.
@@ -760,11 +779,7 @@ class ElectionResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final posts = electionPosts(election);
-    return DocumentFrame(
-      doc: doc,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        DocumentLetterhead(doc),
-        const SizedBox(height: 12),
+    return _framedPage(doc, [
         DocumentTitle(doc, doc.t('election_result')),
         const SizedBox(height: 12),
         DocumentFacts([
@@ -786,7 +801,6 @@ class ElectionResultPage extends StatelessWidget {
         const Spacer(),
         DocumentSignatures(doc, [doc.t('election_officer'), doc.t('meeting_secretary')]),
         DocumentFooter(doc),
-      ]),
-    );
+      ]);
   }
 }
