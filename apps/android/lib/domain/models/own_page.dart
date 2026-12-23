@@ -180,8 +180,12 @@ class OwnPageStore {
   /// Removed photos are blanked, so a later backup doesn't carry them.
   Future<void> dropPhoto(String id) => _write(OwnPage.photoKey(id), '');
 
-  Future<Map<String, Uint8List>> photos(OwnPage page) async => {
-        for (final id in page.photoIds)
-          if (await photo(id) case final bytes?) id: bytes,
-      };
+  Future<Map<String, Uint8List>> photos(OwnPage page) async {
+    final found = <String, Uint8List>{};
+    for (final id in page.photoIds) {
+      final bytes = await photo(id);
+      if (bytes != null) found[id] = bytes;
+    }
+    return found;
+  }
 }

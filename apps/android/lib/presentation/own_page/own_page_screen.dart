@@ -324,10 +324,10 @@ class _OwnPageScreenState extends State<OwnPageScreen> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       buildDefaultDragHandles: false,
-                      onReorder: (from, to) {
+                      onReorderItem: (from, to) {
                         final items = [...page.items];
                         final moved = items.removeAt(from);
-                        items.insert(to > from ? to - 1 : to, moved);
+                        items.insert(to, moved);
                         setState(() => _page = page.copyWith(items: items));
                       },
                       children: [
