@@ -470,11 +470,12 @@ class _ExamResultScreenState extends State<ExamResultScreen> {
     try {
       final students = await widget.services.institution.getPeople(groupId: widget.exam.groupId);
       final marks = await widget.services.academic.getMarks(widget.exam.id);
+      final scale = await widget.services.gradingScale();
       if (!mounted) return;
       setState(() {
         _students = students;
         _marks = marks;
-        _results = computeResults(widget.exam, students.map((s) => s.id), marks);
+        _results = computeResults(widget.exam, students.map((s) => s.id), marks, scale: scale);
         _loading = false;
       });
     } catch (_) {

@@ -1,3 +1,7 @@
+import 'grading_scale.dart';
+
+export 'grading_scale.dart';
+
 /// School and institute records beyond people and fees: notices, the weekly
 /// class routine, exams with marks and grades, and issued certificates.
 ///
@@ -97,16 +101,11 @@ class LetterGrade {
 
 /// Grade for a subject from marks obtained out of [fullMarks]. A subject
 /// below its own pass mark is F whatever the percentage says.
-LetterGrade gradeFor(double obtained, int fullMarks, {int? passMarks}) {
+LetterGrade gradeFor(double obtained, int fullMarks, {int? passMarks, GradingScale scale = GradingScale.standard}) {
   if (passMarks != null && obtained < passMarks) return const LetterGrade('F', 0);
-  final percent = fullMarks == 0 ? 0 : obtained * 100 / fullMarks;
-  if (percent >= 80) return const LetterGrade('A+', 5);
-  if (percent >= 70) return const LetterGrade('A', 4);
-  if (percent >= 60) return const LetterGrade('A-', 3.5);
-  if (percent >= 50) return const LetterGrade('B', 3);
-  if (percent >= 40) return const LetterGrade('C', 2);
-  if (percent >= 33) return const LetterGrade('D', 1);
-  return const LetterGrade('F', 0);
+  final percent = fullMarks == 0 ? 0.0 : obtained * 100 / fullMarks;
+  final band = scale.forPercent(percent);
+  return band == null ? const LetterGrade('F', 0) : LetterGrade(band.letter, band.point);
 }
 
 class SubjectResult {
@@ -128,8 +127,10 @@ class StudentResult {
     required this.gpa,
     required this.passed,
     this.position,
+    this.scale = GradingScale.standard,
   });
 
+  final GradingScale scale;
   final String personId;
   final List<SubjectResult> subjects;
   final double total;
@@ -146,12 +147,8 @@ class StudentResult {
 
   LetterGrade get overallGrade {
     if (!passed) return const LetterGrade('F', 0);
-    if (gpa >= 5) return const LetterGrade('A+', 5);
-    if (gpa >= 4) return const LetterGrade('A', 4);
-    if (gpa >= 3.5) return const LetterGrade('A-', 3.5);
-    if (gpa >= 3) return const LetterGrade('B', 3);
-    if (gpa >= 2) return const LetterGrade('C', 2);
-    return const LetterGrade('D', 1);
+    final band = scale.forPoint(gpa);
+    return band == null ? const LetterGrade('F', 0) : LetterGrade(band.letter, band.point);
   }
 
   StudentResult withPosition(int? value) => StudentResult(
@@ -162,6 +159,7 @@ class StudentResult {
         gpa: gpa,
         passed: passed,
         position: value,
+        scale: scale,
       );
 }
 
@@ -170,8 +168,9 @@ class StudentResult {
 List<StudentResult> computeResults(
   Exam exam,
   Iterable<String> personIds,
-  Map<String, Map<String, double>> marks,
-) {
+  Map<String, Map<String, double>> marks, {
+  GradingScale scale = GradingScale.standard,
+}) {
   final results = <StudentResult>[];
   for (final personId in personIds) {
     final own = marks[personId] ?? const <String, double>{};
@@ -184,7 +183,7 @@ List<StudentResult> computeResults(
       final obtained = own[subject.name];
       final grade = obtained == null
           ? const LetterGrade('F', 0)
-          : gradeFor(obtained, subject.fullMarks, passMarks: subject.passMarks);
+          : gradeFor(obtained, subject.fullMarks, passMarks: subject.passMarks, scale: scale);
       subjects.add(SubjectResult(subject: subject, obtained: obtained, grade: grade));
       total += obtained ?? 0;
       fullTotal += subject.fullMarks;
@@ -199,6 +198,7 @@ List<StudentResult> computeResults(
       fullTotal: fullTotal,
       gpa: double.parse(gpa.toStringAsFixed(2)),
       passed: !failed && exam.subjects.isNotEmpty,
+      scale: scale,
     ));
   }
   final passed = results.where((r) => r.passed).toList()

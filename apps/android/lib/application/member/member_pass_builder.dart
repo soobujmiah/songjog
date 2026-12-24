@@ -18,13 +18,14 @@ Future<MemberPass?> buildMemberPass(AppServices services, String personId, {Date
   final routine = <PassPeriod>[];
   final notices = <PassNotice>[];
   if (kind == PersonKind.student) {
+    final scale = await services.gradingScale();
     for (final exam in await services.academic.getExams()) {
       if (exam.groupId != null && exam.groupId != person.groupId) continue;
       final marks = (await services.academic.getMarks(exam.id))[personId];
       if (marks == null || marks.isEmpty) continue;
       results.add(PassResult(exam: exam.name, heldOn: exam.heldOn, subjects: [
         for (final s in exam.subjects)
-          (s.name, marks[s.name], s.fullMarks, marks[s.name] == null ? 'F' : gradeFor(marks[s.name]!, s.fullMarks, passMarks: s.passMarks).letter),
+          (s.name, marks[s.name], s.fullMarks, marks[s.name] == null ? 'F' : gradeFor(marks[s.name]!, s.fullMarks, passMarks: s.passMarks, scale: scale).letter),
       ]));
     }
     if (person.groupId != null) {

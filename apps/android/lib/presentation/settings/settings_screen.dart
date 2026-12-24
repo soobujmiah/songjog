@@ -20,6 +20,7 @@ import 'organization_settings.dart';
 import 'backup_restore_flow.dart';
 import 'document_style_screen.dart';
 import 'fee_heads_screen.dart';
+import 'grading_scale_screen.dart';
 import 'support_report_page.dart';
 import 'theme_designer_screen.dart';
 
@@ -250,6 +251,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _push(FeeHeadsScreen(services: widget.services, kind: workspace.personKind!, locale: _locale)),
             ),
+            if (workspace.has(WorkspaceModule.exams)) ...[
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('open_grading'),
+                leading: const Icon(Icons.grading_outlined),
+                title: Text(t('grading_title')),
+                subtitle: Text(t('grading_short')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _push(GradingScaleScreen(services: widget.services, locale: _locale)),
+              ),
+            ],
           ],
           if (!workspace.isInstitution) ...[
             const Divider(height: 1),
