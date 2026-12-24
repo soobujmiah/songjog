@@ -23,6 +23,7 @@ dependencies:
   url_launcher: ^6.3.3
   file_picker: ^13.6.3
   pdf: '>=3.11.0 <4.0.0'
+  barcode: ^2.2.9
   local_auth: ^2.3.0
   youtube_player_iframe: ^6.0.4
 

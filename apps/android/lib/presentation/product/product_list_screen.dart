@@ -7,6 +7,7 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/product.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
+import 'barcode_label_screen.dart';
 
 /// The shop's products: add, look up, change and remove. A barcode lets the
 /// counter find a product with a scanner.
@@ -104,6 +105,37 @@ class _ProductListScreenState extends State<ProductListScreen> {
     await _load();
   }
 
+  /// Makes one product for each size and colour of [base], so each has its
+  /// own price, stock and barcode at the counter.
+  Future<void> _variants(Product base) async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_cannot_edit'))));
+      return;
+    }
+    final names = await showDialog<List<String>>(context: context, builder: (_) => _VariantDialog(locale: widget.locale, base: base.name));
+    if (names == null || names.isEmpty) return;
+    final existing = {for (final p in _products) p.name};
+    var made = 0;
+    var i = 0;
+    for (final name in names) {
+      if (existing.contains(name)) continue;
+      final p = Product(
+        id: '${base.id}-v${DateTime.now().microsecondsSinceEpoch}-${i++}',
+        name: name,
+        sellingPriceMinor: base.sellingPriceMinor,
+        costPriceMinor: base.costPriceMinor,
+        category: base.category,
+      );
+      await widget.services.repository.saveProduct(p);
+      await widget.services.changes.added('product', p.id, label: p.name, fields: {'product_name': p.name, 'product_price': minorToTaka(p.sellingPriceMinor)});
+      made++;
+    }
+    await _load();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('variants_made').replaceFirst('{count}', formatCount(made, widget.locale)))));
+    }
+  }
+
   void _details(Product product) {
     showDialog<void>(
       context: context,
@@ -120,6 +152,14 @@ class _ProductListScreenState extends State<ProductListScreen> {
           ],
         ),
         actions: [
+          TextButton(
+            key: const Key('product_variants'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _variants(product);
+            },
+            child: Text(t('variants_make')),
+          ),
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
@@ -143,7 +183,22 @@ class _ProductListScreenState extends State<ProductListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('products'))),
+      appBar: AppBar(
+        title: Text(t('products')),
+        actions: [
+          IconButton(
+            key: const Key('open_labels'),
+            tooltip: t('labels_title'),
+            icon: const Icon(Icons.qr_code_2_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => BarcodeLabelScreen(services: widget.services, locale: widget.locale),
+              ));
+              await _load();
+            },
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: t('new_product'),
         onPressed: _loading ? null : () => _edit(),
@@ -333,6 +388,84 @@ class _ProductFormState extends State<ProductForm> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Splits a typed list on commas (Bangla or Latin) and new lines.
+List<String> splitList(String text) => [
+      for (final part in text.split(RegExp(r'[,،\n]')))
+        if (part.trim().isNotEmpty) part.trim(),
+    ];
+
+/// Every size and colour pair as a product name, such as "Shirt (M, Red)".
+List<String> variantNames(String base, List<String> sizes, List<String> colours) {
+  if (sizes.isEmpty && colours.isEmpty) return const [];
+  if (sizes.isEmpty) return [for (final c in colours) '$base ($c)'];
+  if (colours.isEmpty) return [for (final s in sizes) '$base ($s)'];
+  return [for (final s in sizes) for (final c in colours) '$base ($s, $c)'];
+}
+
+class _VariantDialog extends StatefulWidget {
+  const _VariantDialog({required this.locale, required this.base});
+
+  final AppLocale locale;
+  final String base;
+
+  @override
+  State<_VariantDialog> createState() => _VariantDialogState();
+}
+
+class _VariantDialogState extends State<_VariantDialog> {
+  final _sizes = TextEditingController();
+  final _colours = TextEditingController();
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  List<String> get _names => variantNames(widget.base, splitList(_sizes.text), splitList(_colours.text));
+
+  @override
+  void initState() {
+    super.initState();
+    _sizes.addListener(() => setState(() {}));
+    _colours.addListener(() => setState(() {}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names = _names;
+    return AlertDialog(
+      title: Text(t('variants_make')),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t('variants_hint'), style: Theme.of(context).textTheme.bodySmall),
+          TextField(
+            key: const Key('variant_sizes'),
+            controller: _sizes,
+            decoration: InputDecoration(labelText: t('variants_sizes'), hintText: t('variants_sizes_hint')),
+          ),
+          TextField(
+            key: const Key('variant_colours'),
+            controller: _colours,
+            decoration: InputDecoration(labelText: t('variants_colours'), hintText: t('variants_colours_hint')),
+          ),
+          const SizedBox(height: Space.sm),
+          if (names.isNotEmpty) ...[
+            Text(t('variants_preview').replaceFirst('{count}', formatCount(names.length, widget.locale)),
+                style: Theme.of(context).textTheme.labelLarge),
+            for (final n in names.take(6)) Text(n, style: Theme.of(context).textTheme.bodySmall),
+            if (names.length > 6) Text('…', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+        FilledButton(
+          key: const Key('variant_save'),
+          onPressed: names.isEmpty || names.length > 60 ? null : () => Navigator.pop(context, names),
+          child: Text(t('variants_create')),
+        ),
+      ],
     );
   }
 }
