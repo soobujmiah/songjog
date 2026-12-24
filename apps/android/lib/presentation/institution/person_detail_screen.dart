@@ -9,6 +9,7 @@ import '../../application/sale/sale_service.dart';
 import '../../domain/models/class_setup.dart';
 import '../../domain/models/fee_heads.dart';
 import '../../domain/models/person_extra.dart';
+import '../../domain/models/standing_discount.dart';
 import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
@@ -20,6 +21,7 @@ import '../documents/member_card.dart';
 import '../documents/receipt_documents.dart';
 import '../settings/document_style_screen.dart';
 import '../documents/person_documents.dart';
+import '../documents/statement_documents.dart';
 import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 import '../common/ui_kit.dart';
@@ -110,9 +112,11 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       }
       final photo = await widget.services.personPhoto(widget.personId);
       final extra = await widget.services.personExtra(widget.personId);
+      final discount = (await widget.services.discounts()).of(widget.personId);
       if (!mounted) return;
       setState(() {
         _extra = extra;
+        _discount = discount;
         _person = person;
         _ledger = ledger;
         _groupName = groupName;
@@ -230,6 +234,81 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
 
   Uint8List? _photo;
   Map<String, String> _extra = const {};
+  StandingDiscount? _discount;
+
+  String _discountText(StandingDiscount d) => d.percent != null
+      ? t('discount_percent_value').replaceFirst('{label}', d.label).replaceFirst('{percent}', formatCount(d.percent!, widget.locale))
+      : t('discount_amount_value').replaceFirst('{label}', d.label).replaceFirst('{amount}', formatMoney(d.amountMinor!, widget.locale));
+
+  Future<void> _editDiscount() async {
+    if (!widget.services.session.canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('staff_cannot_edit'))));
+      return;
+    }
+    final result = await showDialog<(StandingDiscount?,)>(
+      context: context,
+      builder: (_) => _DiscountDialog(locale: widget.locale, existing: _discount),
+    );
+    if (result == null) return;
+    final next = result.$1;
+    await widget.services.saveDiscounts((await widget.services.discounts()).set(widget.personId, next));
+    await widget.services.changes.edited('person', widget.personId,
+        label: _person?.name,
+        before: {'discount_title': _discount == null ? '' : _discountText(_discount!)},
+        after: {'discount_title': next == null ? '' : _discountText(next)});
+    await _load();
+  }
+
+  /// Every fee and payment of this person on one printable page, with the
+  /// running balance.
+  Future<void> _feeBook() async {
+    final person = _person!;
+    final ledger = _ledger!;
+    final lines = [
+      for (final c in ledger.charges) (c.createdAt, c.purpose, c.amountMinor, 0),
+      for (final c in ledger.collections) (c.createdAt, c.purpose, 0, c.amountMinor),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    var running = 0;
+    final rows = <List<String>>[];
+    for (final (at, purpose, charged, paid) in lines) {
+      running += charged - paid;
+      rows.add([
+        formatDate(at, widget.locale),
+        purpose,
+        charged == 0 ? '' : formatMoney(charged, widget.locale),
+        paid == 0 ? '' : formatMoney(paid, widget.locale),
+        formatMoney(running, widget.locale),
+      ]);
+    }
+    final kind = _kind.name;
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('fee_book_$kind'),
+        filename: 'fee_book_${safeFilename(person.id)}',
+        build: (doc) => StatementPage(
+          doc: doc,
+          title: t('fee_book_$kind'),
+          facts: [
+            (t('person_name'), person.name),
+            if (person.identifier != null) (t('identifier_$kind'), person.identifier!),
+            if (_groupName != null) (t('group_$kind'), _groupName!),
+            if (person.guardianName != null) (t('guardian_$kind'), person.guardianName!),
+            if (person.phone != null) (t('phone'), person.phone!),
+            if (_discount != null) (t('discount_title'), _discountText(_discount!)),
+            (t('donor_statement_issued'), formatDate(DateTime.now(), widget.locale)),
+          ],
+          headers: [t('cert_date'), t('discharge_item'), t('fee_book_charged'), t('fee_book_paid'), t('fee_book_balance')],
+          flex: const [3, 6, 3, 3, 3],
+          numeric: const {2, 3, 4},
+          rows: rows,
+          total: (t('fee_book_total_due'), formatMoney(ledger.balanceMinor, widget.locale)),
+          signatures: const ['receipt_received_by'],
+        ),
+      ),
+    ));
+  }
 
   List<String> get _extraFields => personExtraFields[_kind]!;
 
@@ -258,6 +337,7 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
       if (_program != null) (t('program'), _program!.name),
       if (person.guardianName != null) (t('guardian_$kind'), person.guardianName!),
       if (person.phone != null) (t('phone'), person.phone!),
+      if (_discount != null) (t('discount_title'), _discountText(_discount!)),
       for (final f in _extraFields)
         if (_extra[f] != null) (t(f), _extra[f]!),
       (t('id_card_since_$kind'), formatDate(person.createdAt, widget.locale)),
@@ -634,6 +714,20 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
                       icon: const Icon(Icons.edit_note_outlined),
                       label: Text(t('person_more_info')),
                     ),
+                  if (widget.services.session.canEdit && _money)
+                    OutlinedButton.icon(
+                      key: const Key('person_discount'),
+                      onPressed: _editDiscount,
+                      icon: const Icon(Icons.percent),
+                      label: Text(t('discount_title')),
+                    ),
+                  if (_money)
+                    OutlinedButton.icon(
+                      key: const Key('person_fee_book'),
+                      onPressed: _feeBook,
+                      icon: const Icon(Icons.menu_book_outlined),
+                      label: Text(t('fee_book_${_kind.name}')),
+                    ),
                   OutlinedButton.icon(
                     key: const Key('person_profile_page'),
                     onPressed: _profilePage,
@@ -994,3 +1088,95 @@ class _ExtraFormState extends State<_ExtraForm> {
   }
 }
 
+
+class _DiscountDialog extends StatefulWidget {
+  const _DiscountDialog({required this.locale, this.existing});
+
+  final AppLocale locale;
+  final StandingDiscount? existing;
+
+  @override
+  State<_DiscountDialog> createState() => _DiscountDialogState();
+}
+
+class _DiscountDialogState extends State<_DiscountDialog> {
+  late final _label = TextEditingController(text: widget.existing?.label ?? '');
+  late final _value = TextEditingController(
+    text: widget.existing == null
+        ? ''
+        : widget.existing!.percent != null
+            ? '${widget.existing!.percent}'
+            : minorToTaka(widget.existing!.amountMinor!),
+  );
+  late bool _percent = widget.existing?.amountMinor == null;
+  String? _error;
+
+  String t(String key) => AppText.get(widget.locale, key);
+
+  void _save() {
+    final label = _label.text.trim();
+    if (label.isEmpty) {
+      setState(() => _error = t('discount_need_label'));
+      return;
+    }
+    if (_percent) {
+      final p = int.tryParse(toLatinDigits(_value.text.trim()));
+      if (p == null || p < 1 || p > 100) {
+        setState(() => _error = t('discount_percent_invalid'));
+        return;
+      }
+      Navigator.pop(context, (StandingDiscount(label: label, percent: p),));
+    } else {
+      int? a;
+      try {
+        a = takaToMinor(_value.text.trim());
+      } on FormatException {
+        a = null;
+      }
+      if (a == null || a <= 0) {
+        setState(() => _error = t('amount_invalid'));
+        return;
+      }
+      Navigator.pop(context, (StandingDiscount(label: label, amountMinor: a),));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(t('discount_title')),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t('discount_hint'), style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: Space.sm),
+            TextField(
+              key: const Key('discount_label'),
+              controller: _label,
+              decoration: InputDecoration(labelText: t('discount_label'), hintText: t('discount_label_hint')),
+            ),
+            const SizedBox(height: Space.sm),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: true, label: Text(t('discount_by_percent'))),
+                ButtonSegment(value: false, label: Text(t('discount_by_amount'))),
+              ],
+              selected: {_percent},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _percent = s.first),
+            ),
+            TextField(
+              key: const Key('discount_value'),
+              controller: _value,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: _percent ? t('discount_percent') : t('amount'), suffixText: _percent ? '%' : null),
+            ),
+            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ]),
+        ),
+        actions: [
+          if (widget.existing != null)
+            TextButton(key: const Key('discount_remove'), onPressed: () => Navigator.pop(context, (null,)), child: Text(t('discount_remove'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
+          FilledButton(key: const Key('discount_save'), onPressed: _save, child: Text(t('save'))),
+        ],
+      );
+}

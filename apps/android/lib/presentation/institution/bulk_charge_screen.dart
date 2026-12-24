@@ -4,6 +4,7 @@ import '../../app/app_services.dart';
 import '../../application/sale/sale_service.dart';
 import '../../domain/models/class_setup.dart';
 import '../../domain/models/institution_records.dart';
+import '../../domain/models/standing_discount.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/ui_kit.dart';
@@ -43,6 +44,8 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
   bool _saving = false;
   final Set<String> _skip = {};
   ClassSetupBook _setup = const ClassSetupBook();
+  DiscountBook _discounts = const DiscountBook();
+  bool _applyDiscounts = true;
 
   /// Fills in this month's tuition from the class's own monthly fee.
   void _monthFee() {
@@ -70,8 +73,10 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
     final people = await widget.services.institution.getPeople();
     final heads = await widget.services.feeHeads(_kind, widget.locale);
     final setup = await widget.services.classSetup();
+    final discounts = await widget.services.discounts();
     if (!mounted) return;
     _setup = setup;
+    _discounts = discounts;
     setState(() {
       _groups = groups;
       _people = people;
@@ -93,6 +98,8 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
   }
 
   List<Person> get _inTarget => _target == 'all' ? _people : _people.where((p) => 'g:${p.groupId}' == _target).toList();
+
+  List<Person> _withDiscount(List<Person> people) => [for (final p in people) if (_discounts.of(p.id) != null) p];
 
   int? get _parsed {
     try {
@@ -126,7 +133,10 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
             .replaceFirst('{purpose}', purpose)
             .replaceFirst('{amount}', formatMoney(amount, widget.locale))
             .replaceFirst('{count}', formatCount(people.length, widget.locale))
-            .replaceFirst('{total}', formatMoney(amount * people.length, widget.locale))),
+            .replaceFirst('{total}', formatMoney(amount * people.length, widget.locale)) +
+            (_applyDiscounts && _withDiscount(people).isNotEmpty
+                ? '\n\n${t('bulk_charge_discount_note').replaceFirst('{count}', formatCount(_withDiscount(people).length, widget.locale))}'
+                : '')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
           FilledButton(key: const Key('bulk_charge_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('bulk_charge_add'))),
@@ -135,6 +145,7 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
     );
     if (ok != true) return;
     setState(() => _saving = true);
+    final discounted = _applyDiscounts ? _withDiscount(people) : const <Person>[];
     final now = (widget.clock ?? DateTime.now)();
     final batch = now.microsecondsSinceEpoch;
     var i = 0;
@@ -147,6 +158,17 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
         createdAt: now,
         dueAt: _dueAt,
       ));
+      final d = _discounts.of(p.id);
+      if (d != null && discounted.contains(p) && d.off(amount) > 0) {
+        await widget.services.institution.addCharge(Charge(
+          id: 'bulk-$batch-${i++}',
+          personId: p.id,
+          amountMinor: -d.off(amount),
+          purpose: '${d.label}: $purpose',
+          createdAt: now,
+          dueAt: _dueAt,
+        ));
+      }
     }
     await widget.services.changes.added('bulk_charge', 'bulk-$batch', label: purpose, fields: {
       'purpose': purpose,
@@ -228,6 +250,15 @@ class _BulkChargeScreenState extends State<BulkChargeScreen> {
               title: Text(_dueAt == null ? t('bulk_charge_due_now') : t('bulk_charge_due_on').replaceFirst('{date}', formatDate(_dueAt!, widget.locale))),
               trailing: TextButton(onPressed: _pickDue, child: Text(t('bulk_charge_pick_date'))),
             ),
+            if (_withDiscount(chosen).isNotEmpty)
+              SwitchListTile(
+                key: const Key('bulk_charge_discounts'),
+                contentPadding: EdgeInsets.zero,
+                value: _applyDiscounts,
+                title: Text(t('bulk_charge_apply_discounts')),
+                subtitle: Text(t('bulk_charge_apply_discounts_sub').replaceFirst('{count}', formatCount(_withDiscount(chosen).length, widget.locale))),
+                onChanged: (v) => setState(() => _applyDiscounts = v),
+              ),
             ResponsiveGrid(minTileWidth: 140, children: [
               StatTile(icon: Icons.people_alt_outlined, label: t('bulk_charge_people'), value: formatCount(chosen.length, widget.locale)),
               StatTile(icon: Icons.summarize_outlined, label: t('bulk_charge_total'), value: amount == null ? '—' : formatMoney(amount * chosen.length, widget.locale)),

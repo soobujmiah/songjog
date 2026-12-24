@@ -29,6 +29,7 @@ import 'package:songjog/presentation/institution/bulk_charge_screen.dart';
 import 'package:songjog/presentation/academic/calendar_screen.dart';
 import 'package:songjog/domain/models/holidays.dart';
 import 'package:songjog/application/member/member_pass_builder.dart';
+import 'package:songjog/domain/models/standing_discount.dart';
 import 'package:songjog/domain/workspace/workspace_profile.dart';
 
 class _MemoryExportAdapter implements ExportFileAdapter {
@@ -396,5 +397,25 @@ void main() {
     expect(pass.payments.single.receiptNo, 'p1');
     expect(pass.routine.single.subject, 'গণিত');
     expect(pass.notices.single.title, 'অভিভাবক সভা');
+  });
+
+  testWidgets('a whole-class fee takes off a standing scholarship as its own line', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await services.saveDiscounts(const DiscountBook().set('rima', const StandingDiscount(label: 'মেধা বৃত্তি', percent: 50)));
+    await pump(tester, BulkChargeScreen(services: services, workspace: WorkspaceProfileRegistry.education, locale: locale, groupId: 'g6'));
+    await tester.enterText(find.byKey(const Key('bulk_charge_purpose')), 'জানুয়ারির বেতন');
+    await tester.enterText(find.byKey(const Key('bulk_charge_amount')), '১২০০');
+    await tester.pump();
+    expect(find.byKey(const Key('bulk_charge_discounts')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('bulk_charge_save')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bulk_charge_yes')));
+    await tester.pumpAndSettle();
+    final rima = await institution.getLedger('rima');
+    expect(rima.charges.map((c) => c.amountMinor), containsAll([120000, -60000]));
+    expect(rima.balanceMinor, 60000);
+    expect((await institution.getLedger('sakib')).balanceMinor, 120000);
   });
 }

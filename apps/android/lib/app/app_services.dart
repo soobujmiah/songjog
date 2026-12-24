@@ -37,6 +37,7 @@ import '../domain/models/local_course.dart';
 import '../domain/models/ward.dart';
 import '../domain/models/fee_heads.dart';
 import '../domain/models/holidays.dart';
+import '../domain/models/standing_discount.dart';
 import 'theme_design.dart';
 import '../domain/models/person_extra.dart';
 import '../domain/models/personal_book.dart';
@@ -166,6 +167,9 @@ class AppServices {
   Future<void> saveCourses(CourseBook book) => keyValues.write(CourseBook.storageKey, book.encode());
 
   /// The personal money book (accounts, income and spending, budgets, debts).
+  Future<DiscountBook> discounts() async => DiscountBook.decode(await keyValues.read(DiscountBook.storageKey));
+  Future<void> saveDiscounts(DiscountBook book) => keyValues.write(DiscountBook.storageKey, book.encode());
+
   Future<PersonalBook> personalBook() async => PersonalBook.decode(await keyValues.read(PersonalBook.storageKey));
   Future<void> savePersonalBook(PersonalBook book) => keyValues.write(PersonalBook.storageKey, book.encode());
 
