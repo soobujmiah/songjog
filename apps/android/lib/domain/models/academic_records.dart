@@ -1,14 +1,15 @@
-import 'grading_scale.dart';
-
-export 'grading_scale.dart';
-
 /// School and institute records beyond people and fees: notices, the weekly
 /// class routine, exams with marks and grades, and issued certificates.
 ///
-/// Grades follow the Bangladesh secondary scale (SSC/HSC): 80+ A+ 5.00,
-/// 70+ A 4.00, 60+ A- 3.50, 50+ B 3.00, 40+ C 2.00, 33+ D 1.00, below 33 F.
-/// A student who fails any subject gets GPA 0.00 and fails the exam.
+/// Grades follow the institution's grading scale, by default the Bangladesh
+/// secondary scale (SSC/HSC): 80+ A+ 5.00, 70+ A 4.00, 60+ A- 3.50,
+/// 50+ B 3.00, 40+ C 2.00, 33+ D 1.00, below 33 F. A student who fails any
+/// subject gets GPA 0.00 and fails the exam.
 library;
+
+import 'grading_scale.dart';
+
+export 'grading_scale.dart';
 
 class Notice {
   const Notice({
