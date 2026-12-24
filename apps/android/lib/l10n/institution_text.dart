@@ -1802,6 +1802,10 @@ class InstitutionText {
     'grading_need_one': 'অন্তত একটি গ্রেড রাখুন',
     'grading_saved': 'গ্রেডিং পদ্ধতি রাখা হয়েছে',
     'entity_grading_scale': 'গ্রেডিং পদ্ধতি',
+    'cert_title_membership': 'সদস্যপদের সনদ',
+    'cert_body_membership': 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, {name}{guardian_part}{id_part}, {since} তারিখ থেকে {institution}-এর একজন নিবন্ধিত সদস্য। সংগঠনের নিয়ম মেনে তিনি সদস্য হিসেবে সব দায়িত্ব পালন করে আসছেন।',
+    'cert_title_appreciation': 'সম্মাননা সনদ',
+    'cert_body_appreciation': '{institution} কৃতজ্ঞতার সাথে {name}{guardian_part}{id_part}-কে এই সম্মাননা সনদ প্রদান করছে। সংগঠনের কাজে তাঁর আন্তরিক সহযোগিতা, সময় ও শ্রমের জন্য আমরা আন্তরিক ধন্যবাদ জানাই।',
   };
 
   static const Map<String, String> english = {
@@ -3602,5 +3606,9 @@ class InstitutionText {
     'grading_need_one': 'Keep at least one grade',
     'grading_saved': 'Grading scale saved',
     'entity_grading_scale': 'Grading scale',
+    'cert_title_membership': 'Membership certificate',
+    'cert_body_membership': 'This is to certify that {name}{guardian_part}{id_part}, has been a registered member of {institution} since {since}, and has carried out the duties of membership in keeping with the organization\'s rules.',
+    'cert_title_appreciation': 'Certificate of appreciation',
+    'cert_body_appreciation': '{institution} gratefully presents this certificate of appreciation to {name}{guardian_part}{id_part}, with sincere thanks for their generous support, time and work for the organization.',
   };
 }

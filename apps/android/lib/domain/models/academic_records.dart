@@ -214,7 +214,23 @@ List<StudentResult> computeResults(
   return [for (final r in results) r.withPosition(positions[r.personId])];
 }
 
-enum CertificateKind { testimonial, character, study, completion }
+enum CertificateKind {
+  testimonial,
+  character,
+  study,
+  completion,
+
+  /// For members of an association or nonprofit.
+  membership,
+
+  /// Thanks for service, for volunteers and donors.
+  appreciation,
+}
+
+/// The certificates that suit each kind of person.
+List<CertificateKind> certificateKindsFor(bool members) => members
+    ? const [CertificateKind.membership, CertificateKind.appreciation, CertificateKind.character]
+    : const [CertificateKind.testimonial, CertificateKind.character, CertificateKind.study, CertificateKind.completion];
 
 /// A certificate as issued. The text is stored exactly as printed so a
 /// reprint matches the original; certificates are never edited or deleted.

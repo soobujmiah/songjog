@@ -6,6 +6,7 @@ import '../../app/app_services.dart';
 import '../../domain/models/academic_records.dart';
 import '../../domain/models/document_style.dart';
 import '../../domain/models/institution_records.dart';
+import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../common/document_kit.dart';
 import '../common/document_output.dart';
@@ -33,7 +34,8 @@ String composeCertificate({
       .replaceAll('{guardian_part}', guardianPart)
       .replaceAll('{id_part}', idPart)
       .replaceAll('{institution}', institution)
-      .replaceAll('{study}', studyPart.isEmpty ? t('cert_study_default') : studyPart);
+      .replaceAll('{study}', studyPart.isEmpty ? t('cert_study_default') : studyPart)
+      .replaceAll('{since}', formatDate(person.createdAt, locale));
   return [
     '${t('cert_serial')}: $serial',
     '${t('cert_date')}: ${formatDate(issuedOn, locale)}',
@@ -176,6 +178,7 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
   String _institution = '';
   String? _personId;
   CertificateKind _kind = CertificateKind.testimonial;
+  List<CertificateKind> _kinds = certificateKindsFor(false);
   bool _loading = true;
   bool _issuing = false;
 
@@ -198,6 +201,9 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
       _groups = {for (final g in groups) g.id: g.name};
       _programs = {for (final p in programs) p.id: p.name};
       _institution = profile?.name ?? '';
+      final members = profile != null && WorkspaceProfileRegistry.forProfile(profile).personKind == PersonKind.member;
+      _kinds = certificateKindsFor(members);
+      _kind = _kinds.first;
       _personId = people.any((p) => p.id == widget.personId) ? widget.personId : (people.isEmpty ? null : people.first.id);
       _loading = false;
     });
@@ -259,10 +265,11 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
                       ),
                       const SizedBox(height: Space.md),
                       DropdownButtonFormField<CertificateKind>(
+                        key: ValueKey('cert_kinds_${_kinds.length}'),
                         initialValue: _kind,
                         decoration: InputDecoration(labelText: t('certificate_kind'), border: const OutlineInputBorder()),
                         items: [
-                          for (final kind in CertificateKind.values)
+                          for (final kind in _kinds)
                             DropdownMenuItem(value: kind, child: Text(t('cert_title_${kind.name}'))),
                         ],
                         onChanged: (value) => setState(() => _kind = value ?? _kind),
