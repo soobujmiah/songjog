@@ -125,3 +125,52 @@ class PrescriptionPage extends StatelessWidget {
     );
   }
 }
+
+/// The paper slip a patient gets at the counter: the serial number for the
+/// day in large type, the doctor, the time and the fee.
+class TokenSlipPage extends StatelessWidget {
+  const TokenSlipPage({
+    super.key,
+    required this.doc,
+    required this.serial,
+    required this.patient,
+    required this.at,
+    this.doctor,
+    this.feeMinor,
+  });
+
+  static const size = Size(227, 300);
+
+  final DocumentContext doc;
+  final int serial;
+  final String patient;
+  final DateTime at;
+  final String? doctor;
+  final int? feeMinor;
+
+  @override
+  Widget build(BuildContext context) {
+    final number = formatCount(serial, doc.locale);
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(doc.name, textAlign: TextAlign.center, style: paperText(14, weight: FontWeight.bold, color: doc.accent)),
+        if (doc.contact.isNotEmpty) Text(doc.contact, textAlign: TextAlign.center, style: paperText(8.5, color: paperMuted)),
+        const SizedBox(height: 8),
+        Container(height: 1, color: paperLine),
+        const SizedBox(height: 8),
+        Text(doc.t('token_serial'), textAlign: TextAlign.center, style: paperText(11, color: paperMuted)),
+        Text(number, textAlign: TextAlign.center, style: paperText(54, weight: FontWeight.bold, color: doc.accent, height: 1.1)),
+        const SizedBox(height: 6),
+        Text(patient, textAlign: TextAlign.center, style: paperText(13, weight: FontWeight.w600)),
+        if (doctor != null) Text(doctor!, textAlign: TextAlign.center, style: paperText(11)),
+        Text('${formatDate(at, doc.locale)}, ${formatTime(at, doc.locale)}', textAlign: TextAlign.center, style: paperText(10.5)),
+        if (feeMinor != null)
+          Text('${doc.t('doctor_fee')}: ${formatMoney(feeMinor!, doc.locale)}', textAlign: TextAlign.center, style: paperText(10.5)),
+        const Spacer(),
+        Text(doc.t('token_wait'), textAlign: TextAlign.center, style: paperText(9, color: paperMuted)),
+      ]),
+    );
+  }
+}

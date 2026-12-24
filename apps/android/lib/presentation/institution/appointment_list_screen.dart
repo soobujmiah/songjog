@@ -8,7 +8,11 @@ import '../../domain/models/institution_records.dart';
 import '../../domain/workspace/workspace_profile.dart';
 import '../../l10n/app_text.dart';
 import '../../application/google/google_calendar.dart';
+import '../../domain/models/doctors.dart';
+import '../clinic/doctors_screen.dart';
+import '../common/document_kit.dart';
 import '../common/ui_kit.dart';
+import '../documents/clinical_documents.dart';
 import '../lms/lesson_media.dart';
 import 'people_list_screen.dart';
 
@@ -53,6 +57,8 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
   late DateTime _day = dayOf(widget.initialDay ?? DateTime.now());
   List<Appointment> _appointments = const [];
   Map<String, String> _names = const {};
+  DoctorBook _doctors = const DoctorBook();
+  String? _doctorFilter;
   bool _loading = true;
   bool _failed = false;
 
@@ -73,9 +79,11 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
       final repo = widget.services.institution;
       final list = await repo.getAppointments(from: _day, to: _day.add(const Duration(days: 1)));
       final people = await repo.getPeople(includeArchived: true);
+      final doctors = await widget.services.doctors();
       if (!mounted) return;
       setState(() {
-        _appointments = list;
+        _doctors = doctors;
+        _appointments = [...list]..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
         _names = {for (final p in people) p.id: p.name};
         _loading = false;
       });
@@ -144,7 +152,22 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('appointments'))),
+      appBar: AppBar(
+        title: Text(t('appointments')),
+        actions: [
+          IconButton(
+            key: const Key('open_doctors'),
+            tooltip: t('doctors_title'),
+            icon: const Icon(Icons.medical_services_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => DoctorsScreen(services: widget.services, locale: widget.locale),
+              ));
+              await _load();
+            },
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.add),
@@ -177,11 +200,57 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
                 ],
               ),
             ),
+            if (_doctors.doctors.any((d) => d.sitsOn(_day)))
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                  children: [
+                    ChoiceChip(
+                      label: Text(t('doctor_all')),
+                      selected: _doctorFilter == null,
+                      onSelected: (_) => setState(() => _doctorFilter = null),
+                    ),
+                    for (final d in _doctors.doctors.where((d) => d.sitsOn(_day)))
+                      Padding(
+                        padding: const EdgeInsets.only(left: Space.xs),
+                        child: ChoiceChip(
+                          key: Key('doctor_filter_${d.id}'),
+                          label: Text(d.name),
+                          selected: _doctorFilter == d.id,
+                          onSelected: (_) => setState(() => _doctorFilter = d.id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             Expanded(child: _body()),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _token(Appointment a, int serial) async {
+    final doctor = _doctors.forAppointment(a.id);
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => PrintableScreen(
+        services: widget.services,
+        locale: widget.locale,
+        title: t('token_print'),
+        filename: 'token_${safeFilename(a.id)}',
+        pageSize: (_) => TokenSlipPage.size,
+        build: (doc) => TokenSlipPage(
+          doc: doc,
+          serial: serial,
+          patient: _names[a.personId] ?? t('unknown_person'),
+          at: a.scheduledAt,
+          doctor: doctor == null ? null : [doctor.name, if (doctor.specialty != null) doctor.specialty!].join(', '),
+          feeMinor: doctor?.feeMinor,
+        ),
+      ),
+    ));
   }
 
   Future<void> _toCalendar(Appointment a) async {
@@ -203,28 +272,36 @@ class _AppointmentListScreenState extends State<AppointmentListScreen> {
     if (_appointments.isEmpty) {
       return EmptyState(icon: Icons.event_busy_outlined, title: t('no_appointments'));
     }
+    final serials = dailySerials([for (final a in _appointments) (a.id, a.scheduledAt)], _doctors);
+    final shown = _doctorFilter == null ? _appointments : [for (final a in _appointments) if (_doctors.assigned[a.id] == _doctorFilter) a];
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 96),
-      itemCount: _appointments.length,
+      itemCount: shown.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        final a = _appointments[index];
+        final a = shown[index];
+        final doctor = _doctors.forAppointment(a.id);
         return ListTile(
-          leading: Text(formatTime(a.scheduledAt, widget.locale), style: Theme.of(context).textTheme.titleSmall),
+          key: Key('appointment_${a.id}'),
+          leading: CircleAvatar(child: Text(formatCount(serials[a.id] ?? 0, widget.locale))),
           title: Text(_names[a.personId] ?? t('unknown_person')),
           subtitle: Text([
+            formatTime(a.scheduledAt, widget.locale),
             t('appointment_${a.status.name}'),
+            if (doctor != null) doctor.name,
             if (a.note != null && a.note!.isNotEmpty) a.note!,
           ].join(' · ')),
           trailing: a.status == AppointmentStatus.scheduled
               ? PopupMenuButton<String>(
                   tooltip: t('update_status'),
                   onSelected: (value) => switch (value) {
+                    'token' => _token(a, serials[a.id] ?? 0),
                     'reschedule' => _reschedule(a),
                     'calendar' => _toCalendar(a),
                     _ => _setStatus(a, AppointmentStatus.values.byName(value)),
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(value: 'token', child: Text(t('token_print'))),
                     PopupMenuItem(value: 'reschedule', child: Text(t('appointment_reschedule'))),
                     PopupMenuItem(value: 'calendar', child: Text(t('google_calendar_add'))),
                     for (final s in [
@@ -262,6 +339,20 @@ class _AppointmentFormState extends State<_AppointmentForm> {
       : TimeOfDay.fromDateTime(widget.existing!.scheduledAt);
   late final _note = TextEditingController(text: widget.existing?.note ?? '');
   bool _saving = false;
+  DoctorBook _doctors = const DoctorBook();
+  String? _doctorId;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.services.doctors().then((book) {
+      if (!mounted) return;
+      setState(() {
+        _doctors = book;
+        _doctorId = widget.existing == null ? null : book.assigned[widget.existing!.id];
+      });
+    });
+  }
 
   String t(String key) => AppText.get(widget.locale, key);
 
@@ -284,6 +375,8 @@ class _AppointmentFormState extends State<_AppointmentForm> {
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
       );
       await widget.services.institution.saveAppointment(appointment);
+      final book = await widget.services.doctors();
+      if (book.assigned[appointment.id] != _doctorId) await widget.services.saveDoctors(book.assign(appointment.id, _doctorId));
       Map<String, String> fields(Appointment a) => snapshot({
             'appointment_time': '${formatDate(a.scheduledAt, widget.locale)} ${formatTime(a.scheduledAt, widget.locale)}',
             'note': a.note,
@@ -352,6 +445,27 @@ class _AppointmentFormState extends State<_AppointmentForm> {
                 ),
               ],
             ),
+            if (_doctors.doctors.isNotEmpty) ...[
+              const SizedBox(height: Space.md),
+              DropdownButtonFormField<String?>(
+                key: const Key('appointment_doctor'),
+                initialValue: _doctorId,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: t('appointment_doctor'), border: const OutlineInputBorder()),
+                items: [
+                  DropdownMenuItem<String?>(value: null, child: Text(t('appointment_no_doctor'))),
+                  for (final d in _doctors.doctors)
+                    DropdownMenuItem<String?>(
+                      value: d.id,
+                      child: Text(
+                        [d.name, if (d.specialty != null) d.specialty!, if (!d.sitsOn(_day)) t('doctor_not_today')].join(' · '),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _doctorId = v),
+              ),
+            ],
             const SizedBox(height: Space.md),
             TextField(
               controller: _note,
