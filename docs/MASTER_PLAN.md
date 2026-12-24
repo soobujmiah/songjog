@@ -36,9 +36,8 @@ lessons, quizzes, progress and completion certificate.
 | Priority | Item |
 |---|---|
 | Done | Monthly fee per class added in one tap; fixed prices for payment heads; fuller student profile; printable admission form |
-| A | Standing discount or scholarship per student |
-| A | Grading scale editor (GPA bands, pass marks) and combined term results |
-| A | Printable fee book |
+| Done | Standing discount or scholarship per student; grading scale editor; printable fee book |
+| A | Combined term results (half-yearly plus final) |
 | B | Sections inside a class; subject teachers |
 | B | Subject-wise attendance; monthly attendance sheet |
 | B | Assignments and homework in the LMS; question bank and timed quizzes |
@@ -55,7 +54,7 @@ list; calendar of appointments.
 | Priority | Item |
 |---|---|
 | Done | Service price list; discharge summary with diagnosis and advice |
-| A | Doctor list with visit days; token or serial number for the day |
+| Done | Doctor list with visit days, hours and fee; daily serial number per doctor and serial slip |
 | B | Lab test orders and report printing |
 | B | Medicine batches with expiry warnings |
 | C | Patient app, online booking, reports sent by SMS |
@@ -68,8 +67,8 @@ uniform dashboard.
 
 | Priority | Item |
 |---|---|
-| A | Product variants (size, colour) and units (kg, piece, box) |
-| A | Barcode label printing |
+| Done | Sizes and colours as separate products; barcode label sheets with in-store codes |
+| A | Units (kg, piece, box) |
 | B | Bluetooth receipt printer |
 | B | Supplier statements and purchase returns |
 | C | Online shop, multi-branch stock |
@@ -82,7 +81,7 @@ fees; calendar of meetings and events.
 
 | Priority | Item |
 |---|---|
-| Done | Yearly donor statement |
+| Done | Yearly donor statement; membership and appreciation certificates |
 | B | Fund-wise accounts (zakat, general, project) |
 | C | Online donations and membership renewal, online voting |
 

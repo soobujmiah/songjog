@@ -8,11 +8,11 @@ The owner creates the organization, picks its type, and gets a dashboard made fo
 
 | Group | Types | Main parts |
 |---|---|---|
-| Business | General shop, retail, wholesale, service, professional service, computer and mobile service, printing, mobile recharge, restaurant, pharmacy, online business, manufacturing, agriculture, other | Point of sale, products, purchases, stock, customers and dues, loyalty points, suppliers, cash close, own page |
-| Education | School, college, institute, coaching centre, training centre | Classes with seats and subjects, students, attendance, payment heads, fees for a whole class, dues and reminders, routine, calendar, notices, exams and result sheets, admit and ID cards, certificates, learning centre |
+| Business | General shop, retail, wholesale, service, professional service, computer and mobile service, printing, mobile recharge, restaurant, pharmacy, online business, manufacturing, agriculture, other | Point of sale, products with sizes and colours, barcode labels, purchases, stock, customers and dues, loyalty points, suppliers, cash close, own page |
+| Education | School, college, institute, coaching centre, training centre | Classes with seats and subjects, students, attendance, payment heads, fees for a whole class with standing discounts, fee books, dues and reminders, routine, calendar, notices, exams with an own grading scale and result sheets, admit and ID cards, certificates, learning centre |
 | Course academy | Organizations that sell paid courses | Learning centre first, courses on sale with fees, learners, payments, completion certificates |
-| Healthcare | Hospital, clinic, diagnostic centre | Patients, appointments, prescriptions, medicine store, service price list, bed map, admission, bed move, discharge summary, ambulance |
-| Organization | Nonprofit, association, other organization | Members and dues, donations and yearly donor statements, projects, beneficiaries, meetings, committee, elections, events |
+| Healthcare | Hospital, clinic, diagnostic centre | Patients, doctor list, appointments with a serial number per doctor and printed slips, prescriptions, medicine store, service price list, bed map, admission, bed move, discharge summary, ambulance |
+| Organization | Nonprofit, association, other organization | Members and dues, membership and appreciation certificates, donations and yearly donor statements, projects, beneficiaries, meetings, committee, elections, events |
 
 "Other" lets the owner pick the dashboard parts they want.
 

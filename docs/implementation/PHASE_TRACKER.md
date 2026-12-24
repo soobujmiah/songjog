@@ -35,6 +35,16 @@ What has been built, on branch `feature/unified-platform`, with the commits that
 | Course academy type | `4cb7fe1` |
 | Discharge summary; yearly donor statement | `94cfac2` |
 
+## After the v1 test build (Dec 24, 2026)
+
+| Area | Commits |
+|---|---|
+| Standing discount or scholarship; printable fee book | `6a91b6e` |
+| Grading scale editor | `49253f3`, `210dd4c` |
+| Membership and appreciation certificates | `811e6d8` |
+| Doctor list, serial number per doctor, serial slip | `4f42f6b` |
+| Sizes and colours; barcode label sheets | `6f56ce6` |
+
 ## Not started (needs the server)
 
 Online member login with a join code, Google sign-in, cloud sync and backup, online payments in sandbox, SMS gateway, online shop and course checkout. The server code is in `backend/` and has its own CI; it is not deployed.

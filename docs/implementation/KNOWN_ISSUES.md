@@ -17,3 +17,6 @@ Observations and risks in the current app, not a complete defect list. Absence f
 | Low | Moving a patient to another bed charges any part of a day as a day in each bed. | Let the owner waive a day if needed. |
 | Low | The dues reminder opens the phone's messages app with a ready text; the owner sends it. | SMS gateway with the owner's account when the server runs. |
 | Low | The personal wallet uses the standard category list; own categories are not editable yet. | Category editor. |
+| Low | Sizes and colours are made as separate products; there is no single parent product with combined stock. | Group variants under one product if owners need combined reports. |
+| Low | Doctors, appointment-to-doctor links, standing discounts and the grading scale are JSON in the settings table. | Move to tables with the server. |
+| Low | A label sheet prints one page of 24 labels at a time. | Several pages in one go if owners need it. |
