@@ -6,7 +6,7 @@ import '../../domain/services/diagnostic_collector.dart';
 ///
 /// Persisted money is always integer minor units. UI input arrives as a plain
 /// decimal string ("850", "3.50"); parsing is string/integer based so no
-/// floating point ever touches money (see docs/FINANCIAL_MODEL.md §9).
+/// floating point ever touches money (see docs/ARCHITECTURE.md, Money).
 ///
 /// Only non-negative amounts are supported here; sale entry does not accept
 /// negatives. Accepts both Latin and Bangla digits.
@@ -95,6 +95,8 @@ class SaleEntryService {
     int paidMinor = 0,
     PaymentMethod? paymentMethod,
     TransactionType type = TransactionType.sale,
+    String? category,
+    String? customerId,
   }) async {
     if (lines.isEmpty) {
       throw ArgumentError('A transaction needs at least one line.');
@@ -122,6 +124,8 @@ class SaleEntryService {
       lines: recordLines,
       paymentMethod: paymentMethod,
       paidMinor: clamped,
+      category: category,
+      customerId: customerId,
       paymentStatus: type == TransactionType.expense
           ? PaymentStatus.paid
           : derivePaymentStatus(totalMinor: total, paidMinor: clamped),

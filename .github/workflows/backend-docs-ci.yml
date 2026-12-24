@@ -1,0 +1,27 @@
+name: Backend Docs CI
+
+# Internal Markdown link check for the imported platform backend docs
+# (originally Sobkichu's docs-ci workflow).
+
+on:
+  push:
+    branches: [main, 'feature/*']
+    paths: ['backend/**/*.md', 'backend/tools/link_check.py', '.github/workflows/backend-docs-ci.yml']
+  pull_request:
+    paths: ['backend/**/*.md', 'backend/tools/link_check.py', '.github/workflows/backend-docs-ci.yml']
+  workflow_dispatch:
+
+jobs:
+  links:
+    name: Internal link check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check internal links
+        run: python3 tools/link_check.py

@@ -184,6 +184,12 @@ void main() {
   }
 
   setUp(() async {
+    // Settings now open with the account and organization parts; a tall
+    // screen keeps the app part in view without scrolling.
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(1080, 4800);
+    view.devicePixelRatio = 2;
+    addTearDown(view.reset);
     await buildServices();
   });
 
@@ -310,6 +316,9 @@ void main() {
 
   for (final locale in AppLocale.values) {
     testWidgets('appearance changes immediately and persists in ${locale.name}', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4800);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(SongjogApp(services: services, locale: locale));
       await tester.pumpAndSettle();
@@ -418,7 +427,7 @@ void main() {
     await buildServices(seedWorkspace: false);
     await tester.pumpWidget(SongjogApp(services: services));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppText.get(AppLocale.bangla, 'create_account')));
+    await tester.tap(find.byKey(const Key('welcome_provider')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'New workspace');
     await tester.pumpAndSettle();

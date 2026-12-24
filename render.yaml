@@ -1,0 +1,42 @@
+# Songjog test server on Render's free plan (owner's choice, Dec 23, 2026:
+# no card for now). The database lives on Neon's free plan; paste its
+# connection string as DATABASE_URL when Render asks. Secrets are generated
+# by Render and never committed. The same Docker image runs on any server.
+services:
+  - type: web
+    runtime: docker
+    name: songjog-api
+    rootDir: backend
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    branch: feature/unified-platform
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: songjog-cache
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OTP_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_IDS
+        value: 932054414287-gvhd0clsdemru1or3525883onkj4v22q.apps.googleusercontent.com
+      - key: PLATFORM_ADMIN_USER_IDS
+        sync: false
+      - key: PG_POOL_MAX
+        value: "5"
+      - key: ESCROW_ENABLED
+        value: "false"
+
+  - type: keyvalue
+    name: songjog-cache
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru

@@ -29,11 +29,30 @@ android {
         versionName = flutter.versionName
     }
 
+    // A fixed signing key keeps the app's SHA-1 the same on every build, which
+    // Google sign-in needs. CI restores it from repository secrets into
+    // SONGJOG_KEYSTORE_PATH; the key itself is never committed. Without it
+    // (local builds, forks) the per-machine debug key is used as before.
+    val songjogKeystore = System.getenv("SONGJOG_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+    if (songjogKeystore != null) {
+        signingConfigs {
+            create("songjog") {
+                storeFile = file(songjogKeystore)
+                storePassword = System.getenv("SONGJOG_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SONGJOG_KEY_ALIAS")
+                keyPassword = System.getenv("SONGJOG_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (songjogKeystore != null) signingConfig = signingConfigs.getByName("songjog")
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Not a production release signing setup: release-variant builds are
+            // structural checks only and are not distributed.
+            signingConfig = signingConfigs.getByName(if (songjogKeystore != null) "songjog" else "debug")
         }
     }
 }
@@ -46,4 +65,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // FlutterFragmentActivity for the app lock needs an AppCompat theme.
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }

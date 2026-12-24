@@ -1,49 +1,34 @@
-# Songjog (সংযোগ) — Android App
+# Songjog (সংযোগ) Android app
 
-Android-first commercial application. Identity is Songjog / সংযোগ;
-`HisabKitab` remains only as historical migration terminology
-(see `docs/NAME_MIGRATION.md` at the repository root).
+The Flutter app. Product overview: [../../docs/PRODUCT.md](../../docs/PRODUCT.md). Architecture: [../../docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
-## Toolchain (pinned)
+## Toolchain
 
-- **Flutter 3.47.1** (Dart 3.13.1) — pinned in `.github/workflows/flutter-ci.yml`
-  and used for all CI builds. Local development should use the same channel
-  (stable) to keep generated scaffolds compatible.
-- **AGP 9.1.0 / Gradle 9.3.1 / Kotlin 2.4.0** — from the Flutter 3.47
-  Android template (see `android/settings.gradle.kts`).
-- `minSdk`/`targetSdk`/`compileSdk` follow the Flutter template defaults
-  (`android/app/build.gradle.kts`).
+- Flutter 3.47.1 (stable), pinned in `.github/workflows/flutter-ci.yml`
+- Android Gradle Plugin 9.1, Gradle 9.3, Kotlin 2.4, Java 21 on CI
 
-The CI runner uses Java 21 for the Gradle build.
-
-## Build & test
+## Build and test
 
 ```sh
 flutter pub get
 flutter analyze
-flutter test          # unit + widget tests (SQLite via sqflite_common_ffi, no device needed)
-# APK/AAB builds are performed by GitHub Actions, not locally (see AI_ASSISTANT.md).
+flutter test
 ```
 
-CI (`.github/workflows/flutter-ci.yml`) runs analyze, the test suite, a
-debug APK build, and a legacy-product-name audit on PRs and on pushes matching its configured branch filters (main and feature/*).
-The debug APK is uploaded as a build artifact for physical-device testing.
+Tests need no device: SQLite runs through `sqflite_common_ffi`. APKs are built by GitHub Actions (debug APK on every push, signed release APK from the manual Release workflow). See [../../docs/TESTING_AND_RELEASE.md](../../docs/TESTING_AND_RELEASE.md).
 
-## Structure
+## Layout
 
-- `lib/main.dart` — entry point; global error handlers feed the diagnostic collector
-- `lib/app/app_services.dart` — composition root (store, diagnostics, exports, sharing)
-- `lib/domain/` — pure Dart domain (models, export service, diagnostics)
-- `lib/data/` — SQLite store, persistent diagnostic log, export adapters, sharing
-- `lib/application/` — onboarding use cases
-- `lib/presentation/` — welcome, onboarding, settings/export screens
-- `lib/l10n/app_text.dart` — script-pure Bangla/English UI copy contract
-
-## Release gates
-
-User-data export and diagnostic export are mandatory product capabilities
-(`docs/RELEASE_EXPORT_DIAGNOSTICS.md`). Exports are written to the
-app-specific external storage `exports/` directory and can be saved or
-shared from Settings. Diagnostic exports apply key-based filtering with `DiagnosticRedaction` and include version/build, platform/device, runtime mode, and bounded structured events (operation IDs, errors, stack traces). Key filtering does not guarantee that sensitive values in free-text errors, messages or stack traces are removed. Owner JSON export currently omits products and customers and includes private costs; it is not a complete backup. See `docs/implementation/KNOWN_ISSUES.md`.
-
-**Release blocker:** native test-intent isolation has a source-level mitigation, but release-variant and device verification are outstanding. See `docs/implementation/SECURITY_AND_PRIVACY_PLAN.md`; do not distribute as production.
+| Path | What it holds |
+|---|---|
+| `lib/main.dart` | Start-up, opening screen, choice of organization, app lock |
+| `lib/app/` | `AppServices` composition root and theme |
+| `lib/domain/` | Models and rules |
+| `lib/application/` | Use cases |
+| `lib/data/` | SQLite stores, repositories, change log, settings, export and sharing |
+| `lib/presentation/` | Screens by area |
+| `lib/l10n/` | Bangla and English text |
+| `assets/brand/` | Logo |
+| `assets/fonts/` | Galada and Comfortaa for the opening screen, with their licences |
+| `android/app/src/main/res/` | Launcher icons (adaptive and legacy) and the launch screen |
+| `test/` | Unit and widget tests; `test/tour/` is the screen tour |

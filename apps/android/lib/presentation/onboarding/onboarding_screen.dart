@@ -133,10 +133,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             DropdownButtonFormField<BusinessType>(
               key: ValueKey(_workspaceKind),
               initialValue: _businessType,
+              isExpanded: true,
               decoration: InputDecoration(labelText: t('business_type')),
               items: WorkspaceCategories.forKind(_workspaceKind).map((type) => DropdownMenuItem(
                 value: type,
-                child: Text(businessTypeLabel(type)),
+                child: Text(businessTypeLabel(type), maxLines: 1, overflow: TextOverflow.ellipsis),
               )).toList(),
               onChanged: (value) => setState(() => _businessType = value!),
             ),

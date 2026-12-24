@@ -67,6 +67,15 @@ void main() {
 
   String t(String key) => AppText.get(locale, key);
 
+  setUp(() {
+    // The dashboard's figures are tiles now; a phone-height screen keeps the
+    // recent list in view.
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(1080, 3600);
+    view.devicePixelRatio = 2;
+    addTearDown(view.reset);
+  });
+
   late InMemoryStore store;
   late AppServices services;
 
@@ -155,7 +164,7 @@ void main() {
 
     expect(find.text('Mouse'), findsOneWidget);
     expect(
-      find.text(t('more_lines').replaceFirst('{count}', '1')),
+      find.textContaining(t('more_lines').replaceFirst('{count}', '১')),
       findsOneWidget,
     );
     // Total ৳১৪০০, due ৳১১০০ in Bangla mode (Bangla numerals).
@@ -203,9 +212,15 @@ void main() {
         await tester.pumpAndSettle();
         final label = AppText.get(testLocale, 'products');
         final productLabel = find.text(label);
-        await tester.ensureVisible(productLabel);
+        // The figures sit in tiles above the actions; on a small, enlarged
+        // screen the actions are further down and built only when scrolled to.
+        await tester.scrollUntilVisible(productLabel, 200, scrollable: find.byType(Scrollable).first);
         await tester.pumpAndSettle();
         final action = find.ancestor(of: productLabel, matching: find.byType(InkWell)).first;
+        // Bring the whole button into view, not just its label, so the tap
+        // lands on it and not on the app bar above.
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
         final size = tester.getSize(action);
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));
@@ -238,11 +253,17 @@ void main() {
       await tester.tap(expenseAction);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, '1');
+      await tester.tap(find.text(AppText.get(language, 'expense_head_rent')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Rent');
       await tester.enterText(find.byType(TextField).at(2), '125.50');
       await tester.pumpAndSettle();
       final save = find.text(AppText.get(language, 'save_expense'));
-      await tester.ensureVisible(save);
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(save);
       await tester.pumpAndSettle();
@@ -251,6 +272,7 @@ void main() {
       expect(expense.totalMinor, 12550);
       expect(expense.paidMinor, 12550);
       expect(expense.paymentStatus, PaymentStatus.paid);
+      expect(expense.category, 'rent');
       expect((await store.getFinancialSummary())['expenses'], 12550);
       expect(find.text(language == AppLocale.bangla ? '৳১২৫.৫০' : 'BDT 125.50'), findsWidgets);
     });
@@ -267,7 +289,7 @@ void main() {
     ));
     await pumpHome(tester);
     expect(find.text('৳১২৩'), findsWidgets);
-    expect(find.text(t('no_financial_data')), findsWidgets);
+    expect(find.text(t('dashboard_dues_hint')), findsOneWidget);
   });
 
   testWidgets('dashboard shows retry without exposing storage error', (tester) async {

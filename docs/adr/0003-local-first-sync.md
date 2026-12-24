@@ -13,4 +13,4 @@ Preserve supported local datasets and migration history. For explicitly approved
 
 ## Consequences and alternatives
 
-This adds synchronization and recovery complexity. A server-only online app would simplify revocation but sacrifice the existing local-first objective; unconditional client authority would endanger tenancy and financial integrity. Offline expiry, encryption, revocation and provider choices remain owner/security decisions as documented in [sync plan](../implementation/BACKEND_AND_SYNCHRONIZATION_PLAN.md). The existing JSON export is incomplete and is not a restorable backup.
+This adds synchronization and recovery complexity. A server-only online app would simplify revocation but sacrifice the existing local-first objective; unconditional client authority would endanger tenancy and financial integrity. Offline expiry, encryption, revocation and provider choices remain owner/security decisions as documented in sync plan (a planning document removed on Dec 23, 2026; see git history). The existing JSON export is incomplete and is not a restorable backup.

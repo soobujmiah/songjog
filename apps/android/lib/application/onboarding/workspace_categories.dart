@@ -9,11 +9,12 @@ class WorkspaceCategories {
     BusinessType.computerMobileService, BusinessType.printingDigital,
     BusinessType.mfsRecharge, BusinessType.restaurant, BusinessType.pharmacy,
     BusinessType.onlineBusiness, BusinessType.manufacturing,
-    BusinessType.agriculture, BusinessType.other,
+    BusinessType.agriculture, BusinessType.other, BusinessType.personal,
   ];
   static const institution = <BusinessType>[
     BusinessType.institution, BusinessType.school, BusinessType.college,
-    BusinessType.coaching, BusinessType.trainingCenter,
+    BusinessType.institute, BusinessType.coaching, BusinessType.trainingCenter,
+    BusinessType.courseAcademy,
     BusinessType.nonprofit, BusinessType.association,
     BusinessType.healthcareInstitution, BusinessType.other,
   ];

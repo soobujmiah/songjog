@@ -1,0 +1,5 @@
+# HTTPS certificate comes from Let's Encrypt automatically for SITE_ADDRESS.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy api:3000
+}

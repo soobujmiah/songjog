@@ -23,6 +23,21 @@ enum BusinessType {
   nonprofit,
   association,
   healthcareInstitution,
+
+  /// Technical, polytechnic, nursing, IT and similar institutes: courses by
+  /// semester or session, not a coaching batch.
+  institute,
+
+  /// One person's own money: income, spending, budgets, debts and goals.
+  personal,
+
+  /// Someone who receives services: a student, guardian, patient, member or
+  /// customer who sees what their organizations share with them.
+  member,
+
+  /// An academy that sells paid courses (computer, Linux, web design or any
+  /// subject), with the learning centre at the front.
+  courseAcademy,
 }
 
 class BusinessProfile {

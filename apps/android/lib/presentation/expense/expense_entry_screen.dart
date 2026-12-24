@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../application/sale/sale_service.dart';
+import '../../domain/services/accounts_report.dart';
 import '../../domain/models/transaction.dart';
 import '../../l10n/app_text.dart';
 
@@ -96,6 +97,19 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
   final _paid = TextEditingController();
   PaymentMethod? _method;
   bool _saving = false;
+  String _head = ExpenseHeads.daily;
+  final _customHead = TextEditingController();
+
+  bool get _isExpense => widget.defaultType == TransactionType.expense;
+
+  /// The head saved with an expense: a typed name under "other" becomes the
+  /// owner's own head.
+  String? get _category {
+    if (!_isExpense) return null;
+    final custom = _customHead.text.trim();
+    if (_head == ExpenseHeads.other && custom.isNotEmpty) return ExpenseHeads.custom(custom);
+    return _head;
+  }
 
   bool get includeCost => widget.defaultType == TransactionType.purchase;
 
@@ -189,6 +203,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
         paidMinor: paid,
         paymentMethod: _method,
         type: widget.defaultType,
+        category: _category,
       );
       if (mounted) Navigator.of(context).pop(record);
     } catch (_) {
@@ -210,6 +225,7 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
     }
     _paid.removeListener(_onFieldChanged);
     _paid.dispose();
+    _customHead.dispose();
     super.dispose();
   }
 
@@ -222,6 +238,35 @@ class _ExpenseEntryScreenState extends State<ExpenseEntryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            if (_isExpense) ...[
+              Text(t('expense_head'), style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final head in ExpenseHeads.all)
+                    ChoiceChip(
+                      label: Text(t('expense_head_$head')),
+                      selected: _head == head,
+                      onSelected: _saving
+                          ? null
+                          : (_) => setState(() {
+                                _head = head;
+                              }),
+                    ),
+                ],
+              ),
+              if (_head == ExpenseHeads.other) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('custom_expense_head'),
+                  controller: _customHead,
+                  decoration: InputDecoration(labelText: t('expense_head_custom')),
+                ),
+              ],
+              const SizedBox(height: 16),
+            ],
             for (var i = 0; i < _lines.length; i++) ...[
               _buildLine(_lines[i], index: i),
               const SizedBox(height: 12),

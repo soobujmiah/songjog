@@ -54,6 +54,7 @@ class TransactionRecord {
     this.paymentStatus = PaymentStatus.unpaid,
     this.paymentMethod,
     this.paidMinor = 0,
+    this.category,
   });
 
   final String id;
@@ -66,6 +67,10 @@ class TransactionRecord {
   final PaymentStatus paymentStatus;
   final PaymentMethod? paymentMethod;
   final int paidMinor;
+
+  /// Expense head (see [ExpenseHeads]) for expenses; null for other types and
+  /// for expenses saved before heads existed.
+  final String? category;
 
   int get totalMinor => lines.fold(0, (sum, line) => sum + line.lineTotalMinor);
   int get dueMinor => totalMinor - paidMinor;

@@ -1,0 +1,53 @@
+name: Deploy smoke test
+
+# Builds the test-server stack exactly as setup-server.sh does, applies the
+# schema and migrations, and checks /health through the front door.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['render.yaml', 'backend/deploy/**', 'backend/api/**', 'backend/docs/data-model/**', '.github/workflows/deploy-smoke.yml']
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend/deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Throwaway settings (plain HTTP on port 80)
+        run: |
+          cat > .env <<ENV
+          DB_PASSWORD=$(openssl rand -hex 16)
+          SESSION_SECRET=$(openssl rand -hex 32)
+          OTP_SECRET=$(openssl rand -hex 32)
+          SITE_ADDRESS=:80
+          ENV
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Health through Caddy (the API migrates as it starts)
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost/health; then break; fi
+            sleep 3
+          done
+          curl -fsS http://localhost/health
+      - name: Every migration recorded once; a restart applies nothing
+        run: |
+          expected=$(( $(ls ../docs/data-model/migrations/*.sql | wc -l) + 1 ))
+          got=$(docker compose exec -T db psql -U songjog -d songjog -tAc "SELECT count(*) FROM schema_migration")
+          echo "recorded $got of $expected"
+          test "$got" = "$expected"
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          docker compose restart api
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost/health; then break; fi
+            sleep 3
+          done
+          docker compose logs api --since "$since" | tee restart.log
+          grep -q 'database is up to date' restart.log
+          ! grep -q 'apply ' restart.log
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100

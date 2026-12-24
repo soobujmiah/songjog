@@ -14,7 +14,8 @@ class AndroidDebugBoundaryTest(unittest.TestCase):
     def test_release_activity_has_no_test_control_entrypoints(self):
         path = APP / "main/kotlin/com/songjog/songjog/MainActivity.kt"
         source = path.read_text(encoding="utf-8")
-        self.assertIn("open class MainActivity : FlutterActivity()", source)
+        # FlutterFragmentActivity: the app lock (local_auth) needs a FragmentActivity.
+        self.assertIn("open class MainActivity : FlutterFragmentActivity()", source)
         for marker in ("test_action", "com.songjog/debug", "seedProfile", "seedSale", "resetApp"):
             self.assertNotIn(marker, source)
         # Profile builds share main, not debug, sources; neither may contain test controls.

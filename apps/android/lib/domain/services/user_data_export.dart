@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../data/local/in_memory_store.dart';
+import '../../data/local/table_dump.dart';
 import 'export_manifest.dart';
 
 class UserDataExport {
@@ -22,11 +23,22 @@ class UserDataExport {
       return true;
     }).toList(growable: false);
 
+    // A dated export is a report; an undated one from the device database
+    // is also a full backup of every table.
+    final fullBackup = start == null && end == null && store is TableDumpSource;
+    final dump = fullBackup ? store as TableDumpSource : null;
+    final tables = dump == null ? null : await dump.dumpTables();
+
     final manifest = ExportManifest(
       schemaVersion: 1,
       createdAt: (clock ?? DateTime.now)(),
       kind: 'user_data',
-      sections: const ['business_profile', 'transactions', 'transaction_lines'],
+      sections: [
+        'business_profile',
+        'transactions',
+        'transaction_lines',
+        if (tables != null) 'all_tables',
+      ],
     );
 
     return const JsonEncoder.withIndent('  ').convert({
@@ -48,6 +60,7 @@ class UserDataExport {
         'created_at': transaction.createdAt.toUtc().toIso8601String(),
         'customer_id': transaction.customerId,
         'reference': transaction.reference,
+        'category': transaction.category,
         'note': transaction.note,
         'payment_status': transaction.paymentStatus.name,
         'payment_method': transaction.paymentMethod?.name,
@@ -60,6 +73,11 @@ class UserDataExport {
           'actual_cost_minor': line.actualCostMinor,
         }).toList(growable: false),
       }).toList(growable: false),
+      if (tables != null)
+        'all_tables': {
+          'database_schema_version': dump!.schemaVersion,
+          'tables': tables,
+        },
     });
   }
 }

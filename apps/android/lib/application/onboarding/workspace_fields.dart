@@ -41,6 +41,9 @@ class WorkspaceFieldRegistry {
       case BusinessType.manufacturing:
       case BusinessType.agriculture:
         return const WorkspaceFieldConfig(fields: core);
+      case BusinessType.personal:
+      case BusinessType.member:
+        return const WorkspaceFieldConfig(fields: [OnboardingField.name]);
       case BusinessType.generalShop:
       case BusinessType.service:
       case BusinessType.computerMobileService:
@@ -50,6 +53,8 @@ class WorkspaceFieldRegistry {
       case BusinessType.college:
       case BusinessType.coaching:
       case BusinessType.trainingCenter:
+      case BusinessType.institute:
+      case BusinessType.courseAcademy:
       case BusinessType.nonprofit:
       case BusinessType.association:
       case BusinessType.healthcareInstitution:

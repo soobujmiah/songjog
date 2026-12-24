@@ -1,7 +1,9 @@
+import 'institution_text.dart';
+
 enum AppLocale { bangla, english }
 
 /// UI copy contract. The presentation layer must select one locale and never
-/// mix scripts on the same screen (see docs/LOCALIZATION_POLICY.md).
+/// mix scripts on the same screen (see docs/LOCALIZATION.md).
 ///
 /// Script purity: in `bangla` mode only Bengali-script UI text is rendered;
 /// in `english` mode only Latin-script UI text. Transliterated words are
@@ -26,7 +28,7 @@ class AppText {
       'workspace_saved': 'সংরক্ষণ সম্পন্ন হয়েছে',
       'settings': 'সেটিংস',
       'settings_title': 'সেটিংস',
-      'workspace_title': 'আপনাকার প্ৰতিষ্ঠান সম্্পৰ্ক্ে বলুন',
+      'workspace_title': 'আপনার প্রতিষ্ঠান সম্পর্কে বলুন',
       'workspace_name': 'প্রতিষ্ঠানের নাম',
       'workspace_type': 'প্রতিষ্ঠানের ধরন',
       'business_type': 'ব্যবসা বা সেবার ধরন',
@@ -36,11 +38,11 @@ class AppText {
       'continue': 'এগিয়ে যান',
       'skip': 'এখন নয়',
       'save': 'সংরক্ষণ করুন',
-      'onboarding_saved': 'অনুশীলন সংরক্ষণ হয়য়েছে',
+      'onboarding_saved': 'প্রতিষ্ঠান সংরক্ষণ হয়েছে',
       // Export & diagnostics
-      'export_section': 'এক্সপোর্ট',
-      'export_my_data': 'আমার ডেটা এক্সপোর্ট করুন',
-      'export_my_data_hint': 'ব্যবসার প্রোফাইল ও লেনদেন',
+      'export_section': 'ব্যাকআপ ও সাহায্য',
+      'export_my_data': 'সব তথ্যের ব্যাকআপ নিন',
+      'export_my_data_hint': 'বিক্রি, পণ্য, স্টক, কর্মচারী, শিক্ষার্থী, রোগী সবকিছু এক ফাইলে',
       'support_report_title': 'সাপোর্ট রিপোর্ট',
       'support_report_hint': 'রিপোর্ট দেখে কপি বা শেয়ার করুন',
       'support_report_privacy': 'এতে অ্যাপ ও ডিভাইসের তথ্য এবং লগের সংখ্যাগত সারাংশ আছে। ব্যবসার রেকর্ড, লগের বার্তা ও ত্রুটির বিস্তারিত নেই। ডিভাইস তথ্য ব্যক্তিগত হতে পারে—শেয়ারের আগে নিচের তথ্য দেখুন। আপনার অনুমতি ছাড়া কিছু পাঠানো হয় না।',
@@ -52,11 +54,11 @@ class AppText {
       'export_diagnostics': 'ডায়াগনস্টিক্স এক্সপোর্ট করুন',
       'export_diagnostics_hint': 'বিস্তারিত লগে ব্যক্তিগত তথ্য থাকতে পারে; শেয়ারের আগে যাচাই করুন।',
       'export_in_progress': 'এক্সপোর্ট হচ্ছে…',
-      'export_saved': 'ফাইল সংরক্ষিত হয়য়েছে',
-      'export_failed': 'এক্সপোর্ট ব্যর্থ হয়য়েছে',
+      'export_saved': 'ফাইল সংরক্ষিত হয়েছে',
+      'export_failed': 'এক্সপোর্ট ব্যর্থ হয়েছে',
       'share': 'শেয়ার করুন',
       'record_test_event': 'টেস্ট ডায়াগনস্টিক ইভেন্ট রেকর্ড করুন',
-      'test_event_recorded': 'টেস্ট ইভেন্ট রেকর্ড হয়য়েছে',
+      'test_event_recorded': 'টেস্ট ইভেন্ট রেকর্ড হয়েছে',
       'appearance': 'দেখার ধরন',
       'theme_system': 'ডিভাইসের সেটিং অনুযায়ী',
       'theme_light': 'সাদা থিম',
@@ -91,8 +93,8 @@ class AppText {
       'card': 'কার্ড',
       'other': 'অন্যান্য',
       'complete_sale': 'বিক্রি সম্পন্ন করুন',
-      'sale_saved': 'বিক্রি সংরক্ষিত হয়য়েছে',
-      'sale_failed': 'বিক্রি সংরক্ষণ ব্যর্থ হয়য়েছে',
+      'sale_saved': 'বিক্রি সংরক্ষিত হয়েছে',
+      'sale_failed': 'বিক্রি সংরক্ষণ ব্যর্থ হয়েছে',
       'returnable': 'ফেরত',
       'change_due': 'ফেরত দিতে হবে',
       'language': 'ভাষা',
@@ -122,7 +124,7 @@ class AppText {
       'add_customer': 'গ্রাহক যোগ করুন',
       'delete_customer': 'গ্রাহক মুছুন',
       'confirm_delete': 'নিশ্চিত করুন',
-      'customer_saved': 'গ্রাহক সংরক্ষিত হয়য়েছে',
+      'customer_saved': 'গ্রাহক সংরক্ষিত হয়েছে',
       'open_balance': 'খোলা বাকি',
       'no_customers': 'কোনো গ্রাহক নেই',
       // Product
@@ -131,7 +133,7 @@ class AppText {
       'product_cost': 'ক্রয় মূল্য',
       'product_category': 'বিভাগ',
       'delete_product': 'পণ্য মুছুন',
-      'product_saved': 'পণ্য সংরক্ষিত হয়য়েছে',
+      'product_saved': 'পণ্য সংরক্ষিত হয়েছে',
       'no_products': 'কোনো পণ্য নেই',
       'no_customer_transactions': 'এখনো কোনো লেনদেন নেই',
       // Receipt share
@@ -142,8 +144,8 @@ class AppText {
       'pay': 'পরিশোধ',
       'transaction_type_expense': 'খরচ',
       'transaction_type_purchase': 'ক্রয়',
-      'expense_saved': 'খরচ সংরক্ষিত হয়য়েছে',
-      'purchase_saved': 'ক্রয় সংরক্ষিত হয়য়েছে',
+      'expense_saved': 'খরচ সংরক্ষিত হয়েছে',
+      'purchase_saved': 'ক্রয় সংরক্ষিত হয়েছে',
       // Business type labels (capitalized first letter)
       'workspace_kind_business': 'ব্যবসা',
       'workspace_kind_institution': 'প্রতিষ্ঠান',
@@ -166,12 +168,17 @@ class AppText {
       'business_type_college': 'কলেজ',
       'business_type_coaching': 'কোচিং সেন্টার',
       'business_type_training_center': 'প্রশিক্ষণ কেন্দ্র',
+      'business_type_institute': 'ইনস্টিটিউট (কারিগরি, নার্সিং, আইটি)',
+      'business_type_personal': 'ব্যক্তিগত হিসাব (নিজের আয়-ব্যয়)',
+      'business_type_member': 'সেবা গ্রহীতা (শিক্ষার্থী, রোগী, সদস্য)',
+      'business_type_course_academy': 'কোর্স একাডেমি (পেইড কোর্স বিক্রি)',
       'business_type_nonprofit': 'অলাভজনক সংস্থা',
       'business_type_association': 'সমিতি বা সংগঠন',
       'business_type_healthcare_institution': 'স্বাস্থ্যসেবা প্রতিষ্ঠান',
       // Purchase cost hint
       'purchase_cost_price': 'ক্রয় মূল্য (দাম)',
       'purchase_selling_price': 'বিক্রয় মূল্য',
+      ...InstitutionText.bangla,
     },
     AppLocale.english: {
       'app_name': 'Songjog',
@@ -201,9 +208,9 @@ class AppText {
       'save': 'Save',
       'onboarding_saved': 'Onboarding saved',
       // Export & diagnostics
-      'export_section': 'Export',
-      'export_my_data': 'Export my data',
-      'export_my_data_hint': 'Business profile and transactions',
+      'export_section': 'Backup and help',
+      'export_my_data': 'Back up all my data',
+      'export_my_data_hint': 'Sales, products, stock, staff, students, patients and everything else in one file',
       'support_report_title': 'Support report',
       'support_report_hint': 'Review, copy or share a summary',
       'support_report_privacy': 'This includes app and device information and event counts. Business records, log messages and error details are not included. Device information may be private; review the report below before sharing. Nothing is sent without your action.',
@@ -328,14 +335,35 @@ class AppText {
       'business_type_college': 'College',
       'business_type_coaching': 'Coaching centre',
       'business_type_training_center': 'Training centre',
+      'business_type_institute': 'Institute (technical, nursing, IT)',
+      'business_type_personal': 'Personal money (my own income and spending)',
+      'business_type_member': 'Service user (student, patient, member)',
+      'business_type_course_academy': 'Course academy (sell paid courses)',
       'business_type_nonprofit': 'Nonprofit',
       'business_type_association': 'Association or community',
       'business_type_healthcare_institution': 'Healthcare institution',
       // Purchase cost hint
       'purchase_cost_price': 'Buying price',
       'purchase_selling_price': 'Selling price',
+      ...InstitutionText.english,
     },
   };
 
-  static String get(AppLocale locale, String key) => values[locale]![key]!;
+  static final Map<AppLocale, Map<String, String>> _overrides = {
+    AppLocale.bangla: {},
+    AppLocale.english: {},
+  };
+
+  /// The owner's own names for some labels, per language. Replaces all
+  /// earlier overrides.
+  static void setOverrides(Map<AppLocale, Map<String, String>> overrides) {
+    for (final locale in AppLocale.values) {
+      _overrides[locale] = Map.unmodifiable(overrides[locale] ?? const {});
+    }
+  }
+
+  /// The label as the app ships it, ignoring the owner's own names.
+  static String original(AppLocale locale, String key) => values[locale]![key]!;
+
+  static String get(AppLocale locale, String key) => _overrides[locale]![key] ?? values[locale]![key]!;
 }

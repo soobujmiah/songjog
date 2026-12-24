@@ -7,6 +7,11 @@ on:
       - 'feature/*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Test server address for the debug APK, e.g. https://songjog-api.onrender.com (empty keeps the app offline-only)'
+        required: false
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,6 +51,13 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Keep the resolved dependency lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: pubspec-lock
+          path: apps/android/pubspec.lock
+          if-no-files-found: warn
 
       - name: Analyze
         run: |
@@ -90,8 +102,32 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Restore fixed signing key (when configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SONGJOG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/songjog.jks"
+            echo "SONGJOG_KEYSTORE_PATH=$RUNNER_TEMP/songjog.jks" >> "$GITHUB_ENV"
+            echo "Fixed signing key restored."
+          else
+            echo "No fixed signing key configured; using the runner's debug key."
+          fi
+
       - name: Build debug APK
-        run: flutter build apk --debug --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
+        env:
+          SONGJOG_KEYSTORE_PASSWORD: ${{ secrets.SONGJOG_KEYSTORE_PASSWORD }}
+          SONGJOG_KEY_ALIAS: ${{ secrets.SONGJOG_KEY_ALIAS }}
+          SONGJOG_KEY_PASSWORD: ${{ secrets.SONGJOG_KEY_PASSWORD }}
+          # Not secrets: the server address and the Google Web client id are
+          # visible to anyone who has the app.
+          SONGJOG_API_BASE_URL: ${{ inputs.api_base_url || vars.SONGJOG_API_BASE_URL || '' }}
+          SONGJOG_GOOGLE_SERVER_CLIENT_ID: 932054414287-gvhd0clsdemru1or3525883onkj4v22q.apps.googleusercontent.com
+        run: |
+          flutter build apk --debug \
+            --dart-define=SONGJOG_COMMIT="$GITHUB_SHA" \
+            --dart-define=SONGJOG_API_BASE_URL="$SONGJOG_API_BASE_URL" \
+            --dart-define=SONGJOG_GOOGLE_SERVER_CLIENT_ID="$SONGJOG_GOOGLE_SERVER_CLIENT_ID"
 
       - name: Verify artifact and record version
         run: |
@@ -102,6 +138,10 @@ jobs:
           grep '^version:' pubspec.yaml
           AAPT_BIN="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
           "$AAPT_BIN" dump badging "$APK" | grep -E "^package:|^application-label:|^sdkVersion:|^targetSdkVersion:"
+          # Signing certificate fingerprints (public). With the fixed key
+          # configured, SHA-1 stays the same on every build for Google sign-in.
+          APKSIGNER_BIN="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          "$APKSIGNER_BIN" verify --print-certs "$APK" | grep -E "SHA-1|SHA-256|DN:" || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -135,7 +175,23 @@ jobs:
         run: flutter pub get
       # Debug-signed for CI only: do not publish or treat this as a release artifact.
       # Disable shrinking to preserve native class descriptors for inspection.
+      - name: Restore fixed signing key (when configured)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SONGJOG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/songjog.jks"
+            echo "SONGJOG_KEYSTORE_PATH=$RUNNER_TEMP/songjog.jks" >> "$GITHUB_ENV"
+            echo "Fixed signing key restored."
+          else
+            echo "No fixed signing key configured; using the runner's debug key."
+          fi
+
       - name: Build non-distributable release-variant APK
+        env:
+          SONGJOG_KEYSTORE_PASSWORD: ${{ secrets.SONGJOG_KEYSTORE_PASSWORD }}
+          SONGJOG_KEY_ALIAS: ${{ secrets.SONGJOG_KEY_ALIAS }}
+          SONGJOG_KEY_PASSWORD: ${{ secrets.SONGJOG_KEY_PASSWORD }}
         run: flutter build apk --release --no-shrink --dart-define=SONGJOG_COMMIT="$GITHUB_SHA"
       - name: Inspect merged manifest and APK DEX
         run: |
